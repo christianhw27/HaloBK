@@ -1,0 +1,1078 @@
+<script setup>
+import { ref, reactive, computed, watch, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import AdminOnlyGuard from '@/components/AdminOnlyGuard.vue'
+import Toast from '@/components/Toast.vue'
+import * as XLSX from 'xlsx'
+
+const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
+const toast = ref(null)
+
+const validTabs = ['list', 'manual', 'import']
+const initialTab = route.query.tab && validTabs.includes(route.query.tab) ? route.query.tab : 'list'
+const activeTab = ref(initialTab)
+
+function setTab(tab) {
+  activeTab.value = tab
+  router.replace({ query: { ...route.query, tab } })
+}
+
+watch(() => route.query.tab, (newTab) => {
+  if (newTab && validTabs.includes(newTab) && newTab !== activeTab.value) {
+    activeTab.value = newTab
+  }
+})
+
+onMounted(async () => {
+  if (authStore.userRole === 'admin') {
+    await authStore.fetchAllUsers()
+  }
+})
+
+// ==========================================
+// TAB 1: DAFTAR & KELOLA AKUN
+// ==========================================
+const userSearch = ref('')
+const userRoleFilter = ref('all') // 'all' | 'siswa' | 'admin' | 'user'
+const userClassFilter = ref('all')
+const userCurrentPage = ref(1)
+const userItemsPerPage = 25
+
+const availableUserClasses = computed(() => {
+  const classes = new Set()
+  authStore.allUsers.forEach((u) => {
+    if (u.kelas) classes.add(u.kelas)
+  })
+  return Array.from(classes).sort()
+})
+
+const availableCohorts = computed(() => {
+  const cohorts = new Set()
+  authStore.allUsers.forEach((u) => {
+    if (u.role === 'siswa' && u.angkatan) cohorts.add(Number(u.angkatan))
+  })
+  return Array.from(cohorts).sort((a, b) => a - b)
+})
+
+const existingNisnSet = computed(() => {
+  return new Set(authStore.allUsers.map(u => String(u.nisn || '').trim()).filter(Boolean))
+})
+
+const filteredUsersList = computed(() => {
+  let list = authStore.allUsers
+  if (userRoleFilter.value !== 'all') {
+    if (userRoleFilter.value === 'user') {
+      list = list.filter(u => u.role !== 'siswa' && u.role !== 'admin')
+    } else {
+      list = list.filter(u => u.role === userRoleFilter.value)
+    }
+  }
+  if (userClassFilter.value !== 'all') {
+    list = list.filter(u => u.kelas === userClassFilter.value)
+  }
+  const q = userSearch.value.trim().toLowerCase()
+  if (q) {
+    list = list.filter(u =>
+      (u.nama && u.nama.toLowerCase().includes(q)) ||
+      (u.nisn && String(u.nisn).toLowerCase().includes(q)) ||
+      (u.nis && String(u.nis).toLowerCase().includes(q)) ||
+      (u.email && u.email.toLowerCase().includes(q)) ||
+      (u.kelas && u.kelas.toLowerCase().includes(q))
+    )
+  }
+  return list
+})
+
+const userTotalPages = computed(() => Math.max(1, Math.ceil(filteredUsersList.value.length / userItemsPerPage)))
+const paginatedUsers = computed(() => {
+  const start = (userCurrentPage.value - 1) * userItemsPerPage
+  return filteredUsersList.value.slice(start, start + userItemsPerPage)
+})
+
+watch([userSearch, userRoleFilter, userClassFilter], () => {
+  userCurrentPage.value = 1
+})
+
+const userStats = computed(() => {
+  const all = authStore.allUsers
+  return {
+    total: all.length,
+    siswa: all.filter(u => u.role === 'siswa').length,
+    admin: all.filter(u => u.role === 'admin').length,
+    umum: all.filter(u => u.role !== 'siswa' && u.role !== 'admin').length
+  }
+})
+
+// Modal Edit Akun
+const isEditUserModalOpen = ref(false)
+const isSavingUser = ref(false)
+const showEditModalPassword = ref(false)
+const editUserFeedback = ref({ type: '', text: '' })
+
+const editUserForm = reactive({
+  id: '',
+  nama: '',
+  nis: '',
+  nisn: '',
+  email: '',
+  kelas: '',
+  role: 'siswa',
+  password: '',
+  angkatan: 61,
+  tahun_lulus: 2027
+})
+
+const SMADA_FOUNDING_OFFSET = 1966
+
+function syncTahunFromAngkatan(angkatanVal) {
+  const n = Number(angkatanVal)
+  if (!Number.isFinite(n) || n < 1 || n > 200) return null
+  return Math.trunc(n) + SMADA_FOUNDING_OFFSET
+}
+
+function syncAngkatanFromTahun(tahunVal) {
+  const y = Number(tahunVal)
+  if (!Number.isFinite(y) || y < 1980 || y > 2100) return null
+  return Math.trunc(y) - SMADA_FOUNDING_OFFSET
+}
+
+function openEditUser(user) {
+  editUserForm.id = user.id
+  editUserForm.nama = user.nama || ''
+  editUserForm.nis = user.nis || ''
+  editUserForm.nisn = user.nisn || ''
+  editUserForm.email = user.email || ''
+  editUserForm.kelas = user.kelas || ''
+  editUserForm.role = user.role || 'siswa'
+  editUserForm.password = ''
+  const initialAngkatan = user.angkatan ? Number(user.angkatan) : (user.tahun_lulus ? syncAngkatanFromTahun(user.tahun_lulus) : 61)
+  editUserForm.angkatan = initialAngkatan || 61
+  editUserForm.tahun_lulus = user.tahun_lulus ? Number(user.tahun_lulus) : (syncTahunFromAngkatan(editUserForm.angkatan) || 2027)
+  showEditModalPassword.value = false
+  editUserFeedback.value = { type: '', text: '' }
+  isEditUserModalOpen.value = true
+}
+
+function onEditAngkatanInput() {
+  const y = syncTahunFromAngkatan(editUserForm.angkatan)
+  if (y !== null) editUserForm.tahun_lulus = y
+}
+
+function onEditTahunLulusInput() {
+  const a = syncAngkatanFromTahun(editUserForm.tahun_lulus)
+  if (a !== null) editUserForm.angkatan = a
+}
+
+function closeEditUserModal() {
+  isEditUserModalOpen.value = false
+  editUserFeedback.value = { type: '', text: '' }
+}
+
+async function handleSaveUser() {
+  if (!editUserForm.nama.trim()) {
+    editUserFeedback.value = { type: 'error', text: 'Nama lengkap pengguna tidak boleh kosong.' }
+    return
+  }
+
+  if (editUserForm.password.trim()) {
+    const p = editUserForm.password.trim()
+    if (p.length < 8) {
+      editUserFeedback.value = { type: 'error', text: 'Kata sandi baru minimal 8 karakter.' }
+      return
+    }
+    if (!/[A-Z]/.test(p) || !/[0-9]/.test(p)) {
+      editUserFeedback.value = { type: 'error', text: 'Kata sandi baru harus mengandung minimal 1 huruf besar dan 1 angka.' }
+      return
+    }
+  }
+
+  isSavingUser.value = true
+  editUserFeedback.value = { type: '', text: '' }
+
+  const res = await authStore.adminUpdateUser(editUserForm.id, {
+    nama: editUserForm.nama.trim(),
+    nis: editUserForm.nis.trim() || null,
+    nisn: editUserForm.nisn.trim() || null,
+    email: editUserForm.email.trim() || null,
+    kelas: editUserForm.kelas.trim() || null,
+    role: editUserForm.role,
+    password: editUserForm.password.trim() || null,
+    angkatan: Number(editUserForm.angkatan) || 61,
+    tahun_lulus: Number(editUserForm.tahun_lulus) || 2027
+  })
+
+  isSavingUser.value = false
+  if (res.success) {
+    editUserFeedback.value = { type: 'success', text: 'Perubahan kredensial akun berhasil disimpan!' }
+    toast.value?.show('Perubahan akun berhasil disimpan.', 'success')
+    setTimeout(() => closeEditUserModal(), 650)
+  } else {
+    editUserFeedback.value = { type: 'error', text: 'Gagal memperbarui akun: ' + res.message }
+  }
+}
+
+// Modal Reset Password
+const resetModalUser = ref(null)
+const resetPasswordInput = ref('')
+const isResettingPass = ref(false)
+const resetFeedback = ref('')
+
+function openResetPasswordModal(user) {
+  resetModalUser.value = user
+  resetPasswordInput.value = ''
+  resetFeedback.value = ''
+}
+
+async function confirmResetPassword() {
+  if (!resetModalUser.value) return
+  const cleanPass = resetPasswordInput.value.trim()
+  if (cleanPass.length < 8) {
+    resetFeedback.value = 'Kata sandi minimal 8 karakter.'
+    return
+  }
+  if (!/[A-Z]/.test(cleanPass) || !/[0-9]/.test(cleanPass)) {
+    resetFeedback.value = 'Kata sandi wajib mengandung minimal 1 huruf besar dan 1 angka.'
+    return
+  }
+
+  isResettingPass.value = true
+  resetFeedback.value = ''
+  const res = await authStore.adminResetPassword(resetModalUser.value.id, cleanPass)
+  isResettingPass.value = false
+
+  if (res.success) {
+    toast.value?.show(`Kata sandi "${resetModalUser.value.nama}" berhasil direset.`, 'success')
+    resetModalUser.value = null
+  } else {
+    resetFeedback.value = res.message || 'Gagal mereset kata sandi.'
+  }
+}
+
+// Modal Luluskan Angkatan
+const isGraduateModalOpen = ref(false)
+const graduateAngkatan = ref(60)
+const isGraduating = ref(false)
+
+function openGraduateModal() {
+  graduateAngkatan.value = availableCohorts.value[0] || 60
+  isGraduateModalOpen.value = true
+}
+
+async function confirmGraduateCohort() {
+  isGraduating.value = true
+  const res = await authStore.adminGraduateCohort(graduateAngkatan.value)
+  isGraduating.value = false
+  isGraduateModalOpen.value = false
+
+  if (res.success) {
+    toast.value?.show(res.message || `Angkatan ${graduateAngkatan.value} berhasil diluluskan.`, 'success')
+  } else {
+    toast.value?.show('Gagal meluluskan angkatan: ' + (res.message || 'Error'), 'error')
+  }
+}
+
+// ==========================================
+// TAB 2: TAMBAH AKUN MANUAL
+// ==========================================
+const manualForm = reactive({
+  nisn: '',
+  nis: '',
+  nama: '',
+  kelas: 'X 1',
+  angkatan: 62,
+  tahun_lulus: 2028,
+  password: ''
+})
+const isSavingManual = ref(false)
+const manualFeedback = ref({ type: '', text: '' })
+const showManualPassword = ref(false)
+
+function onManualAngkatanInput() {
+  const y = syncTahunFromAngkatan(manualForm.angkatan)
+  if (y !== null) manualForm.tahun_lulus = y
+}
+
+function onManualTahunLulusInput() {
+  const a = syncAngkatanFromTahun(manualForm.tahun_lulus)
+  if (a !== null) manualForm.angkatan = a
+}
+
+async function handleCreateManualAccount() {
+  manualFeedback.value = { type: '', text: '' }
+  const cleanNisn = manualForm.nisn.trim()
+  const cleanNama = manualForm.nama.trim()
+  const cleanPass = manualForm.password.trim()
+
+  if (!/^\d{8,12}$/.test(cleanNisn)) {
+    manualFeedback.value = { type: 'error', text: 'NISN wajib berupa 8–12 digit angka (contoh: 0091234567).' }
+    return
+  }
+  if (!cleanNama) {
+    manualFeedback.value = { type: 'error', text: 'Nama lengkap siswa wajib diisi.' }
+    return
+  }
+  if (cleanPass && (cleanPass.length < 8 || !/[A-Z]/.test(cleanPass) || !/[0-9]/.test(cleanPass))) {
+    manualFeedback.value = { type: 'error', text: 'Jika diisi, kata sandi awal minimal 8 karakter dengan huruf besar dan angka.' }
+    return
+  }
+
+  isSavingManual.value = true
+  const res = await authStore.adminUpsertStudentAccounts([
+    {
+      nisn: cleanNisn,
+      nis: manualForm.nis.trim(),
+      nama: cleanNama,
+      kelas: manualForm.kelas.trim(),
+      angkatan: Number(manualForm.angkatan) || 62,
+      tahun_lulus: Number(manualForm.tahun_lulus) || 2028,
+      password: cleanPass
+    }
+  ])
+  isSavingManual.value = false
+
+  if (res.success) {
+    const actionLabel = res.updated > 0 ? 'diperbarui' : 'dibuat'
+    const msg = `Akun "${cleanNama}" (NISN: ${cleanNisn}) berhasil ${actionLabel}!`
+    manualFeedback.value = { type: 'success', text: msg }
+    toast.value?.show(msg, 'success')
+    manualForm.nisn = ''
+    manualForm.nis = ''
+    manualForm.nama = ''
+    manualForm.password = ''
+  } else {
+    manualFeedback.value = { type: 'error', text: res.message || 'Gagal menyimpan akun siswa.' }
+  }
+}
+
+// ==========================================
+// TAB 3: IMPORT EXCEL AKUN SISWA (SISWA BARU / NAIK KELAS)
+// ==========================================
+const importFileName = ref('')
+const parsedAccounts = ref([])
+const importErrors = ref([])
+const importFeedback = ref({ type: '', text: '' })
+const isImportingAccounts = ref(false)
+const defaultImportAngkatan = ref(62)
+const defaultImportTahunLulus = ref(2028)
+
+function onDefaultImportAngkatanInput() {
+  const y = syncTahunFromAngkatan(defaultImportAngkatan.value)
+  if (y !== null) defaultImportTahunLulus.value = y
+}
+
+function onDefaultImportTahunLulusInput() {
+  const a = syncAngkatanFromTahun(defaultImportTahunLulus.value)
+  if (a !== null) defaultImportAngkatan.value = a
+}
+
+function normalizeStringId(val) {
+  if (val === null || val === undefined) return ''
+  return String(val).replace(/['"\s]/g, '').trim()
+}
+
+function handleExcelUpload(event) {
+  const file = event.target?.files?.[0]
+  if (!file) return
+
+  importFileName.value = file.name
+  parsedAccounts.value = []
+  importErrors.value = []
+  importFeedback.value = { type: '', text: '' }
+
+  const reader = new FileReader()
+  reader.onload = (e) => {
+    try {
+      const data = new Uint8Array(e.target.result)
+      const workbook = XLSX.read(data, { type: 'array', raw: false })
+      const sheetName = workbook.SheetNames[0]
+      const worksheet = workbook.Sheets[sheetName]
+      const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '', raw: false })
+
+      if (!rows || rows.length < 2) {
+        importFeedback.value = { type: 'error', text: 'File Excel kosong atau hanya berisi header.' }
+        return
+      }
+
+      const headers = rows[0].map(h => String(h || '').trim().toLowerCase())
+      const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)))
+
+      const nisnIdx = findCol(['nisn'])
+      const nisIdx = findCol(['nis'])
+      const namaIdx = findCol(['nama'])
+      const kelasIdx = findCol(['kelas'])
+      const angkatanIdx = findCol(['angkatan'])
+      const tahunLulusIdx = findCol(['tahun lulus', 'tahun_lulus', 'lulus'])
+      const passIdx = findCol(['password', 'sandi', 'kata sandi'])
+
+      if (nisnIdx === -1 || namaIdx === -1) {
+        importFeedback.value = {
+          type: 'error',
+          text: 'Kolom wajib "NISN" dan "Nama" tidak ditemukan pada baris header pertama.'
+        }
+        return
+      }
+
+      const validRows = []
+      const errs = []
+
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i]
+        if (!row || row.every(cell => String(cell || '').trim() === '')) continue
+
+        const nisn = normalizeStringId(row[nisnIdx])
+        const nis = nisIdx !== -1 && nisIdx !== nisnIdx ? normalizeStringId(row[nisIdx]) : ''
+        const nama = String(row[namaIdx] || '').trim()
+        const kelas = kelasIdx !== -1 ? String(row[kelasIdx] || '').trim() : ''
+        const rawAngkatan = angkatanIdx !== -1 && String(row[angkatanIdx] || '').trim() !== '' ? Number(row[angkatanIdx]) : null
+        const rawTahunLulus = tahunLulusIdx !== -1 && String(row[tahunLulusIdx] || '').trim() !== '' ? Number(row[tahunLulusIdx]) : null
+
+        let angkatan = Number.isFinite(rawAngkatan) ? rawAngkatan : null
+        let tahun_lulus = Number.isFinite(rawTahunLulus) ? rawTahunLulus : null
+
+        if (angkatan !== null && tahun_lulus === null) {
+          tahun_lulus = syncTahunFromAngkatan(angkatan) ?? defaultImportTahunLulus.value
+        } else if (tahun_lulus !== null && angkatan === null) {
+          angkatan = syncAngkatanFromTahun(tahun_lulus) ?? defaultImportAngkatan.value
+        } else if (angkatan === null && tahun_lulus === null) {
+          angkatan = defaultImportAngkatan.value
+          tahun_lulus = defaultImportTahunLulus.value
+        }
+
+        const password = passIdx !== -1 ? String(row[passIdx] || '').trim() : ''
+
+        if (!/^\d{8,12}$/.test(nisn) || !nama) {
+          errs.push(`Baris ${i + 1}: NISN ("${nisn}") atau Nama ("${nama}") tidak valid.`)
+          continue
+        }
+
+        validRows.push({
+          nisn,
+          nis,
+          nama,
+          kelas,
+          angkatan,
+          tahun_lulus,
+          password,
+          isExisting: existingNisnSet.value.has(nisn)
+        })
+      }
+
+      parsedAccounts.value = validRows
+      importErrors.value = errs
+      if (validRows.length === 0) {
+        importFeedback.value = { type: 'error', text: 'Tidak ada baris akun valid yang siap diimpor.' }
+      }
+    } catch (err) {
+      importFeedback.value = { type: 'error', text: 'Gagal membaca berkas Excel: ' + err.message }
+    } finally {
+      if (event.target) event.target.value = ''
+    }
+  }
+  reader.readAsArrayBuffer(file)
+}
+
+async function executeBulkAccountImport() {
+  if (parsedAccounts.value.length === 0) return
+  isImportingAccounts.value = true
+  importFeedback.value = { type: '', text: '' }
+
+  // Kirim payload per batch 150 akun agar aman dari batas payload
+  const batchSize = 150
+  let totalCreated = 0
+  let totalUpdated = 0
+  let totalSkipped = 0
+
+  try {
+    for (let i = 0; i < parsedAccounts.value.length; i += batchSize) {
+      const chunk = parsedAccounts.value.slice(i, i + batchSize).map(item => ({
+        nisn: item.nisn,
+        nis: item.nis,
+        nama: item.nama,
+        kelas: item.kelas,
+        angkatan: item.angkatan,
+        tahun_lulus: item.tahun_lulus,
+        password: item.password
+      }))
+
+      const res = await authStore.adminUpsertStudentAccounts(chunk)
+      if (!res.success) {
+        throw new Error(res.message || 'Gagal memproses batch akun.')
+      }
+      totalCreated += Number(res.created || 0)
+      totalUpdated += Number(res.updated || 0)
+      totalSkipped += Number(res.skipped || 0)
+    }
+
+    const msg = `Sinkronisasi selesai! ${totalCreated} akun baru dibuat, ${totalUpdated} akun diperbarui (naik kelas/profil), ${totalSkipped} dilewati.`
+    importFeedback.value = { type: 'success', text: msg }
+    toast.value?.show(msg, 'success')
+    parsedAccounts.value = []
+    importFileName.value = ''
+  } catch (err) {
+    importFeedback.value = { type: 'error', text: err.message }
+    toast.value?.show(err.message, 'error')
+  } finally {
+    isImportingAccounts.value = false
+  }
+}
+
+function downloadAccountTemplate() {
+  const rows = [
+    ['NISN', 'NIS', 'Nama', 'Kelas', 'Angkatan', 'Tahun Lulus', 'Password'],
+    ['0091234567', '18501', 'Contoh Siswa Baru', 'X 1', String(defaultImportAngkatan.value), String(defaultImportTahunLulus.value), 'Smada2026'],
+    ['0087654321', '18102', 'Contoh Siswa Naik Kelas', 'XI 2', '61', '2027', '']
+  ]
+
+  const ws = XLSX.utils.aoa_to_sheet(rows)
+  // Paksa kolom NISN & NIS menjadi string agar angka 0 di depan tidak terhapus
+  for (let r = 1; r < rows.length; r++) {
+    ws[XLSX.utils.encode_cell({ r, c: 0 })] = { t: 's', v: rows[r][0] }
+    ws[XLSX.utils.encode_cell({ r, c: 1 })] = { t: 's', v: rows[r][1] }
+  }
+  ws['!cols'] = [
+    { wch: 15 },
+    { wch: 10 },
+    { wch: 28 },
+    { wch: 10 },
+    { wch: 10 },
+    { wch: 13 },
+    { wch: 16 }
+  ]
+
+  const wb = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(wb, ws, 'Template Akun Siswa')
+  XLSX.writeFile(wb, 'Template_Import_Akun_Siswa_SMADA.xlsx')
+}
+</script>
+
+<template>
+  <AdminOnlyGuard v-if="authStore.userRole !== 'admin'" />
+
+  <div v-else class="space-y-6 w-full max-w-full min-w-0">
+    <!-- Header Banner -->
+    <section class="p-4 sm:p-6 rounded-2xl bg-gradient-to-br from-indigo-50/90 via-white to-sky-50/60 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/30 border border-indigo-200/70 dark:border-slate-800 shadow-[var(--shadow-card)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-100 text-[#4F46E5] border border-indigo-200 dark:bg-indigo-950/70 dark:text-indigo-300 dark:border-indigo-800 text-xs font-bold mb-2">
+          <i class="fa-solid fa-users-gear"></i>
+          <span>Manajemen Kredensial &amp; Angkatan</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white tracking-tight">
+          Kelola Akun Siswa &amp; Pengguna
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+          Buat akun siswa baru (manual/Excel), perbarui kelas saat naik kelas, reset kata sandi, atau luluskan angkatan ke Alumni.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap shrink-0">
+        <span class="px-3.5 py-2 rounded-2xl bg-white/90 dark:bg-slate-800 border border-indigo-200 dark:border-indigo-800 text-[#4F46E5] dark:text-indigo-300 text-xs sm:text-sm font-bold shadow-xs">
+          Total Akun: {{ userStats.total }}
+        </span>
+        <button
+          type="button"
+          @click="openGraduateModal"
+          class="px-3.5 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
+          title="Ubah status siswa 1 angkatan menjadi Alumni"
+        >
+          <i class="fa-solid fa-graduation-cap"></i>
+          <span>Luluskan Angkatan</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Tab Navigation -->
+    <div class="flex overflow-x-auto no-scrollbar items-center gap-1.5 sm:gap-2 p-1.5 sm:p-2 bg-indigo-50/60 dark:bg-slate-800/80 rounded-2xl border border-indigo-200/70 dark:border-slate-700/80 text-xs sm:text-sm font-semibold" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === 'list'"
+        @click="setTab('list')"
+        class="shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl transition-all flex items-center gap-2 cursor-pointer"
+        :class="activeTab === 'list' ? 'bg-[#4F46E5] text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-900/50'"
+      >
+        <i class="fa-solid fa-users"></i>
+        <span>1. Daftar Akun ({{ userStats.total }})</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === 'manual'"
+        @click="setTab('manual')"
+        class="shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl transition-all flex items-center gap-2 cursor-pointer"
+        :class="activeTab === 'manual' ? 'bg-[#0369A1] text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-900/50'"
+      >
+        <i class="fa-solid fa-user-plus"></i>
+        <span>2. Tambah Akun Manual</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === 'import'"
+        @click="setTab('import')"
+        class="shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl transition-all flex items-center gap-2 cursor-pointer"
+        :class="activeTab === 'import' ? 'bg-amber-500 text-slate-950 shadow-sm font-bold' : 'text-slate-600 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-900/50'"
+      >
+        <i class="fa-solid fa-file-excel"></i>
+        <span>3. Import Excel Akun Siswa</span>
+      </button>
+    </div>
+
+    <!-- ======================================================= -->
+    <!-- TAB 1: DAFTAR & KELOLA AKUN                             -->
+    <!-- ======================================================= -->
+    <section v-if="activeTab === 'list'" class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-indigo-200/70 dark:border-slate-800 shadow-[var(--shadow-card)] space-y-4">
+      <!-- Ringkasan Statistik -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/60">
+          <div class="text-[11px] font-semibold text-[#4F46E5] dark:text-indigo-300">Total Akun</div>
+          <div class="text-xl font-bold text-[#4F46E5] dark:text-indigo-200 mt-0.5">{{ userStats.total }}</div>
+        </div>
+        <div class="p-3 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800/60">
+          <div class="text-[11px] font-semibold text-[#0369A1] dark:text-sky-300">Siswa Aktif</div>
+          <div class="text-xl font-bold text-[#0369A1] dark:text-sky-200 mt-0.5">{{ userStats.siswa }}</div>
+        </div>
+        <div class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60">
+          <div class="text-[11px] font-semibold text-[#047857] dark:text-emerald-300">Guru BK / Admin</div>
+          <div class="text-xl font-bold text-[#047857] dark:text-emerald-200 mt-0.5">{{ userStats.admin }}</div>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/60">
+          <div class="text-[11px] font-semibold text-[#92400E] dark:text-amber-300">Alumni / Umum</div>
+          <div class="text-xl font-bold text-[#92400E] dark:text-amber-200 mt-0.5">{{ userStats.umum }}</div>
+        </div>
+      </div>
+
+      <!-- Filter & Pencarian -->
+      <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
+        <div class="relative flex-1">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input
+            v-model="userSearch"
+            type="search"
+            placeholder="Cari nama siswa, NISN, NIS, email, atau kelas..."
+            class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-[#4F46E5] focus:outline-none"
+          />
+        </div>
+
+        <div class="flex items-center gap-2">
+          <select
+            v-model="userRoleFilter"
+            class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-[#4F46E5] focus:outline-none"
+          >
+            <option value="all">Semua Peran</option>
+            <option value="siswa">Siswa Aktif</option>
+            <option value="admin">Guru BK (Admin)</option>
+            <option value="user">Alumni / Umum</option>
+          </select>
+
+          <select
+            v-model="userClassFilter"
+            class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-[#4F46E5] focus:outline-none"
+          >
+            <option value="all">Semua Kelas</option>
+            <option v-for="cls in availableUserClasses" :key="cls" :value="cls">Kelas {{ cls }}</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Tabel Akun -->
+      <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase font-bold tracking-wider">
+            <tr>
+              <th class="p-3.5">Pengguna</th>
+              <th class="p-3.5">NISN / NIS</th>
+              <th class="p-3.5">Kelas &amp; Angkatan</th>
+              <th class="p-3.5">Peran</th>
+              <th class="p-3.5">Keamanan Sandi</th>
+              <th class="p-3.5 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr v-if="authStore.isLoadingUsers">
+              <td colspan="6" class="p-8 text-center text-slate-500">
+                <i class="fa-solid fa-spinner fa-spin mr-2"></i>Memuat daftar akun...
+              </td>
+            </tr>
+            <tr v-else-if="paginatedUsers.length === 0">
+              <td colspan="6" class="p-8 text-center text-slate-400">
+                Tidak ada akun yang cocok dengan filter pencarian.
+              </td>
+            </tr>
+            <tr v-for="user in paginatedUsers" :key="user.id" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+              <td class="p-3.5">
+                <div class="font-bold text-slate-900 dark:text-white">{{ user.nama }}</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">{{ user.email || '-' }}</div>
+              </td>
+              <td class="p-3.5 font-mono text-xs space-y-0.5">
+                <div v-if="user.nisn" class="font-semibold text-slate-800 dark:text-slate-200">NISN: {{ user.nisn }}</div>
+                <div v-if="user.nis" class="text-slate-500">NIS: {{ user.nis }}</div>
+                <div v-if="!user.nisn && !user.nis" class="text-slate-400">-</div>
+              </td>
+              <td class="p-3.5 whitespace-nowrap">
+                <div class="font-semibold text-slate-800 dark:text-slate-200">{{ user.kelas ? 'Kelas ' + user.kelas : 'Umum' }}</div>
+                <div class="text-xs text-slate-500">Angkatan {{ user.angkatan || '-' }} ({{ user.tahun_lulus || '-' }})</div>
+              </td>
+              <td class="p-3.5 whitespace-nowrap">
+                <span
+                  class="px-2.5 py-1 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5"
+                  :class="user.role === 'admin'
+                    ? 'bg-emerald-50 text-[#047857] border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800'
+                    : (user.role === 'siswa'
+                      ? 'bg-sky-50 text-[#0369A1] border-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800'
+                      : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700')"
+                >
+                  {{ user.role === 'admin' ? 'Guru BK (Admin)' : (user.role === 'siswa' ? 'Siswa Aktif' : 'Alumni / Umum') }}
+                </span>
+              </td>
+              <td class="p-3.5 whitespace-nowrap">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 font-mono text-xs font-semibold">
+                  <i class="fa-solid fa-shield-halved text-emerald-600 text-xs"></i>
+                  <span>Bcrypt Aman</span>
+                </span>
+              </td>
+              <td class="p-3.5 text-right whitespace-nowrap">
+                <div class="flex items-center justify-end gap-1.5">
+                  <button
+                    type="button"
+                    @click="openEditUser(user)"
+                    class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 text-[#4F46E5] dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-semibold cursor-pointer"
+                  >
+                    <i class="fa-solid fa-pen-to-square mr-1"></i>Edit
+                  </button>
+                  <button
+                    type="button"
+                    @click="openResetPasswordModal(user)"
+                    class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 text-[#92400E] dark:text-amber-200 border border-amber-200 dark:border-amber-800 text-xs font-semibold cursor-pointer"
+                  >
+                    <i class="fa-solid fa-rotate-left mr-1"></i>Reset
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paginasi -->
+      <div v-if="userTotalPages > 1" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2 text-xs sm:text-sm">
+        <div class="text-slate-500">
+          Menampilkan {{ ((userCurrentPage - 1) * userItemsPerPage) + 1 }}–{{ Math.min(userCurrentPage * userItemsPerPage, filteredUsersList.length) }} dari {{ filteredUsersList.length }} akun
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            :disabled="userCurrentPage === 1"
+            @click="userCurrentPage--"
+            type="button"
+            class="px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-semibold disabled:opacity-40 cursor-pointer"
+          >
+            Sebelumnya
+          </button>
+          <span class="font-semibold">{{ userCurrentPage }} / {{ userTotalPages }}</span>
+          <button
+            :disabled="userCurrentPage === userTotalPages"
+            @click="userCurrentPage++"
+            type="button"
+            class="px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-semibold disabled:opacity-40 cursor-pointer"
+          >
+            Berikutnya
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- TAB 2: TAMBAH AKUN MANUAL                               -->
+    <!-- ======================================================= -->
+    <section v-if="activeTab === 'manual'" class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200/70 dark:border-slate-800 shadow-[var(--shadow-card)] space-y-5 max-w-3xl">
+      <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+        <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+          <i class="fa-solid fa-user-plus text-[#0369A1]"></i>
+          <span>Tambah Akun Siswa Manual</span>
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          Gunakan untuk mendaftarkan siswa pindahan atau siswa baru satu per satu. Kata sandi otomatis dienkripsi Bcrypt di server.
+        </p>
+      </div>
+
+      <div v-if="manualFeedback.text" class="p-3.5 rounded-xl text-xs sm:text-sm font-semibold border" :class="manualFeedback.type === 'success' ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-rose-50 text-rose-900 border-rose-200'">
+        {{ manualFeedback.text }}
+      </div>
+
+      <form @submit.prevent="handleCreateManualAccount" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">NISN (10 Digit) <span class="text-rose-500">*</span></label>
+          <input v-model="manualForm.nisn" type="text" inputmode="numeric" placeholder="0091234567" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono" required />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">NIS</label>
+          <input v-model="manualForm.nis" type="text" placeholder="18501" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Lengkap Siswa <span class="text-rose-500">*</span></label>
+          <input v-model="manualForm.nama" type="text" placeholder="Nama lengkap sesuai ijazah/rapor" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" required />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Kelas</label>
+          <input v-model="manualForm.kelas" type="text" placeholder="X 1" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Angkatan</label>
+            <input v-model.number="manualForm.angkatan" @input="onManualAngkatanInput" type="number" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tahun Lulus</label>
+            <input v-model.number="manualForm.tahun_lulus" @input="onManualTahunLulusInput" type="number" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+          </div>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Kata Sandi Awal (Opsional)</label>
+          <div class="relative">
+            <input
+              v-model="manualForm.password"
+              :type="showManualPassword ? 'text' : 'password'"
+              placeholder="Kosongkan untuk sandi otomatis: Smada + 4 digit akhir NISN"
+              class="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+            />
+            <button type="button" @click="showManualPassword = !showManualPassword" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
+              <i :class="showManualPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="sm:col-span-2 pt-2">
+          <button
+            type="submit"
+            :disabled="isSavingManual"
+            class="px-6 py-2.5 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white font-bold text-sm shadow-sm cursor-pointer disabled:opacity-50"
+          >
+            <i v-if="isSavingManual" class="fa-solid fa-spinner fa-spin mr-1.5"></i>
+            <span>{{ isSavingManual ? 'Menyimpan...' : 'Buat / Perbarui Akun Siswa' }}</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- TAB 3: IMPORT EXCEL AKUN SISWA (BARU / NAIK KELAS)      -->
+    <!-- ======================================================= -->
+    <section v-if="activeTab === 'import'" class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-amber-200/70 dark:border-slate-800 shadow-[var(--shadow-card)] space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <div>
+          <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+            <i class="fa-solid fa-file-excel text-amber-600"></i>
+            <span>Import Excel Akun Siswa (Kelas X Baru &amp; Naik Kelas)</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            Jika NISN belum terdaftar, sistem membuat akun baru. Jika NISN sudah ada, sistem hanya memperbarui kelas &amp; profil tanpa menimpa kata sandi siswa.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          @click="downloadAccountTemplate"
+          class="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs sm:text-sm font-bold flex items-center gap-2 shrink-0 cursor-pointer"
+        >
+          <i class="fa-solid fa-download"></i>
+          <span>Unduh Template Akun (.xlsx)</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Angkatan Default (jika kolom kosong)</label>
+          <input v-model.number="defaultImportAngkatan" @input="onDefaultImportAngkatanInput" type="number" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Tahun Lulus Default</label>
+          <input v-model.number="defaultImportTahunLulus" @input="onDefaultImportTahunLulusInput" type="number" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+        </div>
+      </div>
+
+      <label class="block p-6 rounded-2xl border-2 border-dashed border-amber-300 dark:border-amber-800 bg-amber-50/40 dark:bg-amber-950/20 hover:bg-amber-50 text-center cursor-pointer transition-colors">
+        <i class="fa-solid fa-cloud-arrow-up text-2xl text-amber-600 mb-2"></i>
+        <p class="text-sm font-bold text-slate-800 dark:text-slate-200">
+          {{ importFileName || 'Klik untuk memilih file Excel (.xlsx / .xls / .csv)' }}
+        </p>
+        <p class="text-xs text-slate-500 mt-1">Kolom wajib: NISN, Nama. Opsional: NIS, Kelas, Angkatan, Tahun Lulus, Password.</p>
+        <input type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="handleExcelUpload" />
+      </label>
+
+      <div v-if="importFeedback.text" class="p-3.5 rounded-xl text-xs sm:text-sm font-semibold border" :class="importFeedback.type === 'success' ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-rose-50 text-rose-900 border-rose-200'">
+        {{ importFeedback.text }}
+      </div>
+
+      <div v-if="importErrors.length > 0" class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1 max-h-36 overflow-y-auto">
+        <div class="font-bold">Baris dilewati ({{ importErrors.length }}):</div>
+        <div v-for="(err, idx) in importErrors" :key="idx">{{ err }}</div>
+      </div>
+
+      <div v-if="parsedAccounts.length > 0" class="space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span class="text-sm font-bold text-slate-800 dark:text-slate-200">
+            Pratinjau {{ parsedAccounts.length }} Akun Siap Diproses
+          </span>
+          <button
+            type="button"
+            @click="executeBulkAccountImport"
+            :disabled="isImportingAccounts"
+            class="px-5 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-sm cursor-pointer disabled:opacity-50"
+          >
+            <i v-if="isImportingAccounts" class="fa-solid fa-spinner fa-spin mr-1.5"></i>
+            <span>{{ isImportingAccounts ? 'Memproses...' : 'Simpan / Sinkronkan Semua Akun' }}</span>
+          </button>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 max-h-80">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 dark:bg-slate-800 font-bold text-slate-600 dark:text-slate-300 sticky top-0">
+              <tr>
+                <th class="p-2.5">Status</th>
+                <th class="p-2.5">NISN</th>
+                <th class="p-2.5">NIS</th>
+                <th class="p-2.5">Nama</th>
+                <th class="p-2.5">Kelas</th>
+                <th class="p-2.5">Angkatan</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              <tr v-for="(acc, idx) in parsedAccounts.slice(0, 100)" :key="idx">
+                <td class="p-2.5">
+                  <span
+                    class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                    :class="acc.isExisting ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800'"
+                  >
+                    {{ acc.isExisting ? 'Update / Naik Kelas' : 'Akun Baru' }}
+                  </span>
+                </td>
+                <td class="p-2.5 font-mono">{{ acc.nisn }}</td>
+                <td class="p-2.5 font-mono">{{ acc.nis || '-' }}</td>
+                <td class="p-2.5 font-semibold">{{ acc.nama }}</td>
+                <td class="p-2.5">{{ acc.kelas || '-' }}</td>
+                <td class="p-2.5">{{ acc.angkatan }} ({{ acc.tahun_lulus }})</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODAL EDIT AKUN -->
+    <div v-if="isEditUserModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" @click.self="closeEditUserModal">
+      <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl border border-indigo-200/80 dark:border-slate-800 shadow-2xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+            <i class="fa-solid fa-user-pen text-[#4F46E5]"></i>
+            <span>Edit Kredensial Akun</span>
+          </h3>
+          <button type="button" @click="closeEditUserModal" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center cursor-pointer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div v-if="editUserFeedback.text" class="p-3 rounded-xl text-xs font-semibold border" :class="editUserFeedback.type === 'success' ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-rose-50 text-rose-900 border-rose-200'">
+          {{ editUserFeedback.text }}
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+          <div class="sm:col-span-2">
+            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Lengkap</label>
+            <input v-model="editUserForm.nama" type="text" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">NISN</label>
+            <input v-model="editUserForm.nisn" type="text" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">NIS</label>
+            <input v-model="editUserForm.nis" type="text" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Kelas</label>
+            <input v-model="editUserForm.kelas" type="text" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Peran (Role)</label>
+            <select v-model="editUserForm.role" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <option value="siswa">Siswa Aktif</option>
+              <option value="user">Alumni / Umum</option>
+              <option value="admin">Guru BK (Admin)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Angkatan</label>
+            <input v-model.number="editUserForm.angkatan" @input="onEditAngkatanInput" type="number" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Tahun Lulus</label>
+            <input v-model.number="editUserForm.tahun_lulus" @input="onEditTahunLulusInput" type="number" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Kata Sandi Baru (Opsional)</label>
+            <div class="relative">
+              <input v-model="editUserForm.password" :type="showEditModalPassword ? 'text' : 'password'" placeholder="Kosongkan jika tidak ingin mengubah sandi" class="w-full px-3.5 py-2 pr-10 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+              <button type="button" @click="showEditModalPassword = !showEditModalPassword" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 cursor-pointer">
+                <i :class="showEditModalPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" @click="closeEditUserModal" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
+          <button type="button" @click="handleSaveUser" :disabled="isSavingUser" class="px-5 py-2 rounded-xl bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50">
+            {{ isSavingUser ? 'Menyimpan...' : 'Simpan Perubahan' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL RESET PASSWORD -->
+    <div v-if="resetModalUser" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" @click.self="resetModalUser = null">
+      <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl border border-amber-200 dark:border-slate-800 shadow-2xl p-5 space-y-3.5">
+        <h3 class="font-bold text-base text-slate-900 dark:text-white">Reset Kata Sandi</h3>
+        <p class="text-xs text-slate-500">Masukkan kata sandi baru untuk <strong>{{ resetModalUser.nama }}</strong> (min. 8 karakter, ada huruf besar &amp; angka).</p>
+        <input v-model="resetPasswordInput" type="text" placeholder="Contoh: Smada2026" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+        <p v-if="resetFeedback" class="text-xs text-rose-600 font-semibold">{{ resetFeedback }}</p>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" @click="resetModalUser = null" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold cursor-pointer">Batal</button>
+          <button type="button" @click="confirmResetPassword" :disabled="isResettingPass" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold cursor-pointer disabled:opacity-50">
+            {{ isResettingPass ? 'Mereset...' : 'Simpan Sandi' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL LULUSKAN ANGKATAN -->
+    <div v-if="isGraduateModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" @click.self="isGraduateModalOpen = false">
+      <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-amber-200 dark:border-slate-800 shadow-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+            <i class="fa-solid fa-graduation-cap"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-base text-slate-900 dark:text-white">Luluskan Angkatan ke Alumni</h3>
+            <p class="text-xs text-slate-500">Ubah seluruh akun siswa aktif pada angkatan terpilih menjadi Alumni (`user`).</p>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Pilih / Masukkan Nomor Angkatan</label>
+          <input v-model.number="graduateAngkatan" type="number" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" @click="isGraduateModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold cursor-pointer">Batal</button>
+          <button type="button" @click="confirmGraduateCohort" :disabled="isGraduating" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold cursor-pointer disabled:opacity-50">
+            {{ isGraduating ? 'Memproses...' : 'Ya, Luluskan Angkatan' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <Toast ref="toast" />
+  </div>
+</template>

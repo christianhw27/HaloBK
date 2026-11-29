@@ -595,6 +595,7 @@ onMounted(() => {
                   <input
                     id="edit-cohort"
                     v-model="form.cohort"
+                    @input="() => { const y = parseInt(form.cohort, 10); if (!isNaN(y) && y >= 1980 && y <= 2100) form.angkatan = y - 1966 }"
                     type="number"
                     min="2000"
                     max="2035"

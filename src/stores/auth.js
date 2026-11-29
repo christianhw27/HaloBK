@@ -548,17 +548,30 @@ export const useAuthStore = defineStore('auth', () => {
     isLoadingUsers.value = true
     try {
       // Keamanan: HANYA ambil kolom profil publik, kolom password tidak pernah diambil!
-      const { data, error } = await supabase
-        .from('users')
-        .select('id, nama, email, nis, nisn, role, kelas, angkatan, tahun_lulus, no_wa, created_at, updated_at')
-        .order('nama', { ascending: true })
+      const pageSize = 1000
+      let from = 0
+      const collected = []
 
-      if (error) {
-        console.error('Gagal mengambil daftar pengguna:', error)
-        return { success: false, message: error.message }
+      while (true) {
+        const { data, error } = await supabase
+          .from('users')
+          .select('id, nama, email, nis, nisn, role, kelas, angkatan, tahun_lulus, no_wa, created_at, updated_at')
+          .order('nama', { ascending: true })
+          .range(from, from + pageSize - 1)
+
+        if (error) {
+          console.error('Gagal mengambil daftar pengguna:', error)
+          return { success: false, message: error.message }
+        }
+
+        if (data && data.length > 0) {
+          collected.push(...data)
+        }
+        if (!data || data.length < pageSize) break
+        from += pageSize
       }
 
-      allUsers.value = data || []
+      allUsers.value = collected
       return { success: true, data: allUsers.value }
     } catch (err) {
       console.error('Error fetch all users:', err)
@@ -652,6 +665,49 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function adminUpsertStudentAccounts(accounts) {
+    if (!supabase) return { success: false, message: 'Database belum terhubung.' }
+    if (userRole.value !== 'admin') {
+      return { success: false, message: 'Akses ditolak: Hanya Guru BK (Admin) yang berhak mengelola akun siswa.' }
+    }
+    if (!Array.isArray(accounts) || accounts.length === 0) {
+      return { success: false, message: 'Tidak ada data akun yang dikirim.' }
+    }
+
+    try {
+      const { data, error } = await supabase.rpc('admin_upsert_student_accounts', {
+        p_accounts: accounts
+      })
+      if (error) {
+        return { success: false, message: error.message }
+      }
+      await fetchAllUsers()
+      return data || { success: true, created: 0, updated: 0, skipped: 0 }
+    } catch (err) {
+      return { success: false, message: err.message || 'Gagal memproses akun siswa.' }
+    }
+  }
+
+  async function adminGraduateCohort(angkatan) {
+    if (!supabase) return { success: false, message: 'Database belum terhubung.' }
+    if (userRole.value !== 'admin') {
+      return { success: false, message: 'Akses ditolak: Hanya Guru BK (Admin) yang berhak meluluskan angkatan.' }
+    }
+
+    try {
+      const { data, error } = await supabase.rpc('admin_graduate_cohort', {
+        p_angkatan: Number(angkatan)
+      })
+      if (error) {
+        return { success: false, message: error.message }
+      }
+      await fetchAllUsers()
+      return data || { success: true, graduated_count: 0 }
+    } catch (err) {
+      return { success: false, message: err.message || 'Gagal meluluskan angkatan.' }
+    }
+  }
+
   return {
     isAuthReady,
     isLoggedIn,
@@ -666,6 +722,8 @@ export const useAuthStore = defineStore('auth', () => {
     fetchAllUsers,
     adminUpdateUser,
     adminResetPassword,
+    adminUpsertStudentAccounts,
+    adminGraduateCohort,
     loginWithCredentials,
     refreshUserProfile,
     updateProfile,

@@ -831,17 +831,17 @@ async function confirmDeleteNote() {
           ]"
         >
           <!-- Toolbar Header Kiri -->
-          <div class="p-3.5 sm:p-4 border-b border-slate-200 dark:border-slate-800 space-y-2.5 shrink-0 bg-slate-50/50 dark:bg-slate-900">
+          <div class="p-4 border-b border-slate-200 dark:border-slate-800 space-y-2.5 shrink-0 bg-slate-50/50 dark:bg-slate-900">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 flex items-center justify-center text-sm shadow-2xs font-bold shrink-0">
+                <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 flex items-center justify-center text-base shadow-2xs font-bold shrink-0">
                   <i class="fa-solid fa-book-bookmark"></i>
                 </div>
                 <div class="min-w-0">
-                  <h1 class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-tight truncate">
+                  <h1 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-tight truncate">
                     Buku Catatan Siswa
                   </h1>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
                     {{ filteredStudents.length }} Siswa Tercatat
                   </p>
                 </div>
@@ -851,10 +851,10 @@ async function confirmDeleteNote() {
               <button
                 type="button"
                 @click="openRecordNewStudentModal"
-                class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-2xs transition-all cursor-pointer flex items-center gap-1.5 shrink-0 active:scale-95"
+                class="px-3 sm:px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-2xs transition-all cursor-pointer flex items-center gap-1.5 shrink-0 active:scale-95"
                 title="Catat Siswa Baru (Pilih dari direktori sekolah)"
               >
-                <i class="fa-solid fa-user-plus text-[10px]"></i>
+                <i class="fa-solid fa-user-plus text-xs"></i>
                 <span class="hidden sm:inline">Catat Siswa</span>
                 <span class="sm:hidden">Catat</span>
               </button>
@@ -862,21 +862,21 @@ async function confirmDeleteNote() {
 
             <!-- Input Pencarian Siswa -->
             <div class="relative">
-              <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 text-xs"></i>
+              <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 text-sm"></i>
               <input
                 v-model="searchQuery"
                 type="search"
                 placeholder="Cari siswa tercatat..."
-                class="w-full pl-9 pr-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all shadow-2xs"
+                class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all shadow-2xs"
               />
             </div>
 
             <!-- Filter Tabs Tingkat Kelas -->
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs font-semibold pt-0.5">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs sm:text-sm font-semibold pt-0.5">
               <button
                 type="button"
                 @click="selectedGradeFilter = 'ALL'"
-                class="px-2.5 py-1 rounded-lg transition-all cursor-pointer whitespace-nowrap text-[11px]"
+                class="px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap text-xs sm:text-sm"
                 :class="selectedGradeFilter === 'ALL'
                   ? 'bg-emerald-600 text-white font-bold shadow-2xs'
                   : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:bg-slate-100'"
@@ -888,7 +888,7 @@ async function confirmDeleteNote() {
                 :key="grade"
                 type="button"
                 @click="selectedGradeFilter = grade"
-                class="px-2.5 py-1 rounded-lg transition-all cursor-pointer whitespace-nowrap text-[11px]"
+                class="px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap text-xs sm:text-sm"
                 :class="selectedGradeFilter === grade
                   ? 'bg-emerald-600 text-white font-bold shadow-2xs'
                   : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:bg-slate-100'"
@@ -904,14 +904,14 @@ async function confirmDeleteNote() {
                 <button
                   type="button"
                   @click="isFilterCounselorOpen = !isFilterCounselorOpen; isFilterCategoryOpen = false"
-                  class="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border text-[11px] font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-between gap-1.5 transition-all shadow-2xs hover:border-emerald-300 dark:hover:border-emerald-600 cursor-pointer"
+                  class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-between gap-1.5 transition-all shadow-2xs hover:border-emerald-300 dark:hover:border-emerald-600 cursor-pointer"
                   :class="isFilterCounselorOpen ? 'border-emerald-500 ring-2 ring-emerald-500/20' : (selectedCounselorFilter !== 'ALL' ? 'border-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-700')"
                 >
                   <div class="flex items-center gap-1.5 min-w-0 truncate">
-                    <i class="fa-solid fa-user-tie text-[10px]" :class="selectedCounselorFilter !== 'ALL' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'"></i>
+                    <i class="fa-solid fa-user-tie text-xs" :class="selectedCounselorFilter !== 'ALL' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'"></i>
                     <span class="truncate">{{ selectedCounselorFilter === 'ALL' ? 'Semua Guru' : selectedCounselorFilter }}</span>
                   </div>
-                  <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 transition-transform duration-200 shrink-0" :class="{ 'rotate-180 text-emerald-600': isFilterCounselorOpen }"></i>
+                  <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform duration-200 shrink-0" :class="{ 'rotate-180 text-emerald-600': isFilterCounselorOpen }"></i>
                 </button>
 
                 <!-- Floating Popover Filter Guru -->
@@ -971,14 +971,14 @@ async function confirmDeleteNote() {
                 <button
                   type="button"
                   @click="isFilterCategoryOpen = !isFilterCategoryOpen; isFilterCounselorOpen = false"
-                  class="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border text-[11px] font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-between gap-1.5 transition-all shadow-2xs hover:border-emerald-300 dark:hover:border-emerald-600 cursor-pointer"
+                  class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-between gap-1.5 transition-all shadow-2xs hover:border-emerald-300 dark:hover:border-emerald-600 cursor-pointer"
                   :class="isFilterCategoryOpen ? 'border-emerald-500 ring-2 ring-emerald-500/20' : (selectedCategoryFilter !== 'ALL' ? 'border-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-700')"
                 >
                   <div class="flex items-center gap-1.5 min-w-0 truncate">
-                    <i class="fa-solid fa-tags text-[10px]" :class="selectedCategoryFilter !== 'ALL' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'"></i>
+                    <i class="fa-solid fa-tags text-xs" :class="selectedCategoryFilter !== 'ALL' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'"></i>
                     <span class="truncate">{{ selectedCategoryFilter === 'ALL' ? 'Semua Layanan' : getCategoryInfo(selectedCategoryFilter).label }}</span>
                   </div>
-                  <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 transition-transform duration-200 shrink-0" :class="{ 'rotate-180 text-emerald-600': isFilterCategoryOpen }"></i>
+                  <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform duration-200 shrink-0" :class="{ 'rotate-180 text-emerald-600': isFilterCategoryOpen }"></i>
                 </button>
 
                 <!-- Floating Popover Filter Layanan -->
@@ -1095,39 +1095,39 @@ async function confirmDeleteNote() {
               :key="s.id"
               type="button"
               @click="selectStudent(s)"
-              class="w-full text-left p-3.5 sm:px-4 sm:py-3 transition-colors flex items-center justify-between gap-3 cursor-pointer group"
+              class="w-full text-left px-4 py-3.5 transition-colors flex items-center justify-between gap-3 cursor-pointer group"
               :class="selectedStudent?.id === s.id
                 ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-l-4 border-emerald-600 dark:border-emerald-400'
                 : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'"
             >
               <div class="flex items-center gap-3 min-w-0 flex-1">
                 <!-- Avatar Siswa -->
-                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
+                <div class="w-12 h-12 rounded-full bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-2xs">
                   {{ s.nama ? s.nama.slice(0, 2).toUpperCase() : 'SW' }}
                 </div>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-1.5 min-w-0">
-                    <h3 class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
+                    <h3 class="font-bold text-[15px] sm:text-base text-slate-900 dark:text-white truncate">
                       {{ s.nama }}
                     </h3>
                   </div>
-                  <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  <div class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     <span class="font-semibold text-emerald-700 dark:text-emerald-300">{{ s.kelas || 'Siswa' }}</span>
                     <span v-if="s.nisn" class="text-slate-300 dark:text-slate-600">•</span>
-                    <span v-if="s.nisn" class="truncate font-mono text-[10px]">NISN: {{ s.nisn }}</span>
+                    <span v-if="s.nisn" class="truncate font-mono text-xs">NISN: {{ s.nisn }}</span>
                   </div>
                 </div>
               </div>
 
               <!-- Badge Jumlah Catatan Siswa -->
-              <div class="shrink-0 flex items-center gap-1">
+              <div class="shrink-0 flex items-center gap-1.5">
                 <span
-                  class="text-[10px] font-bold px-2 py-0.5 rounded-full border flex items-center gap-1 bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
+                  class="text-xs font-bold px-2.5 py-0.5 rounded-full border flex items-center gap-1 bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
                 >
-                  <i class="fa-solid fa-book-bookmark text-[9px]"></i>
+                  <i class="fa-solid fa-book-bookmark text-[10px]"></i>
                   <span>{{ studentNotesCountMap[s.id] || 0 }}</span>
                 </span>
-                <i class="fa-solid fa-chevron-right text-[10px] text-slate-300 dark:text-slate-600 group-hover:translate-x-0.5 transition-transform"></i>
+                <i class="fa-solid fa-chevron-right text-xs text-slate-300 dark:text-slate-600 group-hover:translate-x-0.5 transition-transform"></i>
               </div>
             </button>
           </div>
@@ -1283,16 +1283,16 @@ async function confirmDeleteNote() {
                     <!-- Judul Catatan Asesmen -->
                     <div class="space-y-1.5">
                       <div class="flex items-center justify-between">
-                        <label class="block font-bold text-slate-800 dark:text-slate-200 text-xs sm:text-sm">
+                        <label class="block font-bold text-slate-800 dark:text-slate-200 text-sm">
                           Judul Ringkas Asesmen / Topik Kasus: <span class="text-rose-500">*</span>
                         </label>
-                        <span class="text-[11px] text-slate-400">Ringkasan pokok permasalahan</span>
+                        <span class="text-xs text-slate-400">Ringkasan pokok permasalahan</span>
                       </div>
                       <input
                         v-model="noteForm.title"
                         type="text"
                         placeholder="Misal: Hasil Konseling terkait motivasi belajar & pemilihan prodi SNBP..."
-                        class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850 text-sm sm:text-base text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs font-semibold transition-colors"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850 text-base sm:text-lg text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs font-semibold transition-colors"
                         @keydown.ctrl.enter.prevent="handleSubmitNote"
                         @keydown.meta.enter.prevent="handleSubmitNote"
                       />
@@ -1301,7 +1301,7 @@ async function confirmDeleteNote() {
                     <!-- Toolbar & Editor Isi Catatan (Live Rich-Text + Shortcut Keyboard) -->
                     <div class="space-y-2 flex-1 flex flex-col">
                       <div class="flex items-center justify-between flex-wrap gap-2 pt-1">
-                        <label class="block font-bold text-slate-800 dark:text-slate-200 text-xs sm:text-sm">
+                        <label class="block font-bold text-slate-800 dark:text-slate-200 text-sm">
                           Detail Catatan, Observasi &amp; Rekam Tindak Lanjut: <span class="text-rose-500">*</span>
                         </label>
                         <button
@@ -1408,30 +1408,30 @@ async function confirmDeleteNote() {
                   
                   <!-- CARD 0: PILIHAN JENIS REKAM (CATATAN VS PELANGGARAN) -->
                   <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xs space-y-2.5">
-                    <span class="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <span class="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">
                       Jenis Rekam BK:
                     </span>
                     <div class="grid grid-cols-2 gap-2">
                       <button
                         type="button"
                         @click="noteForm.record_type = 'catatan'"
-                        class="px-3 py-2 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                        class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                         :class="noteForm.record_type === 'catatan'
                           ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
                           : 'bg-slate-50 dark:bg-slate-850 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-emerald-50/60'"
                       >
-                        <i class="fa-solid fa-book-bookmark text-[11px]"></i>
+                        <i class="fa-solid fa-book-bookmark text-xs"></i>
                         <span>Catatan BK</span>
                       </button>
                       <button
                         type="button"
                         @click="noteForm.record_type = 'pelanggaran'"
-                        class="px-3 py-2 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                        class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                         :class="noteForm.record_type === 'pelanggaran'
                           ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
                           : 'bg-slate-50 dark:bg-slate-850 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-rose-50/60'"
                       >
-                        <i class="fa-solid fa-triangle-exclamation text-[11px]"></i>
+                        <i class="fa-solid fa-triangle-exclamation text-xs"></i>
                         <span>Pelanggaran</span>
                       </button>
                     </div>
@@ -1813,7 +1813,7 @@ async function confirmDeleteNote() {
 
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2 flex-wrap">
-                      <h2 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white truncate leading-tight">
+                      <h2 class="font-bold text-base sm:text-lg lg:text-xl text-slate-900 dark:text-white truncate leading-tight">
                         {{ selectedStudent.nama }}
                       </h2>
                       <span
@@ -1823,10 +1823,10 @@ async function confirmDeleteNote() {
                         {{ selectedStudent.kelas }}
                       </span>
                     </div>
-                    <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                      <span v-if="selectedStudent.nisn" class="font-mono text-[11px]">NISN: {{ selectedStudent.nisn }}</span>
+                    <div class="flex items-center gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                      <span v-if="selectedStudent.nisn" class="font-mono text-xs">NISN: {{ selectedStudent.nisn }}</span>
                       <span v-if="selectedStudent.nisn && selectedStudent.nis" class="text-slate-300 dark:text-slate-600">•</span>
-                      <span v-if="selectedStudent.nis" class="font-mono text-[11px]">NIS: {{ selectedStudent.nis }}</span>
+                      <span v-if="selectedStudent.nis" class="font-mono text-xs">NIS: {{ selectedStudent.nis }}</span>
                       <span class="text-slate-300 dark:text-slate-600">•</span>
                       <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ currentStudentNotes.length }} Catatan Tersimpan</span>
                     </div>
@@ -1861,7 +1861,7 @@ async function confirmDeleteNote() {
             <div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-4 min-h-0 bg-[#F8FAFC] dark:bg-slate-950">
               
               <!-- Info Box Panduan Etika Kerahasiaan BK -->
-              <div class="p-3.5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-3 shadow-2xs">
+              <div class="p-3.5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 text-xs sm:text-sm flex items-start gap-3 shadow-2xs">
                 <i class="fa-solid fa-user-shield text-amber-600 text-base mt-0.5 shrink-0"></i>
                 <div class="leading-relaxed">
                   <strong class="font-bold block text-amber-950 dark:text-amber-100 mb-0.5">Dossier Rahasia Konseling Siswa</strong>
@@ -1996,13 +1996,13 @@ async function confirmDeleteNote() {
                   </div>
 
                   <!-- Judul Catatan -->
-                  <h4 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-snug">
+                  <h4 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-snug">
                     {{ note.title }}
                   </h4>
 
                   <!-- Isi Catatan (Markdown Rendered) -->
                   <div
-                    class="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-xs sm:text-[13px] text-slate-700 dark:text-slate-200 leading-relaxed font-sans"
+                    class="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-sm sm:text-[15px] text-slate-700 dark:text-slate-200 leading-relaxed font-sans"
                     v-html="renderNoteMarkdown(note.content)"
                   ></div>
 
@@ -2047,7 +2047,7 @@ async function confirmDeleteNote() {
                   </div>
 
                   <!-- Footer Kartu: Penulis Catatan (Guru BK) -->
-                  <div class="flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500 pt-1 border-t border-slate-100 dark:border-slate-800">
+                  <div class="flex items-center justify-between text-xs text-slate-400 dark:text-slate-500 pt-1.5 border-t border-slate-100 dark:border-slate-800">
                     <span class="flex items-center gap-1.5">
                       <i class="fa-solid fa-user-tie text-emerald-600 text-xs"></i>
                       <span>Ditulis oleh: <strong class="text-slate-700 dark:text-slate-300 font-semibold">{{ note.counselor_name || 'Guru BK SMADA' }}</strong></span>

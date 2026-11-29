@@ -23,6 +23,7 @@ const isTracerLayout = computed(() => {
     p === '/lapor' ||
     p === '/verifikasi' ||
     p === '/import-export' ||
+    p === '/kelola-akun' ||
     p.startsWith('/tracer-study/') ||
     p.startsWith('/data/') ||
     p.startsWith('/lapor/')

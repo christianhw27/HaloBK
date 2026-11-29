@@ -71,7 +71,9 @@ const routes = [
   },
   {
     path: '/kelola-akun',
-    redirect: '/import-export?tab=users'
+    name: 'kelola-akun',
+    component: () => import('@/views/KelolaAkunView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true }
   },
   {
     path: '/kelola-berita',
