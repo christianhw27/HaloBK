@@ -462,9 +462,35 @@ import PublicNavbar from '@/components/PublicNavbar.vue'
 import AdminOnlyGuard from '@/components/AdminOnlyGuard.vue'
 import { useAuthStore } from '@/stores/auth'
 import { COUNSELORS, NOTE_CATEGORIES, useChatStore } from '@/stores/chat'
+import { useViolationsStore } from '@/stores/violations'
+import { getPointSeverityMeta } from '@/lib/violationCatalog'
 
 const authStore = useAuthStore()
 const chatStore = useChatStore()
+const violationsStore = useViolationsStore()
+
+const allRecords = computed(() => {
+  const notes = chatStore.allStudentNotes.map((n) => ({
+    ...n,
+    record_type: n.record_type || 'catatan'
+  }))
+
+  const violations = violationsStore.allViolations.map((v) => ({
+    id: `viol-${v.id}`,
+    student_id: v.student_id,
+    student_name: v.student_name,
+    student_class: v.student_class,
+    counselor_name: v.counselor_name,
+    record_type: 'pelanggaran',
+    violation_level: getPointSeverityMeta(v.points).level,
+    category: v.category_name,
+    title: `${v.violation_code} - ${v.violation_label} (+${v.points} Poin)`,
+    content: v.follow_up || v.description || '',
+    created_at: v.violation_date || v.created_at
+  }))
+
+  return [...notes, ...violations]
+})
 
 const getCurrentAcademicYear = () => {
   const now = new Date()
@@ -508,7 +534,7 @@ const getYearPair = (academicYear) => {
 }
 
 const counselorFilteredNotes = computed(() => {
-  return chatStore.allStudentNotes.filter((note) => {
+  return allRecords.value.filter((note) => {
     const period = getNoteAcademicPeriod(note.created_at)
     if (!period) return false
     if (selectedCounselor.value !== 'ALL' && note.counselor_name !== selectedCounselor.value) {
@@ -594,7 +620,7 @@ const closeDropdowns = () => {
 
 const academicYearOptions = computed(() => {
   const years = new Set([getCurrentAcademicYear()])
-  for (const note of chatStore.allStudentNotes) {
+  for (const note of allRecords.value) {
     const period = getNoteAcademicPeriod(note.created_at)
     if (period) years.add(period.academicYear)
   }
@@ -602,8 +628,8 @@ const academicYearOptions = computed(() => {
 })
 
 const counselorOptions = computed(() => {
-  const names = new Set(COUNSELORS.map((c) => c.name))
-  for (const note of chatStore.allStudentNotes) {
+  const names = new Set(COUNSELORS.map((c) => (typeof c === 'string' ? c : c.name)).filter(Boolean))
+  for (const note of allRecords.value) {
     if (note.counselor_name) names.add(note.counselor_name)
   }
   return Array.from(names)
@@ -632,7 +658,7 @@ const activePeriodLabel = computed(() => {
 })
 
 const baseYearAndCounselorNotes = computed(() => {
-  return chatStore.allStudentNotes.filter((note) => {
+  return allRecords.value.filter((note) => {
     const period = getNoteAcademicPeriod(note.created_at)
     if (!period) return false
     if (selectedAcademicYear.value !== 'ALL' && period.academicYear !== selectedAcademicYear.value) {
@@ -898,7 +924,10 @@ const renderCharts = () => {
 }
 
 const refreshData = async () => {
-  await chatStore.fetchAllStudentNotes()
+  await Promise.all([
+    chatStore.fetchAllStudentNotes(),
+    violationsStore.fetchAllViolations()
+  ])
   await nextTick()
   renderCharts()
 }

@@ -1060,8 +1060,8 @@ async function confirmDeleteNote() {
               </button>
             </div>
 
-            <!-- BARIS FILTER: GURU BK & FILTER PELANGGARAN -->
-            <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <!-- BARIS FILTER: GURU BK -->
+            <div class="pt-0.5">
               <!-- Dropdown Filter Guru BK -->
               <div id="filter-counselor-container" class="relative">
                 <button
@@ -1128,28 +1128,6 @@ async function confirmDeleteNote() {
                   </div>
                 </Transition>
               </div>
-
-              <!-- Tombol Filter Khusus Siswa dengan Pelanggaran -->
-              <button
-                type="button"
-                @click="onlyViolationsFilter = !onlyViolationsFilter"
-                class="w-full px-2.5 xl:px-3 py-2 rounded-xl border text-xs xl:text-sm font-semibold flex items-center justify-between gap-1 transition-all shadow-2xs cursor-pointer"
-                :class="onlyViolationsFilter
-                  ? 'bg-rose-600 text-white border-rose-600 font-bold'
-                  : 'bg-white dark:bg-slate-800 text-rose-700 dark:text-rose-300 border-slate-200 dark:border-slate-700 hover:border-rose-300 hover:bg-rose-50/60 dark:hover:bg-rose-950/30'"
-                title="Tampilkan hanya siswa yang memiliki rekam pelanggaran"
-              >
-                <span class="flex items-center gap-1.5 min-w-0 truncate">
-                  <i class="fa-solid fa-triangle-exclamation text-xs shrink-0" :class="onlyViolationsFilter ? 'text-white' : 'text-rose-500'"></i>
-                  <span class="truncate">Pelanggaran</span>
-                </span>
-                <span
-                  class="px-1.5 py-0.5 rounded-full text-[11px] font-bold shrink-0"
-                  :class="onlyViolationsFilter ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'"
-                >
-                  {{ studentsWithViolationTotal }}
-                </span>
-              </button>
             </div>
           </div>
 
@@ -1538,58 +1516,6 @@ async function confirmDeleteNote() {
 
                 <!-- KOLOM KIRI: SIDEBAR PARAMETER, SISWA & LAMPIRAN -->
                 <div class="lg:col-span-5 xl:col-span-4 lg:order-1 space-y-4">
-                  
-                  <!-- CARD 0: PILIHAN JENIS REKAM (CATATAN VS PELANGGARAN) -->
-                  <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xs space-y-2.5">
-                    <span class="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">
-                      Jenis Rekam BK:
-                    </span>
-                    <div class="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        @click="noteForm.record_type = 'catatan'"
-                        class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                        :class="noteForm.record_type === 'catatan'
-                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                          : 'bg-slate-50 dark:bg-slate-850 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-emerald-50/60'"
-                      >
-                        <i class="fa-solid fa-book-bookmark text-xs"></i>
-                        <span>Catatan BK</span>
-                      </button>
-                      <button
-                        type="button"
-                        @click="noteForm.record_type = 'pelanggaran'"
-                        class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                        :class="noteForm.record_type === 'pelanggaran'
-                          ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                          : 'bg-slate-50 dark:bg-slate-850 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-rose-50/60'"
-                      >
-                        <i class="fa-solid fa-triangle-exclamation text-xs"></i>
-                        <span>Pelanggaran</span>
-                      </button>
-                    </div>
-
-                    <!-- Tingkat Pelanggaran (khusus mode Pelanggaran) -->
-                    <div v-if="noteForm.record_type === 'pelanggaran'" class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
-                      <span class="block text-xs font-bold text-slate-600 dark:text-slate-400">
-                        Tingkat Pelanggaran:
-                      </span>
-                      <div class="grid grid-cols-3 gap-1.5">
-                        <button
-                          v-for="lvl in VIOLATION_LEVELS"
-                          :key="lvl.id"
-                          type="button"
-                          @click="noteForm.violation_level = lvl.id"
-                          class="px-2 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer"
-                          :class="noteForm.violation_level === lvl.id
-                            ? lvl.badge + ' ring-2 ring-rose-500/30 shadow-2xs'
-                            : 'bg-slate-50 dark:bg-slate-850 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100'"
-                        >
-                          {{ lvl.label }}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
 
                   <!-- CARD 1: IDENTITAS SISWA -->
                   <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xs space-y-3">
@@ -2007,15 +1933,6 @@ async function confirmDeleteNote() {
                   >
                     <i class="fa-solid fa-plus text-xs"></i>
                     <span>Catatan</span>
-                  </button>
-                  <button
-                    type="button"
-                    @click="openAddNoteForCurrentStudent('pelanggaran')"
-                    class="px-3 sm:px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm shadow-sm transition-all cursor-pointer active:scale-95 flex items-center gap-1.5 whitespace-nowrap"
-                    title="Catat Pelanggaran & Lampiran Bukti"
-                  >
-                    <i class="fa-solid fa-triangle-exclamation text-xs"></i>
-                    <span>Pelanggaran</span>
                   </button>
                 </div>
               </div>

@@ -1,0 +1,1002 @@
+<template>
+  <div class="h-screen flex flex-col bg-[#F8FAFC] dark:bg-slate-950 font-sans overflow-hidden">
+    <PublicNavbar />
+    <Toast ref="toast" />
+
+    <AdminOnlyGuard v-if="authStore.userRole !== 'admin'" />
+
+    <div v-else class="flex-1 w-full bg-white dark:bg-slate-900 flex flex-col lg:grid lg:grid-cols-12 overflow-hidden min-h-0">
+      <!-- PANEL KIRI: DAFTAR SISWA DENGAN REKAM PELANGGARAN -->
+      <aside
+        class="flex-1 lg:flex-initial border-r border-slate-200 dark:border-slate-800 flex flex-col bg-white dark:bg-slate-900 h-full min-h-0"
+        :class="[
+          mobileView === 'list' ? 'flex' : 'hidden lg:flex',
+          isEditorOpen ? 'lg:hidden' : 'lg:col-span-4 xl:col-span-4 2xl:col-span-3'
+        ]"
+      >
+        <!-- Header Kiri -->
+        <div class="p-4 border-b border-slate-200 dark:border-slate-800 space-y-2.5 shrink-0 bg-rose-50/30 dark:bg-slate-900">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 flex items-center justify-center text-base shadow-2xs font-bold shrink-0">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+              </div>
+              <div class="min-w-0">
+                <h1 class="font-display font-bold text-sm sm:text-base xl:text-lg text-slate-900 dark:text-white leading-tight">
+                  Catatan Pelanggaran
+                </h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                  {{ studentsWithViolations.length }} Siswa Tercatat
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              @click="openNewViolationForm()"
+              class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs xl:text-sm shadow-2xs transition-all cursor-pointer flex items-center gap-1.5 shrink-0 active:scale-95"
+            >
+              <i class="fa-solid fa-plus text-xs"></i>
+              <span>Catat</span>
+            </button>
+          </div>
+
+          <!-- Search -->
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 text-sm"></i>
+            <input
+              v-model="searchQuery"
+              type="search"
+              placeholder="Cari siswa pelanggar..."
+              class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 transition-all shadow-2xs"
+            />
+          </div>
+
+          <!-- Filter Kelas -->
+          <div class="flex items-center flex-wrap gap-1.5 text-xs font-semibold pt-0.5">
+            <button
+              v-for="grade in ['ALL', 'X', 'XI', 'XII']"
+              :key="grade"
+              type="button"
+              @click="selectedGradeFilter = grade"
+              class="px-2.5 xl:px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap text-xs"
+              :class="selectedGradeFilter === grade
+                ? 'bg-rose-600 text-white font-bold shadow-2xs'
+                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:bg-slate-100'"
+            >
+              {{ grade === 'ALL' ? 'Semua' : `Kelas ${grade}` }}
+            </button>
+          </div>
+
+          <!-- Filter Bidang Pelanggaran -->
+          <div class="flex items-center flex-wrap gap-1.5 text-xs font-semibold">
+            <button
+              v-for="cat in [{ id: 'ALL', label: 'Semua Bidang' }, { id: 'I', label: 'Kepribadian' }, { id: 'II', label: 'Kerajinan' }, { id: 'III', label: 'Kerapian' }]"
+              :key="cat.id"
+              type="button"
+              @click="selectedCategoryFilter = cat.id"
+              class="px-2.5 py-1 rounded-lg transition-all cursor-pointer text-[11px]"
+              :class="selectedCategoryFilter === cat.id
+                ? 'bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 font-bold'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200/70'"
+            >
+              {{ cat.label }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Warning jika tabel belum dibuat di Supabase -->
+        <div v-if="violationsStore.loadError" class="m-3 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200">
+          <strong>Info Database:</strong> {{ violationsStore.loadError }}. Pastikan SQL migrasi `student_violations` sudah dijalankan di Supabase.
+        </div>
+
+        <!-- Daftar Siswa -->
+        <div class="flex-1 overflow-y-auto min-h-0 divide-y divide-slate-100 dark:divide-slate-800/60">
+          <div v-if="violationsStore.isLoading && violationsStore.allViolations.length === 0" class="p-6 text-center text-sm text-slate-400">
+            <i class="fa-solid fa-spinner fa-spin mr-2"></i>Memuat data pelanggaran...
+          </div>
+
+          <div v-else-if="filteredStudents.length === 0" class="p-8 text-center space-y-2">
+            <div class="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-500 flex items-center justify-center mx-auto text-xl">
+              <i class="fa-solid fa-clipboard-check"></i>
+            </div>
+            <p class="text-sm font-bold text-slate-700 dark:text-slate-200">Belum ada pelanggaran tercatat</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Klik tombol <strong>+ Catat</strong> untuk mencatat pelanggaran siswa aktif.</p>
+          </div>
+
+          <button
+            v-for="student in filteredStudents"
+            :key="student.id"
+            type="button"
+            @click="selectStudent(student)"
+            class="w-full p-3.5 sm:px-4 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer"
+            :class="selectedStudent?.id === student.id
+              ? 'bg-rose-50/80 dark:bg-rose-950/30 border-l-4 border-l-rose-600'
+              : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'"
+          >
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="w-10 h-10 rounded-full bg-gradient-to-br from-rose-500 to-orange-500 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                {{ getInitials(student.nama) }}
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ student.nama }}</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                  {{ student.kelas || '-' }} &bull; {{ student.count }} kasus
+                </p>
+              </div>
+            </div>
+            <span
+              class="px-2.5 py-1 rounded-full text-xs font-extrabold shrink-0 border"
+              :class="getPointSeverityMeta(student.totalPoints).badge"
+            >
+              {{ student.totalPoints }} Poin
+            </span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- PANEL KANAN: FORM INPUT PELANGGARAN ATAU RIWAYAT SISWA -->
+      <section
+        class="flex-1 flex flex-col bg-[#F8FAFC] dark:bg-slate-950 h-full min-h-0"
+        :class="[
+          mobileView === 'list' ? 'hidden lg:flex' : 'flex',
+          isEditorOpen ? 'lg:col-span-12' : 'lg:col-span-8 xl:col-span-8 2xl:col-span-9'
+        ]"
+      >
+        <!-- MODE 1: FORM INPUT / EDIT PELANGGARAN -->
+        <div v-if="isEditorOpen" class="flex-1 flex flex-col h-full min-h-0">
+          <!-- Header Form -->
+          <div class="px-4 sm:px-6 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <button
+                type="button"
+                @click="closeEditor"
+                class="w-9 h-9 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <i class="fa-solid fa-arrow-left text-sm"></i>
+              </button>
+              <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+              </div>
+              <div class="min-w-0">
+                <h2 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-tight">
+                  {{ editingViolationId ? 'Edit Catatan Pelanggaran' : 'Catat Pelanggaran Siswa' }}
+                </h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                  Pilih siswa aktif, jenis pelanggaran beserta poin, foto bukti, dan tindak lanjut Guru BK.
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                @click="closeEditor"
+                class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                @click="handleSubmit"
+                :disabled="isSubmitting"
+                class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                <i v-if="isSubmitting" class="fa-solid fa-spinner fa-spin text-xs"></i>
+                <i v-else class="fa-solid fa-floppy-disk text-xs"></i>
+                <span>{{ editingViolationId ? 'Simpan Perubahan' : 'Simpan Pelanggaran' }}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Isi Form (Scrollable) -->
+          <div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 min-h-0">
+            <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <!-- Kolom Kiri (5 cols): Siswa Aktif, Tanggal, Guru BK, Foto -->
+              <div class="lg:col-span-5 space-y-5">
+                <!-- 1. Pilih Siswa Aktif -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3 shadow-2xs">
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    1. Pilih Siswa Aktif <span class="text-rose-500">*</span>
+                  </label>
+
+                  <div v-if="formSelectedStudent" class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ formSelectedStudent.nama }}</p>
+                      <p class="text-xs text-slate-600 dark:text-slate-400">
+                        {{ formSelectedStudent.kelas || 'Kelas -' }}
+                        <span v-if="formSelectedStudent.nisn"> &bull; NISN: {{ formSelectedStudent.nisn }}</span>
+                      </p>
+                    </div>
+                    <button
+                      v-if="!editingViolationId"
+                      type="button"
+                      @click="form.student_id = ''"
+                      class="text-xs font-semibold text-rose-600 hover:underline shrink-0 cursor-pointer"
+                    >
+                      Ganti
+                    </button>
+                  </div>
+
+                  <div v-else class="space-y-2">
+                    <div class="relative">
+                      <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 text-xs"></i>
+                      <input
+                        v-model="studentSearchQuery"
+                        type="search"
+                        placeholder="Ketik nama, kelas, atau NISN siswa..."
+                        class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+                      />
+                    </div>
+                    <div class="max-h-52 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+                      <div v-if="isLoadingStudents" class="p-4 text-center text-xs text-slate-400">
+                        Memuat daftar siswa aktif...
+                      </div>
+                      <div v-else-if="filteredActiveStudents.length === 0" class="p-4 text-center text-xs text-slate-400">
+                        Siswa aktif tidak ditemukan.
+                      </div>
+                      <button
+                        v-for="s in filteredActiveStudents.slice(0, 40)"
+                        :key="s.id"
+                        type="button"
+                        @click="form.student_id = s.id; studentSearchQuery = ''"
+                        class="w-full px-3 py-2 text-left hover:bg-rose-50/60 dark:hover:bg-slate-800 flex items-center justify-between gap-2 cursor-pointer"
+                      >
+                        <div class="min-w-0">
+                          <p class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">{{ s.nama }}</p>
+                          <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ s.kelas || '-' }} &bull; NISN {{ s.nisn || '-' }}</p>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 2. Tanggal & Guru BK -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4 shadow-2xs">
+                  <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
+                      Tanggal Kejadian
+                    </label>
+                    <input
+                      v-model="form.violation_date"
+                      type="date"
+                      class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
+                      Guru BK Pencatat
+                    </label>
+                    <select
+                      v-model="form.counselor_name"
+                      class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+                    >
+                      <option v-for="c in COUNSELORS" :key="c" :value="c">
+                        {{ c }}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- 3. Upload Foto Bukti & Surat Pernyataan -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4 shadow-2xs">
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    Lampiran Foto (Opsional)
+                  </label>
+
+                  <!-- Foto Bukti Pelanggaran -->
+                  <div class="space-y-2">
+                    <p class="text-xs font-semibold text-slate-600 dark:text-slate-400">Foto Bukti / Dokumentasi</p>
+                    <div v-if="form.photo_evidence_url" class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                      <img :src="getOptimizedImageUrl(form.photo_evidence_url, 600)" alt="Foto Bukti" class="w-full h-36 object-cover" />
+                      <button
+                        type="button"
+                        @click="form.photo_evidence_url = ''"
+                        class="absolute top-2 right-2 w-7 h-7 rounded-full bg-rose-600 text-white text-xs flex items-center justify-center shadow cursor-pointer"
+                      >
+                        <i class="fa-solid fa-xmark"></i>
+                      </button>
+                    </div>
+                    <label v-else class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-rose-400 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer transition-colors">
+                      <i v-if="isUploadingEvidence" class="fa-solid fa-spinner fa-spin"></i>
+                      <i v-else class="fa-solid fa-camera"></i>
+                      <span>{{ isUploadingEvidence ? 'Mengunggah...' : 'Upload Foto Bukti Pelanggaran' }}</span>
+                      <input type="file" accept="image/*" class="hidden" @change="handlePhotoUpload($event, 'evidence')" :disabled="isUploadingEvidence" />
+                    </label>
+                  </div>
+
+                  <!-- Foto Surat Pernyataan -->
+                  <div class="space-y-2">
+                    <p class="text-xs font-semibold text-slate-600 dark:text-slate-400">Foto Surat Pernyataan (jika ada)</p>
+                    <div v-if="form.photo_statement_url" class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                      <img :src="getOptimizedImageUrl(form.photo_statement_url, 600)" alt="Surat Pernyataan" class="w-full h-36 object-cover" />
+                      <button
+                        type="button"
+                        @click="form.photo_statement_url = ''"
+                        class="absolute top-2 right-2 w-7 h-7 rounded-full bg-rose-600 text-white text-xs flex items-center justify-center shadow cursor-pointer"
+                      >
+                        <i class="fa-solid fa-xmark"></i>
+                      </button>
+                    </div>
+                    <label v-else class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-rose-400 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer transition-colors">
+                      <i v-if="isUploadingStatement" class="fa-solid fa-spinner fa-spin"></i>
+                      <i v-else class="fa-solid fa-file-signature"></i>
+                      <span>{{ isUploadingStatement ? 'Mengunggah...' : 'Upload Foto Surat Pernyataan' }}</span>
+                      <input type="file" accept="image/*" class="hidden" @change="handlePhotoUpload($event, 'statement')" :disabled="isUploadingStatement" />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Kolom Kanan (7 cols): Pilih Jenis Pelanggaran + Tindak Lanjut -->
+              <div class="lg:col-span-7 space-y-5">
+                <!-- 4. Jenis Pelanggaran (Dari Tabel Poin Sekolah) -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3.5 shadow-2xs">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                      2. Jenis Pelanggaran <span class="text-rose-500">*</span>
+                    </label>
+                    <span
+                      v-if="selectedCatalogItem"
+                      class="px-3 py-1 rounded-full text-xs font-extrabold border"
+                      :class="getPointSeverityMeta(selectedCatalogItem.points).badge"
+                    >
+                      +{{ selectedCatalogItem.points }} Poin ({{ getPointSeverityMeta(selectedCatalogItem.points).label }})
+                    </span>
+                  </div>
+
+                  <!-- Pelanggaran Terpilih -->
+                  <div v-if="selectedCatalogItem" class="p-3.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                        {{ selectedCatalogItem.categoryId }}. {{ selectedCatalogItem.categoryName }} &bull; {{ selectedCatalogItem.subcategoryName }}
+                      </p>
+                      <p class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
+                        {{ selectedCatalogItem.code }} — {{ selectedCatalogItem.label }}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      @click="form.violation_code = ''"
+                      class="text-xs font-semibold text-rose-600 hover:underline shrink-0 cursor-pointer"
+                    >
+                      Ubah
+                    </button>
+                  </div>
+
+                  <!-- Pemilih Jenis Pelanggaran -->
+                  <div v-else class="space-y-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <button
+                        v-for="cat in [{ id: 'ALL', name: 'Semua' }, ...VIOLATION_CATEGORIES]"
+                        :key="cat.id"
+                        type="button"
+                        @click="catalogCategoryTab = cat.id"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                        :class="catalogCategoryTab === cat.id
+                          ? 'bg-rose-600 text-white'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'"
+                      >
+                        {{ cat.id === 'ALL' ? 'Semua Kategori' : `${cat.id}. ${cat.name}` }}
+                      </button>
+                    </div>
+
+                    <div class="relative">
+                      <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 text-xs"></i>
+                      <input
+                        v-model="catalogSearchQuery"
+                        type="search"
+                        placeholder="Cari jenis pelanggaran (misal: terlambat, rokok, HP, bolos, seragam)..."
+                        class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+                      />
+                    </div>
+
+                    <div class="max-h-72 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+                      <div v-if="filteredCatalogItems.length === 0" class="p-6 text-center text-xs text-slate-400">
+                        Jenis pelanggaran tidak ditemukan.
+                      </div>
+                      <button
+                        v-for="item in filteredCatalogItems"
+                        :key="item.code"
+                        type="button"
+                        @click="form.violation_code = item.code"
+                        class="w-full px-3.5 py-2.5 text-left hover:bg-rose-50/60 dark:hover:bg-slate-800 flex items-center justify-between gap-3 cursor-pointer"
+                      >
+                        <div class="min-w-0 flex-1">
+                          <p class="text-[11px] font-semibold text-slate-400">
+                            {{ item.categoryId }}. {{ item.categoryName }} &bull; {{ item.subcategoryName }}
+                          </p>
+                          <p class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 mt-0.5">
+                            <span class="font-mono text-rose-600 dark:text-rose-400 mr-1">{{ item.code }}</span>
+                            {{ item.label }}
+                          </p>
+                        </div>
+                        <span
+                          class="px-2.5 py-1 rounded-full text-xs font-extrabold shrink-0 border"
+                          :class="getPointSeverityMeta(item.points).badge"
+                        >
+                          +{{ item.points }}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 5. Tindak Lanjut Guru BK -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3 shadow-2xs">
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    3. Tindak Lanjut Guru BK <span class="text-rose-500">*</span>
+                  </label>
+
+                  <div class="flex flex-wrap gap-1.5">
+                    <button
+                      v-for="preset in FOLLOW_UP_PRESETS"
+                      :key="preset"
+                      type="button"
+                      @click="applyFollowUpPreset(preset)"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 hover:bg-sky-100 cursor-pointer"
+                    >
+                      + {{ preset }}
+                    </button>
+                  </div>
+
+                  <textarea
+                    v-model="form.follow_up"
+                    rows="3"
+                    placeholder="Tuliskan tindak lanjut yang dilakukan (misal: Pembinaan lisan, pemanggilan orang tua tanggal ..., membuat surat pernyataan)..."
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  ></textarea>
+
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                      Kronologi / Keterangan Tambahan (Opsional)
+                    </label>
+                    <textarea
+                      v-model="form.description"
+                      rows="2"
+                      placeholder="Catatan kronologi singkat kejadian..."
+                      class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+                    ></textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODE 2: EMPTY STATE (BELUM PILIH SISWA) -->
+        <div v-else-if="!selectedStudent" class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+          <div class="w-16 h-16 rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center text-2xl mb-4 shadow-sm">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+          </div>
+          <h2 class="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white">
+            Catatan Pelanggaran Siswa
+          </h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md">
+            Pilih siswa di sebelah kiri untuk melihat riwayat pelanggaran dan akumulasi poinnya, atau klik tombol di bawah untuk mencatat pelanggaran baru.
+          </p>
+          <button
+            type="button"
+            @click="openNewViolationForm()"
+            class="mt-5 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-sm inline-flex items-center gap-2 cursor-pointer"
+          >
+            <i class="fa-solid fa-plus"></i>
+            <span>Catat Pelanggaran Siswa</span>
+          </button>
+        </div>
+
+        <!-- MODE 3: RIWAYAT PELANGGARAN SISWA TERPILIH -->
+        <div v-else class="flex-1 flex flex-col h-full min-h-0">
+          <!-- Header Detail Siswa (Responsif 375px / 768px / 1024px) -->
+          <div class="px-4 sm:px-6 py-3.5 sm:py-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+              <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                <button
+                  type="button"
+                  @click="mobileView = 'list'"
+                  class="w-9 h-9 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 flex items-center justify-center lg:hidden shrink-0 cursor-pointer"
+                >
+                  <i class="fa-solid fa-arrow-left text-sm"></i>
+                </button>
+
+                <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-rose-500 to-orange-500 text-white flex items-center justify-center font-bold text-sm sm:text-base shrink-0 shadow-sm">
+                  {{ getInitials(selectedStudent.nama) }}
+                </div>
+
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h2 class="font-bold text-base sm:text-lg lg:text-xl text-slate-900 dark:text-white leading-tight break-words">
+                      {{ selectedStudent.nama }}
+                    </h2>
+                    <span
+                      v-if="selectedStudent.kelas"
+                      class="text-[11px] sm:text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    >
+                      {{ selectedStudent.kelas }}
+                    </span>
+                    <span
+                      class="text-xs font-extrabold px-2.5 py-0.5 rounded-full border"
+                      :class="getPointSeverityMeta(selectedStudent.totalPoints).badge"
+                    >
+                      Total: {{ selectedStudent.totalPoints }} Poin
+                    </span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    <span v-if="selectedStudent.nisn" class="font-mono text-xs">NISN: {{ selectedStudent.nisn }}</span>
+                    <span v-if="selectedStudent.nisn && selectedStudent.nis" class="text-slate-300">&bull;</span>
+                    <span v-if="selectedStudent.nis" class="font-mono text-xs">NIS: {{ selectedStudent.nis }}</span>
+                    <span class="text-slate-300">&bull;</span>
+                    <span class="font-bold text-rose-600 dark:text-rose-400">{{ selectedStudentViolations.length }} Kasus Pelanggaran</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end w-full md:w-auto pt-1 md:pt-0 border-t border-slate-100 dark:border-slate-800 md:border-0">
+                <button
+                  type="button"
+                  @click="openNewViolationForm(selectedStudent)"
+                  class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <i class="fa-solid fa-plus text-xs"></i>
+                  <span>Tambah Pelanggaran</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Timeline Pelanggaran -->
+          <div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-4 min-h-0">
+            <div
+              v-for="item in selectedStudentViolations"
+              :key="item.id"
+              class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-3"
+            >
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="space-y-1 min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                      {{ item.category_id }}. {{ item.category_name }} &bull; {{ item.subcategory_name }}
+                    </span>
+                    <span
+                      class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border"
+                      :class="getPointSeverityMeta(item.points).badge"
+                    >
+                      +{{ item.points }} Poin ({{ getPointSeverityMeta(item.points).label }})
+                    </span>
+                  </div>
+                  <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                    <span class="font-mono text-rose-600 dark:text-rose-400 mr-1.5">{{ item.violation_code }}</span>
+                    {{ item.violation_label }}
+                  </h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">
+                    <i class="fa-regular fa-calendar mr-1"></i>{{ formatDate(item.violation_date || item.created_at) }}
+                    &nbsp;&bull;&nbsp;
+                    <i class="fa-solid fa-user-tie mr-1"></i>{{ item.counselor_name }}
+                  </p>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    @click="openEditViolationForm(item)"
+                    class="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-sky-600 hover:bg-sky-50 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+                    title="Edit"
+                  >
+                    <i class="fa-solid fa-pen text-xs"></i>
+                  </button>
+                  <button
+                    type="button"
+                    @click="handleDelete(item)"
+                    class="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+                    title="Hapus"
+                  >
+                    <i class="fa-solid fa-trash text-xs"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Tindak Lanjut Box -->
+              <div class="p-3 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 mb-0.5">
+                  Tindak Lanjut Guru BK
+                </p>
+                <p class="text-xs sm:text-sm text-slate-800 dark:text-slate-200 whitespace-pre-line">
+                  {{ item.follow_up }}
+                </p>
+              </div>
+
+              <!-- Kronologi Tambahan -->
+              <p v-if="item.description" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 whitespace-pre-line">
+                <strong class="text-slate-700 dark:text-slate-200">Kronologi:</strong> {{ item.description }}
+              </p>
+
+              <!-- Foto Bukti & Surat Pernyataan -->
+              <div v-if="item.photo_evidence_url || item.photo_statement_url" class="flex flex-wrap gap-3 pt-1">
+                <button
+                  v-if="item.photo_evidence_url"
+                  type="button"
+                  @click="lightboxUrl = item.photo_evidence_url"
+                  class="group relative w-28 h-24 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 cursor-pointer"
+                >
+                  <img :src="getOptimizedImageUrl(item.photo_evidence_url, 300)" alt="Bukti" class="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                  <span class="absolute bottom-1 left-1 right-1 text-[10px] font-bold bg-slate-900/75 text-white px-1.5 py-0.5 rounded text-center">Bukti</span>
+                </button>
+                <button
+                  v-if="item.photo_statement_url"
+                  type="button"
+                  @click="lightboxUrl = item.photo_statement_url"
+                  class="group relative w-28 h-24 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 cursor-pointer"
+                >
+                  <img :src="getOptimizedImageUrl(item.photo_statement_url, 300)" alt="Surat Pernyataan" class="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                  <span class="absolute bottom-1 left-1 right-1 text-[10px] font-bold bg-slate-900/75 text-white px-1.5 py-0.5 rounded text-center">Surat Pernyataan</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Lightbox Foto -->
+    <div
+      v-if="lightboxUrl"
+      @click.self="lightboxUrl = ''"
+      class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4"
+    >
+      <div class="relative max-w-3xl max-h-[90vh]">
+        <button
+          type="button"
+          @click="lightboxUrl = ''"
+          class="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-white text-slate-900 font-bold shadow-lg flex items-center justify-center cursor-pointer"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <img :src="lightboxUrl" alt="Preview Lampiran" class="max-h-[85vh] rounded-2xl shadow-2xl object-contain" />
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import PublicNavbar from '@/components/PublicNavbar.vue'
+import AdminOnlyGuard from '@/components/AdminOnlyGuard.vue'
+import Toast from '@/components/Toast.vue'
+import { useAuthStore } from '@/stores/auth'
+import { COUNSELORS } from '@/stores/chat'
+import { useViolationsStore } from '@/stores/violations'
+import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import { uploadToCloudinary } from '@/lib/cloudinary'
+import { getOptimizedImageUrl } from '@/lib/imageOptimizer'
+import {
+  VIOLATION_CATEGORIES,
+  FLAT_VIOLATION_ITEMS,
+  FOLLOW_UP_PRESETS,
+  getPointSeverityMeta
+} from '@/lib/violationCatalog'
+
+const authStore = useAuthStore()
+const violationsStore = useViolationsStore()
+const toast = ref(null)
+
+const allStudents = ref([])
+const isLoadingStudents = ref(false)
+const mobileView = ref('list')
+const selectedStudentId = ref('')
+const searchQuery = ref('')
+const selectedGradeFilter = ref('ALL')
+const selectedCategoryFilter = ref('ALL')
+
+const isEditorOpen = ref(false)
+const editingViolationId = ref(null)
+const isSubmitting = ref(false)
+const isUploadingEvidence = ref(false)
+const isUploadingStatement = ref(false)
+const lightboxUrl = ref('')
+
+const studentSearchQuery = ref('')
+const catalogCategoryTab = ref('ALL')
+const catalogSearchQuery = ref('')
+
+const form = ref({
+  student_id: '',
+  violation_code: '',
+  violation_date: new Date().toISOString().slice(0, 10),
+  counselor_name: COUNSELORS[0] || 'Guru BK SMADA',
+  follow_up: '',
+  description: '',
+  photo_evidence_url: '',
+  photo_statement_url: ''
+})
+
+async function fetchActiveStudents() {
+  if (!isSupabaseConfigured || !supabase) return
+  isLoadingStudents.value = true
+  try {
+    const pageSize = 1000
+    let from = 0
+    const collected = []
+    while (true) {
+      const { data, error } = await supabase
+        .from('users')
+        .select('id, nama, nis, nisn, kelas, role')
+        .eq('role', 'siswa')
+        .order('nama', { ascending: true })
+        .range(from, from + pageSize - 1)
+      if (error) throw error
+      if (data?.length) collected.push(...data)
+      if (!data || data.length < pageSize) break
+      from += pageSize
+    }
+    allStudents.value = collected
+  } catch (err) {
+    toast.value?.show('Gagal memuat daftar siswa aktif: ' + (err.message || ''), 'error')
+  } finally {
+    isLoadingStudents.value = false
+  }
+}
+
+const studentsWithViolations = computed(() => {
+  const map = new Map()
+  for (const v of violationsStore.allViolations) {
+    if (selectedCategoryFilter.value !== 'ALL' && v.category_id !== selectedCategoryFilter.value) {
+      continue
+    }
+    if (!map.has(v.student_id)) {
+      map.set(v.student_id, {
+        id: v.student_id,
+        nama: v.student_name,
+        kelas: v.student_class || '',
+        nisn: v.student_nisn || '',
+        nis: v.student_nis || '',
+        count: 0,
+        totalPoints: 0
+      })
+    }
+    const entry = map.get(v.student_id)
+    entry.count += 1
+    entry.totalPoints += Number(v.points) || 0
+  }
+  return Array.from(map.values()).sort((a, b) => b.totalPoints - a.totalPoints)
+})
+
+const filteredStudents = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  return studentsWithViolations.value.filter((s) => {
+    if (selectedGradeFilter.value !== 'ALL') {
+      const cls = String(s.kelas || '').trim().toUpperCase()
+      if (selectedGradeFilter.value === 'XII' && !cls.startsWith('XII')) return false
+      if (selectedGradeFilter.value === 'XI' && (!cls.startsWith('XI') || cls.startsWith('XII'))) return false
+      if (selectedGradeFilter.value === 'X' && (!cls.startsWith('X') || cls.startsWith('XI'))) return false
+    }
+    if (q) {
+      const text = `${s.nama} ${s.kelas} ${s.nisn} ${s.nis}`.toLowerCase()
+      if (!text.includes(q)) return false
+    }
+    return true
+  })
+})
+
+const selectedStudent = computed(() => {
+  if (!selectedStudentId.value) return null
+  return studentsWithViolations.value.find((s) => s.id === selectedStudentId.value) || null
+})
+
+const selectedStudentViolations = computed(() => {
+  if (!selectedStudentId.value) return []
+  return violationsStore.allViolations.filter((v) => v.student_id === selectedStudentId.value)
+})
+
+const filteredActiveStudents = computed(() => {
+  const q = studentSearchQuery.value.trim().toLowerCase()
+  if (!q) return allStudents.value
+  return allStudents.value.filter((s) =>
+    `${s.nama || ''} ${s.kelas || ''} ${s.nisn || ''} ${s.nis || ''}`.toLowerCase().includes(q)
+  )
+})
+
+const formSelectedStudent = computed(() => {
+  if (!form.value.student_id) return null
+  return (
+    allStudents.value.find((s) => s.id === form.value.student_id) ||
+    studentsWithViolations.value.find((s) => s.id === form.value.student_id) ||
+    null
+  )
+})
+
+const selectedCatalogItem = computed(() => {
+  if (!form.value.violation_code) return null
+  return FLAT_VIOLATION_ITEMS.find((i) => i.code === form.value.violation_code) || null
+})
+
+const filteredCatalogItems = computed(() => {
+  const q = catalogSearchQuery.value.trim().toLowerCase()
+  return FLAT_VIOLATION_ITEMS.filter((item) => {
+    if (catalogCategoryTab.value !== 'ALL' && item.categoryId !== catalogCategoryTab.value) {
+      return false
+    }
+    if (q) {
+      const text = `${item.code} ${item.label} ${item.categoryName} ${item.subcategoryName}`.toLowerCase()
+      if (!text.includes(q)) return false
+    }
+    return true
+  })
+})
+
+function selectStudent(student) {
+  selectedStudentId.value = student.id
+  isEditorOpen.value = false
+  mobileView.value = 'detail'
+}
+
+function openNewViolationForm(presetStudent = null) {
+  editingViolationId.value = null
+  form.value = {
+    student_id: presetStudent?.id || '',
+    violation_code: '',
+    violation_date: new Date().toISOString().slice(0, 10),
+    counselor_name: authStore.userName && COUNSELORS.includes(authStore.userName)
+      ? authStore.userName
+      : (COUNSELORS[0] || 'Guru BK SMADA'),
+    follow_up: '',
+    description: '',
+    photo_evidence_url: '',
+    photo_statement_url: ''
+  }
+  studentSearchQuery.value = ''
+  catalogSearchQuery.value = ''
+  catalogCategoryTab.value = 'ALL'
+  isEditorOpen.value = true
+  mobileView.value = 'detail'
+}
+
+function openEditViolationForm(item) {
+  editingViolationId.value = item.id
+  form.value = {
+    student_id: item.student_id,
+    violation_code: item.violation_code,
+    violation_date: item.violation_date || new Date(item.created_at).toISOString().slice(0, 10),
+    counselor_name: item.counselor_name || COUNSELORS[0] || 'Guru BK SMADA',
+    follow_up: item.follow_up || '',
+    description: item.description || '',
+    photo_evidence_url: item.photo_evidence_url || '',
+    photo_statement_url: item.photo_statement_url || ''
+  }
+  catalogSearchQuery.value = ''
+  catalogCategoryTab.value = 'ALL'
+  isEditorOpen.value = true
+  mobileView.value = 'detail'
+}
+
+function closeEditor() {
+  isEditorOpen.value = false
+  if (!selectedStudentId.value) mobileView.value = 'list'
+}
+
+function applyFollowUpPreset(preset) {
+  const cur = form.value.follow_up.trim()
+  if (!cur) {
+    form.value.follow_up = preset
+  } else if (!cur.includes(preset)) {
+    form.value.follow_up = `${cur}; ${preset}`
+  }
+}
+
+async function handlePhotoUpload(event, target) {
+  const file = event.target.files?.[0]
+  if (!file) return
+  if (target === 'evidence') isUploadingEvidence.value = true
+  else isUploadingStatement.value = true
+
+  try {
+    const res = await uploadToCloudinary(file, 'halobk_violations')
+    if (res?.secure_url || res?.url) {
+      const url = res.secure_url || res.url
+      if (target === 'evidence') form.value.photo_evidence_url = url
+      else form.value.photo_statement_url = url
+      toast.value?.show('Foto berhasil diunggah', 'success')
+    }
+  } catch (err) {
+    toast.value?.show('Gagal mengunggah foto: ' + (err.message || ''), 'error')
+  } finally {
+    if (target === 'evidence') isUploadingEvidence.value = false
+    else isUploadingStatement.value = false
+    event.target.value = ''
+  }
+}
+
+async function handleSubmit() {
+  if (!formSelectedStudent.value) {
+    toast.value?.show('Silakan pilih siswa aktif terlebih dahulu', 'error')
+    return
+  }
+  if (!selectedCatalogItem.value) {
+    toast.value?.show('Silakan pilih jenis pelanggaran dari daftar', 'error')
+    return
+  }
+  if (!form.value.follow_up.trim()) {
+    toast.value?.show('Silakan isi tindak lanjut Guru BK', 'error')
+    return
+  }
+
+  isSubmitting.value = true
+  const cat = selectedCatalogItem.value
+  const student = formSelectedStudent.value
+
+  const payload = {
+    student_id: student.id,
+    student_name: student.nama,
+    student_class: student.kelas || null,
+    student_nisn: student.nisn || null,
+    student_nis: student.nis || null,
+    counselor_name: form.value.counselor_name,
+    category_id: cat.categoryId,
+    category_name: cat.categoryName,
+    subcategory_id: cat.subcategoryId,
+    subcategory_name: cat.subcategoryName,
+    violation_code: cat.code,
+    violation_label: cat.label,
+    points: cat.points,
+    violation_date: form.value.violation_date,
+    description: form.value.description.trim() || null,
+    follow_up: form.value.follow_up.trim(),
+    photo_evidence_url: form.value.photo_evidence_url || null,
+    photo_statement_url: form.value.photo_statement_url || null
+  }
+
+  const res = editingViolationId.value
+    ? await violationsStore.updateViolation(editingViolationId.value, payload)
+    : await violationsStore.createViolation(payload)
+
+  isSubmitting.value = false
+
+  if (res.success) {
+    toast.value?.show(
+      editingViolationId.value ? 'Catatan pelanggaran diperbarui' : 'Pelanggaran siswa berhasil dicatat',
+      'success'
+    )
+    selectedStudentId.value = student.id
+    isEditorOpen.value = false
+    mobileView.value = 'detail'
+  } else {
+    toast.value?.show(res.error || 'Gagal menyimpan data pelanggaran', 'error')
+  }
+}
+
+async function handleDelete(item) {
+  if (!confirm(`Hapus catatan pelanggaran "${item.violation_label}" (${item.points} poin)?`)) return
+  const res = await violationsStore.deleteViolation(item.id)
+  if (res.success) {
+    toast.value?.show('Catatan pelanggaran dihapus', 'success')
+    if (selectedStudentViolations.value.length === 0) {
+      selectedStudentId.value = ''
+      mobileView.value = 'list'
+    }
+  } else {
+    toast.value?.show(res.error || 'Gagal menghapus pelanggaran', 'error')
+  }
+}
+
+function getInitials(name) {
+  const parts = String(name || 'SW').trim().split(/\s+/)
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0] || ''}${parts[1][0] || ''}`.toUpperCase()
+}
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr)
+  if (Number.isNaN(d.getTime())) return '-'
+  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
+onMounted(async () => {
+  if (authStore.userRole === 'admin') {
+    await Promise.all([fetchActiveStudents(), violationsStore.fetchAllViolations()])
+    if (studentsWithViolations.value.length > 0 && window.innerWidth >= 1024) {
+      selectedStudentId.value = studentsWithViolations.value[0].id
+    }
+  }
+})
+</script>

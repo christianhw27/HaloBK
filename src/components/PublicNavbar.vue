@@ -557,7 +557,7 @@ function handleMobileHaloBKClick() {
               type="button"
               @click.stop="toggleDropdown('halobk')"
               class="px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2 border cursor-pointer"
-              :class="activeDropdown === 'halobk' || route.path.startsWith('/admin/chat') || route.path.startsWith('/admin/catatan-siswa') || route.path.startsWith('/admin/layanan-bk')
+              :class="activeDropdown === 'halobk' || route.path.startsWith('/admin/chat') || route.path.startsWith('/admin/catatan-siswa') || route.path.startsWith('/admin/pelanggaran') || route.path.startsWith('/admin/layanan-bk')
                 ? 'bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800 shadow-2xs'
                 : 'border-transparent text-slate-700 dark:text-slate-200 hover:text-amber-700 dark:hover:text-amber-300 hover:bg-amber-50/70 dark:hover:bg-slate-800/80'"
               aria-haspopup="true"
@@ -696,6 +696,31 @@ function handleMobileHaloBKClick() {
                   </div>
                   <div class="mt-2.5 pt-2 border-t border-sky-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-semibold text-sky-700 dark:text-sky-300">
                     <span>Lihat Statistik Layanan</span>
+                    <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition-transform"></i>
+                  </div>
+                </router-link>
+
+                <!-- Item 4: Catatan Pelanggaran Siswa -->
+                <router-link
+                  to="/admin/pelanggaran"
+                  @click="closeMenus"
+                  class="group block p-3.5 rounded-xl bg-gradient-to-br from-rose-50/90 to-orange-50/70 dark:from-rose-950/30 dark:to-orange-950/30 border border-rose-200/70 dark:border-rose-800/40 hover:border-rose-400 dark:hover:border-rose-600 transition-all shadow-xs hover:shadow-md mt-2.5"
+                >
+                  <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <i class="fa-solid fa-triangle-exclamation text-base"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-rose-700 dark:group-hover:text-rose-300 transition-colors">
+                        Catatan Pelanggaran Siswa
+                      </p>
+                      <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                        Input pelanggaran poin sekolah, foto bukti, dan tindak lanjut Guru BK.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="mt-2.5 pt-2 border-t border-rose-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-semibold text-rose-700 dark:text-rose-300">
+                    <span>Buka Catatan Pelanggaran</span>
                     <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition-transform"></i>
                   </div>
                 </router-link>
@@ -937,6 +962,20 @@ function handleMobileHaloBKClick() {
                         <p class="text-sm font-bold text-slate-900 dark:text-white">Dashboard Layanan BK</p>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                           Rekap statistik per semester &amp; export laporan
+                        </p>
+                      </div>
+                    </router-link>
+
+                    <router-link
+                      to="/admin/pelanggaran"
+                      @click="closeMenus"
+                      class="flex items-start gap-3 p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200/60 dark:border-rose-800/40"
+                    >
+                      <i class="fa-solid fa-triangle-exclamation text-rose-600 dark:text-rose-400 mt-0.5"></i>
+                      <div>
+                        <p class="text-sm font-bold text-slate-900 dark:text-white">Catatan Pelanggaran Siswa</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          Poin pelanggaran, foto bukti &amp; tindak lanjut
                         </p>
                       </div>
                     </router-link>
