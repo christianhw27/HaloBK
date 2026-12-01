@@ -247,31 +247,15 @@ async function fetchStudentsList() {
   }
 }
 
-// Map jumlah catatan & pelanggaran per student_id
+// Map jumlah catatan konseling per student_id
+const regularCounselingNotes = computed(() => {
+  return chatStore.allStudentNotes.filter(note => note.record_type !== 'pelanggaran')
+})
+
 const studentNotesCountMap = computed(() => {
   const map = {}
-  chatStore.allStudentNotes.forEach(note => {
+  regularCounselingNotes.value.forEach(note => {
     if (note.student_id) {
-      map[note.student_id] = (map[note.student_id] || 0) + 1
-    }
-  })
-  return map
-})
-
-const studentRegularNotesCountMap = computed(() => {
-  const map = {}
-  chatStore.allStudentNotes.forEach(note => {
-    if (note.student_id && note.record_type !== 'pelanggaran') {
-      map[note.student_id] = (map[note.student_id] || 0) + 1
-    }
-  })
-  return map
-})
-
-const studentViolationCountMap = computed(() => {
-  const map = {}
-  chatStore.allStudentNotes.forEach(note => {
-    if (note.student_id && note.record_type === 'pelanggaran') {
       map[note.student_id] = (map[note.student_id] || 0) + 1
     }
   })
@@ -283,7 +267,7 @@ const studentsWithNotes = computed(() => {
   const registeredMap = new Map(allStudents.value.map(s => [s.id, s]))
   const map = new Map()
 
-  chatStore.allStudentNotes.forEach(note => {
+  regularCounselingNotes.value.forEach(note => {
     if (!note.student_id) return
     if (!map.has(note.student_id)) {
       let student = registeredMap.get(note.student_id)
@@ -329,7 +313,7 @@ const filteredStudents = computed(() => {
     }
 
     // 3. Filter berdasarkan Guru BK & Kategori Catatan
-    const notesOfStudent = chatStore.allStudentNotes.filter(n => n.student_id === s.id)
+    const notesOfStudent = regularCounselingNotes.value.filter(n => n.student_id === s.id)
     
     let matchCounselor = true
     if (selectedCounselorFilter.value !== 'ALL') {
@@ -341,20 +325,14 @@ const filteredStudents = computed(() => {
       matchCategory = notesOfStudent.some(n => n.category === selectedCategoryFilter.value)
     }
 
-    const matchViolationOnly = !onlyViolationsFilter.value || (studentViolationCountMap.value[s.id] || 0) > 0
-
-    return matchSearch && matchGrade && matchCounselor && matchCategory && matchViolationOnly
+    return matchSearch && matchGrade && matchCounselor && matchCategory
   })
-})
-
-const studentsWithViolationTotal = computed(() => {
-  return studentsWithNotes.value.filter(s => (studentViolationCountMap.value[s.id] || 0) > 0).length
 })
 
 // Catatan milik siswa yang sedang dipilih (difilter jika filter aktif)
 const currentStudentNotes = computed(() => {
   if (!selectedStudent.value) return []
-  let list = chatStore.allStudentNotes.filter(n => n.student_id === selectedStudent.value.id)
+  let list = regularCounselingNotes.value.filter(n => n.student_id === selectedStudent.value.id)
 
   if (selectedCounselorFilter.value !== 'ALL') {
     list = list.filter(n => n.counselor_name === selectedCounselorFilter.value)
@@ -366,20 +344,7 @@ const currentStudentNotes = computed(() => {
   return list
 })
 
-const dossierCounts = computed(() => {
-  const list = currentStudentNotes.value
-  const pelanggaran = list.filter(n => n.record_type === 'pelanggaran').length
-  return {
-    all: list.length,
-    catatan: list.length - pelanggaran,
-    pelanggaran
-  }
-})
-
-const filteredDossierNotes = computed(() => {
-  if (dossierTypeFilter.value === 'ALL') return currentStudentNotes.value
-  return currentStudentNotes.value.filter(n => (n.record_type || 'catatan') === dossierTypeFilter.value)
-})
+const filteredDossierNotes = computed(() => currentStudentNotes.value)
 
 // Daftar siswa yang dapat dipilih saat Guru BK ingin mencatat siswa baru
 const selectableStudentsInModal = computed(() => {
@@ -762,27 +727,18 @@ function printStudentDossier() {
   }
 
   const cardsHtml = notes.map((n, idx) => {
-    const isViol = n.record_type === 'pelanggaran'
-    const levelLabel = isViol ? ` (${getViolationLevelMeta(n.violation_level).label})` : ''
     const catLabel = getCategoryInfo(n.category).label
     const modifiedLine = isNoteModified(n) ? ` &bull; Diedit: ${escapePrintHtml(formatDateDisplay(n.updated_at))}` : ''
-    const photosHtml = (n.counseling_photo_url || n.statement_photo_url)
-      ? `<div class="photos">
-          ${n.counseling_photo_url ? `<div class="photo-box"><img src="${escapePrintHtml(n.counseling_photo_url)}" alt="Foto Konseling"/><div>Foto Konseling</div></div>` : ''}
-          ${n.statement_photo_url ? `<div class="photo-box"><img src="${escapePrintHtml(n.statement_photo_url)}" alt="Foto Surat Pernyataan"/><div>Foto Surat Pernyataan / Komitmen</div></div>` : ''}
-        </div>`
-      : ''
 
     return `
-      <div class="card ${isViol ? 'card-viol' : ''}">
+      <div class="card">
         <div class="card-meta">
-          <span class="badge ${isViol ? 'badge-viol' : 'badge-note'}">${isViol ? 'PELANGGARAN' + escapePrintHtml(levelLabel) : 'CATATAN BK'}</span>
+          <span class="badge badge-note">CATATAN BK</span>
           <span class="badge badge-cat">${escapePrintHtml(catLabel)}</span>
           <span class="date">#${idx + 1} &bull; ${escapePrintHtml(formatDateDisplay(n.created_at))}${modifiedLine}</span>
         </div>
         <h3>${escapePrintHtml(n.title)}</h3>
         <div class="content">${renderNoteMarkdown(n.content)}</div>
-        ${photosHtml}
         <div class="author">Ditulis oleh: <strong>${escapePrintHtml(n.counselor_name || 'Guru BK SMADA')}</strong></div>
       </div>
     `
@@ -835,7 +791,7 @@ function printStudentDossier() {
         <div><strong>Nama Siswa:</strong> ${escapePrintHtml(s.nama)}</div>
         <div><strong>Kelas:</strong> ${escapePrintHtml(s.kelas || '-')}</div>
         <div><strong>NISN / NIS:</strong> ${escapePrintHtml(s.nisn || '-')} / ${escapePrintHtml(s.nis || '-')}</div>
-        <div><strong>Jumlah Rekam:</strong> ${notes.length} Item (${dossierCounts.value.catatan} Catatan, ${dossierCounts.value.pelanggaran} Pelanggaran)</div>
+        <div><strong>Jumlah Catatan:</strong> ${notes.length} Catatan Konseling</div>
       </div>
       ${cardsHtml || '<p>Belum ada catatan pada filter ini.</p>'}
       <div class="sign">
@@ -1217,23 +1173,14 @@ async function confirmDeleteNote() {
                 </div>
               </div>
 
-              <!-- Badge Jumlah Catatan & Pelanggaran Siswa -->
+              <!-- Badge Jumlah Catatan Siswa -->
               <div class="shrink-0 flex items-center gap-1.5">
                 <span
-                  v-if="(studentRegularNotesCountMap[s.id] || 0) > 0 || (studentViolationCountMap[s.id] || 0) === 0"
                   class="text-xs font-bold px-2 py-0.5 rounded-full border flex items-center gap-1 bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
                   title="Jumlah catatan konseling"
                 >
                   <i class="fa-solid fa-book-bookmark text-[10px]"></i>
-                  <span>{{ studentRegularNotesCountMap[s.id] || 0 }}</span>
-                </span>
-                <span
-                  v-if="(studentViolationCountMap[s.id] || 0) > 0"
-                  class="text-xs font-bold px-2 py-0.5 rounded-full border flex items-center gap-1 bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-800"
-                  title="Jumlah rekam pelanggaran"
-                >
-                  <i class="fa-solid fa-triangle-exclamation text-[10px]"></i>
-                  <span>{{ studentViolationCountMap[s.id] }}</span>
+                  <span>{{ studentNotesCountMap[s.id] || 0 }}</span>
                 </span>
                 <i class="fa-solid fa-chevron-right text-xs text-slate-300 dark:text-slate-600 group-hover:translate-x-0.5 transition-transform"></i>
               </div>
@@ -1742,98 +1689,6 @@ async function confirmDeleteNote() {
                     </div>
                   </div>
 
-                  <!-- CARD 4: LAMPIRAN FOTO BUKTI PELANGGARAN (KHUSUS MODE PELANGGARAN) -->
-                  <div
-                    v-if="noteForm.record_type === 'pelanggaran'"
-                    class="p-4 sm:p-5 rounded-2xl bg-rose-50/40 dark:bg-rose-950/20 border border-rose-200/80 dark:border-rose-900/60 shadow-2xs space-y-3.5"
-                  >
-                    <div class="flex items-center justify-between">
-                      <span class="text-xs font-bold text-rose-800 dark:text-rose-200 flex items-center gap-2">
-                        <i class="fa-solid fa-camera text-rose-600"></i>
-                        <span>Lampiran Bukti Pelanggaran</span>
-                      </span>
-                      <span class="text-[10px] font-semibold text-rose-600 dark:text-rose-300">Maks. 5 MB</span>
-                    </div>
-
-                    <!-- Slot 1: Foto Konseling -->
-                    <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-rose-200/70 dark:border-slate-800 space-y-2">
-                      <div class="flex items-center justify-between text-xs">
-                        <span class="font-bold text-slate-700 dark:text-slate-200">1. Foto Konseling</span>
-                        <button
-                          v-if="noteForm.counseling_photo_url"
-                          type="button"
-                          @click="removePhoto('counseling')"
-                          class="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer"
-                        >
-                          Hapus
-                        </button>
-                      </div>
-
-                      <div v-if="noteForm.counseling_photo_url" class="relative group rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
-                        <img
-                          :src="getOptimizedImageUrl(noteForm.counseling_photo_url, 600)"
-                          alt="Foto Konseling"
-                          class="w-full h-32 object-cover cursor-pointer"
-                          @click="lightboxPhoto = { url: noteForm.counseling_photo_url, label: 'Foto Konseling' }"
-                        />
-                      </div>
-
-                      <label
-                        class="w-full py-2 px-3 rounded-xl border border-dashed border-rose-300 dark:border-rose-800 bg-rose-50/50 dark:bg-rose-950/30 hover:bg-rose-100/60 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
-                      >
-                        <i v-if="isUploadingCounselingPhoto" class="fa-solid fa-spinner fa-spin"></i>
-                        <i v-else class="fa-solid fa-cloud-arrow-up"></i>
-                        <span>{{ isUploadingCounselingPhoto ? 'Mengunggah...' : (noteForm.counseling_photo_url ? 'Ganti Foto Konseling' : 'Unggah Foto Konseling') }}</span>
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          class="hidden"
-                          :disabled="isUploadingCounselingPhoto"
-                          @change="handlePhotoUpload('counseling', $event)"
-                        />
-                      </label>
-                    </div>
-
-                    <!-- Slot 2: Foto Surat Pernyataan / Komitmen -->
-                    <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-rose-200/70 dark:border-slate-800 space-y-2">
-                      <div class="flex items-center justify-between text-xs">
-                        <span class="font-bold text-slate-700 dark:text-slate-200">2. Foto Surat Pernyataan / Komitmen</span>
-                        <button
-                          v-if="noteForm.statement_photo_url"
-                          type="button"
-                          @click="removePhoto('statement')"
-                          class="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer"
-                        >
-                          Hapus
-                        </button>
-                      </div>
-
-                      <div v-if="noteForm.statement_photo_url" class="relative group rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
-                        <img
-                          :src="getOptimizedImageUrl(noteForm.statement_photo_url, 600)"
-                          alt="Foto Surat Pernyataan / Komitmen"
-                          class="w-full h-32 object-cover cursor-pointer"
-                          @click="lightboxPhoto = { url: noteForm.statement_photo_url, label: 'Foto Surat Pernyataan / Komitmen' }"
-                        />
-                      </div>
-
-                      <label
-                        class="w-full py-2 px-3 rounded-xl border border-dashed border-rose-300 dark:border-rose-800 bg-rose-50/50 dark:bg-rose-950/30 hover:bg-rose-100/60 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
-                      >
-                        <i v-if="isUploadingStatementPhoto" class="fa-solid fa-spinner fa-spin"></i>
-                        <i v-else class="fa-solid fa-file-signature"></i>
-                        <span>{{ isUploadingStatementPhoto ? 'Mengunggah...' : (noteForm.statement_photo_url ? 'Ganti Foto Surat' : 'Unggah Foto Surat Pernyataan') }}</span>
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          class="hidden"
-                          :disabled="isUploadingStatementPhoto"
-                          @change="handlePhotoUpload('statement', $event)"
-                        />
-                      </label>
-                    </div>
-                  </div>
-
                 </div>
 
               </div>
@@ -1950,40 +1805,6 @@ async function confirmDeleteNote() {
                 </div>
               </div>
 
-              <!-- Filter Ringkas Jenis Rekam (Semua / Catatan / Pelanggaran) -->
-              <div v-if="currentStudentNotes.length > 0" class="flex items-center gap-1.5 flex-wrap">
-                <button
-                  type="button"
-                  @click="dossierTypeFilter = 'ALL'"
-                  class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer"
-                  :class="dossierTypeFilter === 'ALL'
-                    ? 'bg-slate-800 text-white border-slate-800 dark:bg-white dark:text-slate-900'
-                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100'"
-                >
-                  Semua ({{ dossierCounts.all }})
-                </button>
-                <button
-                  type="button"
-                  @click="dossierTypeFilter = 'catatan'"
-                  class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer"
-                  :class="dossierTypeFilter === 'catatan'
-                    ? 'bg-emerald-600 text-white border-emerald-600'
-                    : 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 border-slate-200 dark:border-slate-800 hover:bg-emerald-50'"
-                >
-                  Catatan ({{ dossierCounts.catatan }})
-                </button>
-                <button
-                  type="button"
-                  @click="dossierTypeFilter = 'pelanggaran'"
-                  class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer"
-                  :class="dossierTypeFilter === 'pelanggaran'
-                    ? 'bg-rose-600 text-white border-rose-600'
-                    : 'bg-white dark:bg-slate-900 text-rose-700 dark:text-rose-300 border-slate-200 dark:border-slate-800 hover:bg-rose-50'"
-                >
-                  Pelanggaran ({{ dossierCounts.pelanggaran }})
-                </button>
-              </div>
-
               <!-- State Kosong: Belum Ada Catatan untuk Siswa Ini -->
               <div
                 v-if="filteredDossierNotes.length === 0"
@@ -1994,19 +1815,19 @@ async function confirmDeleteNote() {
                 </div>
                 <div class="space-y-1 max-w-sm mx-auto">
                   <h3 class="font-bold text-sm text-slate-800 dark:text-slate-100">
-                    {{ dossierTypeFilter === 'pelanggaran' ? 'Belum Ada Rekam Pelanggaran' : `Belum Ada Catatan untuk ${selectedStudent.nama}` }}
+                    Belum Ada Catatan untuk {{ selectedStudent.nama }}
                   </h3>
                   <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    Mulai rekam perkembangan, latar belakang kasus, atau pelanggaran siswa melalui tombol di kanan atas.
+                    Mulai rekam perkembangan, hasil konseling, atau asesmen siswa melalui tombol di kanan atas.
                   </p>
                 </div>
                 <button
                   type="button"
-                  @click="openAddNoteForCurrentStudent(dossierTypeFilter === 'pelanggaran' ? 'pelanggaran' : 'catatan')"
+                  @click="openAddNoteForCurrentStudent('catatan')"
                   class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-95"
                 >
                   <i class="fa-solid fa-plus text-xs"></i>
-                  <span>{{ dossierTypeFilter === 'pelanggaran' ? 'Catat Pelanggaran Pertama' : 'Buat Catatan Pertama' }}</span>
+                  <span>Buat Catatan Pertama</span>
                 </button>
               </div>
 
@@ -2016,27 +1837,10 @@ async function confirmDeleteNote() {
                   v-for="note in filteredDossierNotes"
                   :key="note.id"
                   class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xs space-y-3 transition-all hover:shadow-sm"
-                  :class="note.record_type === 'pelanggaran' ? 'border-l-4 border-l-rose-500' : ''"
                 >
-                  <!-- Baris 1: Jenis Rekam + Kategori + Waktu + Tombol Aksi -->
+                  <!-- Baris 1: Kategori + Waktu + Tombol Aksi -->
                   <div class="flex items-start justify-between gap-2.5">
                     <div class="flex items-center gap-2 flex-wrap min-w-0">
-                      <!-- Badge Pelanggaran + Tingkat (jika record_type === 'pelanggaran') -->
-                      <span
-                        v-if="note.record_type === 'pelanggaran'"
-                        class="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-rose-600 text-white flex items-center gap-1 shrink-0"
-                      >
-                        <i class="fa-solid fa-triangle-exclamation text-[10px]"></i>
-                        <span>Pelanggaran</span>
-                      </span>
-                      <span
-                        v-if="note.record_type === 'pelanggaran' && note.violation_level"
-                        class="px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider border shrink-0"
-                        :class="getViolationLevelMeta(note.violation_level).badge"
-                      >
-                        {{ getViolationLevelMeta(note.violation_level).label }}
-                      </span>
-
                       <!-- Badge Kategori -->
                       <span
                         class="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider border flex items-center gap-1.5 shrink-0"
@@ -2093,46 +1897,6 @@ async function confirmDeleteNote() {
                     class="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-sm sm:text-[15px] text-slate-700 dark:text-slate-200 leading-relaxed font-sans"
                     v-html="renderNoteMarkdown(note.content)"
                   ></div>
-
-                  <!-- Galeri Lampiran Foto Pelanggaran (jika ada) -->
-                  <div
-                    v-if="note.counseling_photo_url || note.statement_photo_url"
-                    class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1"
-                  >
-                    <button
-                      v-if="note.counseling_photo_url"
-                      type="button"
-                      @click="lightboxPhoto = { url: note.counseling_photo_url, label: 'Foto Konseling' }"
-                      class="group text-left rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-rose-400 transition-colors cursor-pointer"
-                    >
-                      <img
-                        :src="getOptimizedImageUrl(note.counseling_photo_url, 500)"
-                        alt="Foto Konseling"
-                        class="w-full h-36 object-cover group-hover:scale-[1.02] transition-transform"
-                      />
-                      <div class="px-3 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
-                        <span>Foto Konseling</span>
-                        <i class="fa-solid fa-magnifying-glass-plus text-slate-400 group-hover:text-rose-600"></i>
-                      </div>
-                    </button>
-
-                    <button
-                      v-if="note.statement_photo_url"
-                      type="button"
-                      @click="lightboxPhoto = { url: note.statement_photo_url, label: 'Foto Surat Pernyataan / Komitmen' }"
-                      class="group text-left rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-rose-400 transition-colors cursor-pointer"
-                    >
-                      <img
-                        :src="getOptimizedImageUrl(note.statement_photo_url, 500)"
-                        alt="Foto Surat Pernyataan / Komitmen"
-                        class="w-full h-36 object-cover group-hover:scale-[1.02] transition-transform"
-                      />
-                      <div class="px-3 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
-                        <span>Foto Surat Pernyataan / Komitmen</span>
-                        <i class="fa-solid fa-magnifying-glass-plus text-slate-400 group-hover:text-rose-600"></i>
-                      </div>
-                    </button>
-                  </div>
 
                   <!-- Footer Kartu: Penulis Catatan (Guru BK) -->
                   <div class="flex items-center justify-between text-xs text-slate-400 dark:text-slate-500 pt-1.5 border-t border-slate-100 dark:border-slate-800">
