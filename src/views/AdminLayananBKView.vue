@@ -258,7 +258,7 @@
           </div>
         </section>
 
-        <!-- Grid 2 Diagram Utama (Proporsi Luas & Berwarna Seperti Tracer Study) -->
+        <!-- Grid Diagram Baris 1: Tren Bulanan + Pie Diagram Bidang Layanan -->
         <section class="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6 min-w-0 max-w-full">
           <!-- Tren Bulanan Layanan & Pelanggaran -->
           <div class="xl:col-span-7 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-sky-100 dark:border-slate-800 shadow-sm flex flex-col min-w-0 max-w-full overflow-hidden">
@@ -286,26 +286,173 @@
             </div>
           </div>
 
-          <!-- Distribusi Bidang Layanan -->
+          <!-- Pie Diagram: Layanan BK yang Sudah Dilakukan -->
           <div class="xl:col-span-5 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-slate-800 shadow-sm flex flex-col min-w-0 max-w-full overflow-hidden">
-            <div class="border-b border-emerald-100/80 dark:border-slate-800 pb-3.5 mb-5 flex items-center justify-between gap-3">
+            <div class="border-b border-emerald-100/80 dark:border-slate-800 pb-3.5 mb-4 flex items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
                 <span class="w-9 h-9 rounded-xl bg-[#D1FAE5] text-[#047857] dark:bg-emerald-950/60 dark:text-emerald-300 flex items-center justify-center shrink-0 text-sm">
-                  <i class="fa-solid fa-layer-group"></i>
+                  <i class="fa-solid fa-chart-pie"></i>
                 </span>
                 <div class="min-w-0">
                   <h3 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-snug">
-                    Distribusi Bidang Layanan
+                    Rincian Layanan BK Terlaksana
                   </h3>
                   <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                    Sebaran kategori catatan layanan BK pada periode terpilih
+                    Jenis layanan yang sudah diberikan beserta jumlahnya
                   </p>
                 </div>
               </div>
             </div>
 
-            <div class="relative h-72 sm:h-80 lg:h-[340px] w-full min-w-0 max-w-full">
+            <div class="relative h-56 sm:h-60 w-full min-w-0 max-w-full">
+              <div
+                v-if="stats.totalCatatan === 0"
+                class="absolute inset-0 flex flex-col items-center justify-center text-center text-slate-400 text-xs sm:text-sm"
+              >
+                <i class="fa-solid fa-chart-pie text-2xl mb-2 opacity-40"></i>
+                <span>Belum ada data layanan BK pada periode ini.</span>
+              </div>
               <canvas ref="categoryChartCanvas"></canvas>
+            </div>
+
+            <!-- Daftar Jumlah per Jenis Layanan -->
+            <div class="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-2">
+              <div
+                v-for="item in serviceCategorySummary"
+                :key="item.value"
+                class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-xs"
+              >
+                <span class="flex items-center gap-1.5 min-w-0 text-slate-700 dark:text-slate-200 font-medium">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: item.color }"></span>
+                  <span class="truncate">{{ item.label }}</span>
+                </span>
+                <span class="font-bold text-slate-900 dark:text-white shrink-0">{{ item.count }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Grid Diagram Baris 2: Pie Statistik Pelanggaran + Top Pelanggaran Tersering -->
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6 min-w-0 max-w-full">
+          <!-- Pie Diagram: Statistik Pelanggaran per Bidang -->
+          <div class="xl:col-span-5 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-rose-100 dark:border-slate-800 shadow-sm flex flex-col min-w-0 max-w-full overflow-hidden">
+            <div class="border-b border-rose-100/80 dark:border-slate-800 pb-3.5 mb-4 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-rose-100 text-[#BE123C] dark:bg-rose-950/60 dark:text-rose-300 flex items-center justify-center shrink-0 text-sm">
+                  <i class="fa-solid fa-triangle-exclamation"></i>
+                </span>
+                <div class="min-w-0">
+                  <h3 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-snug">
+                    Statistik Pelanggaran Siswa
+                  </h3>
+                  <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                    Sebaran kasus berdasarkan bidang tata tertib &amp; total poin
+                  </p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-[#BE123C] border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800 shrink-0">
+                {{ totalViolationPoints }} Poin
+              </span>
+            </div>
+
+            <div class="relative h-56 sm:h-60 w-full min-w-0 max-w-full">
+              <div
+                v-if="stats.totalPelanggaran === 0"
+                class="absolute inset-0 flex flex-col items-center justify-center text-center text-slate-400 text-xs sm:text-sm"
+              >
+                <i class="fa-solid fa-shield-check text-2xl mb-2 opacity-40"></i>
+                <span>Tidak ada kasus pelanggaran pada periode ini.</span>
+              </div>
+              <canvas ref="violationPieCanvas"></canvas>
+            </div>
+
+            <div class="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800 space-y-2">
+              <div
+                v-for="cat in violationCategorySummary"
+                :key="cat.id"
+                class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-xs"
+              >
+                <span class="flex items-center gap-2 min-w-0 font-semibold text-slate-700 dark:text-slate-200">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: cat.color }"></span>
+                  <span class="truncate">{{ cat.label }}</span>
+                </span>
+                <span class="font-bold text-slate-900 dark:text-white shrink-0">
+                  {{ cat.count }} kasus <span class="text-rose-600 dark:text-rose-400">({{ cat.points }} poin)</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top Pelanggaran Paling Sering Terjadi -->
+          <div class="xl:col-span-7 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-amber-100 dark:border-slate-800 shadow-sm flex flex-col min-w-0">
+            <div class="border-b border-amber-100/80 dark:border-slate-800 pb-3.5 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-[#FEF3C7] text-[#92400E] dark:bg-amber-950/60 dark:text-amber-300 flex items-center justify-center shrink-0 text-sm">
+                  <i class="fa-solid fa-ranking-star"></i>
+                </span>
+                <div class="min-w-0">
+                  <h3 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-snug">
+                    Pelanggaran yang Paling Sering Terjadi
+                  </h3>
+                  <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                    Daftar jenis pelanggaran dengan frekuensi kejadian terbanyak
+                  </p>
+                </div>
+              </div>
+
+              <router-link
+                to="/admin/pelanggaran"
+                class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-[#BE123C] dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors shrink-0 self-start sm:self-auto"
+              >
+                <span>Buka Catatan Pelanggaran</span>
+                <i class="fa-solid fa-arrow-right text-xs"></i>
+              </router-link>
+            </div>
+
+            <div v-if="topViolations.length === 0" class="flex-1 py-14 flex flex-col items-center justify-center text-center text-sm text-slate-500 dark:text-slate-400">
+              <i class="fa-regular fa-circle-check text-3xl text-emerald-400 mb-2"></i>
+              <p>Belum ada data pelanggaran pada periode filter yang dipilih.</p>
+            </div>
+
+            <div v-else class="space-y-3 flex-1">
+              <div
+                v-for="(item, idx) in topViolations"
+                :key="item.key"
+                class="p-3.5 rounded-xl bg-gradient-to-r from-rose-50/40 to-white dark:from-slate-800/70 dark:to-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2"
+              >
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                    <span class="w-6 h-6 rounded-lg bg-rose-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">
+                      {{ idx + 1 }}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug">
+                        <span v-if="item.code" class="font-mono text-rose-600 dark:text-rose-400 mr-1">{{ item.code }}</span>
+                        {{ item.label }}
+                      </p>
+                      <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        {{ item.categoryName }}
+                      </p>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-rose-100 text-[#BE123C] dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                      {{ item.count }} kasus
+                    </span>
+                    <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
+                      {{ item.totalPoints }} poin
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Bar proporsi relatif terhadap peringkat #1 -->
+                <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div
+                    class="h-full bg-gradient-to-r from-rose-500 to-amber-500 rounded-full transition-all duration-300"
+                    :style="{ width: `${(item.count / topViolations[0].count) * 100}%` }"
+                  ></div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -483,6 +630,11 @@ const allRecords = computed(() => {
     counselor_name: v.counselor_name,
     record_type: 'pelanggaran',
     violation_level: getPointSeverityMeta(v.points).level,
+    category_id: v.category_id || '',
+    category_name: v.category_name || 'Lainnya',
+    violation_code: v.violation_code || '',
+    violation_label: v.violation_label || v.title || 'Pelanggaran',
+    points: Number(v.points) || 0,
     category: v.category_name,
     title: `${v.violation_code} - ${v.violation_label} (+${v.points} Poin)`,
     content: v.follow_up || v.description || '',
@@ -520,8 +672,10 @@ const openDropdown = ref(null)
 
 const monthlyChartCanvas = ref(null)
 const categoryChartCanvas = ref(null)
+const violationPieCanvas = ref(null)
 let monthlyChartInstance = null
 let categoryChartInstance = null
+let violationPieInstance = null
 
 const getYearPair = (academicYear) => {
   const [startStr, endStr] = String(academicYear || '').split('/')
@@ -811,6 +965,68 @@ const getMonthSlots = () => {
   return allMonths
 }
 
+const SERVICE_PALETTE = ['#0284C7', '#7C3AED', '#0EA5E9', '#047857', '#F59E0B', '#0D9488', '#E11D48']
+
+const serviceCategorySummary = computed(() => {
+  return NOTE_CATEGORIES.map((cat, idx) => ({
+    value: cat.value,
+    label: cat.label,
+    color: SERVICE_PALETTE[idx % SERVICE_PALETTE.length],
+    count: filteredNotes.value.filter(
+      (n) => n.record_type !== 'pelanggaran' && n.category === cat.value
+    ).length
+  }))
+})
+
+const violationCategorySummary = computed(() => {
+  const groups = [
+    { id: 'I', label: 'I. Kepribadian (Perilaku)', color: '#E11D48', count: 0, points: 0 },
+    { id: 'II', label: 'II. Kerajinan', color: '#F59E0B', count: 0, points: 0 },
+    { id: 'III', label: 'III. Kerapian', color: '#0284C7', count: 0, points: 0 },
+    { id: 'OTHER', label: 'Lainnya / Catatan Lama', color: '#64748B', count: 0, points: 0 }
+  ]
+
+  for (const n of filteredNotes.value) {
+    if (n.record_type !== 'pelanggaran') continue
+    const target = groups.find((g) => g.id === n.category_id) || groups[3]
+    target.count += 1
+    target.points += Number(n.points) || 0
+  }
+
+  return groups.filter((g) => g.id !== 'OTHER' || g.count > 0)
+})
+
+const totalViolationPoints = computed(() => {
+  return violationCategorySummary.value.reduce((sum, g) => sum + g.points, 0)
+})
+
+const topViolations = computed(() => {
+  const map = new Map()
+  for (const n of filteredNotes.value) {
+    if (n.record_type !== 'pelanggaran') continue
+    const code = n.violation_code || ''
+    const label = n.violation_label || n.title || 'Pelanggaran'
+    const key = code || label
+    if (!map.has(key)) {
+      map.set(key, {
+        key,
+        code,
+        label,
+        categoryName: n.category_name || 'Tata Tertib Sekolah',
+        count: 0,
+        totalPoints: 0
+      })
+    }
+    const entry = map.get(key)
+    entry.count += 1
+    entry.totalPoints += Number(n.points) || 0
+  }
+
+  return Array.from(map.values())
+    .sort((a, b) => b.count - a.count || b.totalPoints - a.totalPoints)
+    .slice(0, 5)
+})
+
 const destroyCharts = () => {
   if (monthlyChartInstance) {
     monthlyChartInstance.destroy()
@@ -819,6 +1035,10 @@ const destroyCharts = () => {
   if (categoryChartInstance) {
     categoryChartInstance.destroy()
     categoryChartInstance = null
+  }
+  if (violationPieInstance) {
+    violationPieInstance.destroy()
+    violationPieInstance = null
   }
 }
 
@@ -880,42 +1100,59 @@ const renderCharts = () => {
     })
   }
 
-  if (categoryChartCanvas.value) {
-    const categoryCounts = NOTE_CATEGORIES.map((cat) => ({
-      label: cat.label,
-      count: filteredNotes.value.filter(
-        (n) => n.record_type !== 'pelanggaran' && n.category === cat.value
-      ).length
-    }))
-
+  if (categoryChartCanvas.value && stats.value.totalCatatan > 0) {
+    const activeServices = serviceCategorySummary.value.filter((c) => c.count > 0)
     categoryChartInstance = new Chart(categoryChartCanvas.value, {
-      type: 'bar',
+      type: 'doughnut',
       data: {
-        labels: categoryCounts.map((c) => c.label),
+        labels: activeServices.map((c) => c.label),
         datasets: [
           {
-            label: 'Jumlah Catatan',
-            data: categoryCounts.map((c) => c.count),
-            backgroundColor: ['#0284C7', '#7C3AED', '#0EA5E9', '#047857', '#F59E0B', '#0D9488', '#E11D48'],
-            borderRadius: 8
+            data: activeServices.map((c) => c.count),
+            backgroundColor: activeServices.map((c) => c.color),
+            borderWidth: 2,
+            borderColor: '#ffffff',
+            hoverOffset: 6
           }
         ]
       },
       options: {
-        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '60%',
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { usePointStyle: true, boxWidth: 8, padding: 12, font: { size: 11 } }
+          }
+        }
+      }
+    })
+  }
+
+  if (violationPieCanvas.value && stats.value.totalPelanggaran > 0) {
+    const activeViols = violationCategorySummary.value.filter((v) => v.count > 0)
+    violationPieInstance = new Chart(violationPieCanvas.value, {
+      type: 'pie',
+      data: {
+        labels: activeViols.map((v) => v.label),
+        datasets: [
+          {
+            data: activeViols.map((v) => v.count),
+            backgroundColor: activeViols.map((v) => v.color),
+            borderWidth: 2,
+            borderColor: '#ffffff',
+            hoverOffset: 6
+          }
+        ]
+      },
+      options: {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { display: false }
-        },
-        scales: {
-          x: {
-            beginAtZero: true,
-            ticks: { precision: 0 },
-            grid: { color: 'rgba(148, 163, 184, 0.15)' }
-          },
-          y: {
-            grid: { display: false }
+          legend: {
+            position: 'bottom',
+            labels: { usePointStyle: true, boxWidth: 8, padding: 12, font: { size: 11 } }
           }
         }
       }
