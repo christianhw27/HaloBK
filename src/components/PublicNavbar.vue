@@ -146,7 +146,7 @@ function handleMobileHaloBKClick() {
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4">
       
       <!-- LOGO & IDENTITAS SEKOLAH -->
-      <router-link to="/" class="flex items-center gap-2 sm:gap-3 min-w-0 min-h-[44px] group" @click="closeDropdown">
+      <router-link to="/" class="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0 min-h-[44px] group" @click="closeDropdown">
         <img
           src="/logo.png"
           alt="Logo SMA Negeri 2 Ngawi"
@@ -156,7 +156,7 @@ function handleMobileHaloBKClick() {
         />
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <span class="font-display font-bold text-sm sm:text-xl text-[#0F172A] dark:text-white tracking-tight truncate">
+            <span class="font-display font-bold text-sm sm:text-lg xl:text-xl text-[#0F172A] dark:text-white tracking-tight whitespace-nowrap">
               Ruang BK SMADA
             </span>
           </div>
@@ -167,7 +167,7 @@ function handleMobileHaloBKClick() {
       </router-link>
 
       <!-- 3 TOMBOL UTAMA NAVIGASI DESKTOP (BERITA, AKADEMIK, ALUMNI) -->
-      <nav id="public-desktop-nav" class="hidden md:flex items-center gap-1.5 lg:gap-2.5 relative" aria-label="Navigasi Utama">
+      <nav id="public-desktop-nav" class="hidden lg:flex items-center gap-1 xl:gap-2 relative" aria-label="Navigasi Utama">
         
         <!-- 1. TOMBOL BERITA (UNTUK SISWA / NON-ADMIN: LANGSUNG KE ARSIP BERITA) -->
         <button
@@ -557,7 +557,7 @@ function handleMobileHaloBKClick() {
               type="button"
               @click.stop="toggleDropdown('halobk')"
               class="px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2 border cursor-pointer"
-              :class="activeDropdown === 'halobk' || route.path.startsWith('/admin/chat') || route.path.startsWith('/admin/catatan-siswa')
+              :class="activeDropdown === 'halobk' || route.path.startsWith('/admin/chat') || route.path.startsWith('/admin/catatan-siswa') || route.path.startsWith('/admin/layanan-bk')
                 ? 'bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800 shadow-2xs'
                 : 'border-transparent text-slate-700 dark:text-slate-200 hover:text-amber-700 dark:hover:text-amber-300 hover:bg-amber-50/70 dark:hover:bg-slate-800/80'"
               aria-haspopup="true"
@@ -674,6 +674,31 @@ function handleMobileHaloBKClick() {
                     <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition-transform"></i>
                   </div>
                 </router-link>
+
+                <!-- Item 3: Dashboard Layanan BK -->
+                <router-link
+                  to="/admin/layanan-bk"
+                  @click="closeMenus"
+                  class="group block p-3.5 rounded-xl bg-gradient-to-br from-sky-50/90 to-indigo-50/70 dark:from-sky-950/30 dark:to-indigo-950/30 border border-sky-200/70 dark:border-sky-800/40 hover:border-sky-400 dark:hover:border-sky-600 transition-all shadow-xs hover:shadow-md mt-2.5"
+                >
+                  <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <i class="fa-solid fa-chart-pie text-base"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-sky-700 dark:group-hover:text-sky-300 transition-colors">
+                        Dashboard Layanan BK
+                      </p>
+                      <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                        Statistik layanan &amp; pelanggaran per semester, grafik, serta export laporan.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="mt-2.5 pt-2 border-t border-sky-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                    <span>Lihat Statistik Layanan</span>
+                    <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition-transform"></i>
+                  </div>
+                </router-link>
               </div>
             </Transition>
           </div>
@@ -760,11 +785,11 @@ function handleMobileHaloBKClick() {
           </button>
         </div>
 
-        <!-- Tombol Menu Mobile Hamburger (Ponsel & Tablet) -->
+        <!-- Tombol Menu Mobile Hamburger (Ponsel & Tablet Portrait) -->
         <button
           type="button"
           @click="isMobileMenuOpen = true"
-          class="md:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-[#334155] dark:text-slate-200 border border-[#E2E8F0] dark:border-slate-700 flex items-center justify-center transition-colors shrink-0"
+          class="lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-[#334155] dark:text-slate-200 border border-[#E2E8F0] dark:border-slate-700 flex items-center justify-center transition-colors shrink-0"
           aria-label="Buka Menu Navigasi"
         >
           <i class="fa-solid fa-bars text-sm sm:text-base" aria-hidden="true"></i>
@@ -793,7 +818,7 @@ function handleMobileHaloBKClick() {
           role="dialog"
           aria-modal="true"
           aria-label="Menu Navigasi Seluler"
-          class="w-80 max-w-[88vw] bg-white dark:bg-slate-900 h-full border-l border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between shadow-2xl overflow-y-auto"
+          class="w-[85vw] max-w-xs bg-white dark:bg-slate-900 h-full border-l border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col justify-between shadow-2xl overflow-y-auto overflow-x-hidden box-border"
         >
           <div class="space-y-5">
             <!-- Header Drawer -->
@@ -898,6 +923,20 @@ function handleMobileHaloBKClick() {
                         </div>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                           Rekam asesmen &amp; tindak lanjut per siswa
+                        </p>
+                      </div>
+                    </router-link>
+
+                    <router-link
+                      to="/admin/layanan-bk"
+                      @click="closeMenus"
+                      class="flex items-start gap-3 p-3 rounded-xl bg-sky-50/70 dark:bg-sky-950/20 border border-sky-200/60 dark:border-sky-800/40"
+                    >
+                      <i class="fa-solid fa-chart-pie text-sky-600 dark:text-sky-400 mt-0.5"></i>
+                      <div>
+                        <p class="text-sm font-bold text-slate-900 dark:text-white">Dashboard Layanan BK</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          Rekap statistik per semester &amp; export laporan
                         </p>
                       </div>
                     </router-link>

@@ -25,6 +25,7 @@ const toast = ref(null)
 // State Filter & Pencarian
 const searchQuery = ref('')
 const selectedGradeFilter = ref('ALL') // 'ALL' | 'X' | 'XI' | 'XII'
+const onlyViolationsFilter = ref(false)
 const selectedCounselorFilter = ref('ALL') // 'ALL' | nama konselor
 const selectedCategoryFilter = ref('ALL') // 'ALL' | id kategori
 
@@ -56,6 +57,7 @@ const studentSearchInModal = ref('')
 
 const noteForm = ref({
   record_type: 'catatan', // 'catatan' | 'pelanggaran'
+  violation_level: 'ringan', // 'ringan' | 'sedang' | 'berat'
   category: 'umum',
   title: '',
   content: '',
@@ -63,6 +65,16 @@ const noteForm = ref({
   counseling_photo_url: '',
   statement_photo_url: ''
 })
+
+const VIOLATION_LEVELS = [
+  { id: 'ringan', label: 'Ringan', badge: 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800' },
+  { id: 'sedang', label: 'Sedang', badge: 'bg-orange-100 text-orange-800 border-orange-300 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800' },
+  { id: 'berat', label: 'Berat', badge: 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800' }
+]
+
+function getViolationLevelMeta(level) {
+  return VIOLATION_LEVELS.find(v => v.id === level) || VIOLATION_LEVELS[0]
+}
 
 const isUploadingCounselingPhoto = ref(false)
 const isUploadingStatementPhoto = ref(false)
@@ -235,11 +247,31 @@ async function fetchStudentsList() {
   }
 }
 
-// Map jumlah catatan per student_id
+// Map jumlah catatan & pelanggaran per student_id
 const studentNotesCountMap = computed(() => {
   const map = {}
   chatStore.allStudentNotes.forEach(note => {
     if (note.student_id) {
+      map[note.student_id] = (map[note.student_id] || 0) + 1
+    }
+  })
+  return map
+})
+
+const studentRegularNotesCountMap = computed(() => {
+  const map = {}
+  chatStore.allStudentNotes.forEach(note => {
+    if (note.student_id && note.record_type !== 'pelanggaran') {
+      map[note.student_id] = (map[note.student_id] || 0) + 1
+    }
+  })
+  return map
+})
+
+const studentViolationCountMap = computed(() => {
+  const map = {}
+  chatStore.allStudentNotes.forEach(note => {
+    if (note.student_id && note.record_type === 'pelanggaran') {
       map[note.student_id] = (map[note.student_id] || 0) + 1
     }
   })
@@ -309,8 +341,14 @@ const filteredStudents = computed(() => {
       matchCategory = notesOfStudent.some(n => n.category === selectedCategoryFilter.value)
     }
 
-    return matchSearch && matchGrade && matchCounselor && matchCategory
+    const matchViolationOnly = !onlyViolationsFilter.value || (studentViolationCountMap.value[s.id] || 0) > 0
+
+    return matchSearch && matchGrade && matchCounselor && matchCategory && matchViolationOnly
   })
+})
+
+const studentsWithViolationTotal = computed(() => {
+  return studentsWithNotes.value.filter(s => (studentViolationCountMap.value[s.id] || 0) > 0).length
 })
 
 // Catatan milik siswa yang sedang dipilih (difilter jika filter aktif)
@@ -396,6 +434,7 @@ function closeEditor() {
 function resetAllFilters() {
   searchQuery.value = ''
   selectedGradeFilter.value = 'ALL'
+  onlyViolationsFilter.value = false
   selectedCounselorFilter.value = 'ALL'
   selectedCategoryFilter.value = 'ALL'
 }
@@ -472,6 +511,7 @@ function openRecordNewStudentModal(type = 'catatan') {
   isModalCategoryOpen.value = false
   noteForm.value = {
     record_type: type === 'pelanggaran' ? 'pelanggaran' : 'catatan',
+    violation_level: 'ringan',
     category: 'umum',
     title: '',
     content: '',
@@ -501,6 +541,7 @@ function openAddNoteForCurrentStudent(type = 'catatan') {
   isModalCategoryOpen.value = false
   noteForm.value = {
     record_type: type === 'pelanggaran' ? 'pelanggaran' : 'catatan',
+    violation_level: 'ringan',
     category: 'umum',
     title: '',
     content: '',
@@ -525,6 +566,7 @@ function openEditNoteModal(note) {
   isModalCategoryOpen.value = false
   noteForm.value = {
     record_type: note.record_type === 'pelanggaran' ? 'pelanggaran' : 'catatan',
+    violation_level: note.violation_level || 'ringan',
     category: note.category || 'umum',
     title: note.title || '',
     content: note.content || '',
@@ -677,10 +719,17 @@ function handleEditorKeydown(e) {
   }
 }
 
-// Sisipkan Format Asesmen BK
+// Sisipkan Format Asesmen BK / Berita Acara Pelanggaran
 function insertAssessmentTemplate() {
   syncEditorToForm()
-  const template = `**Hasil Asesmen Guru BK**
+  const template =
+    noteForm.value.record_type === 'pelanggaran'
+      ? `**Berita Acara & Kronologi Pelanggaran**
+- **Waktu & Tempat Kejadian:** 
+- **Kronologi Pelanggaran:** 
+- **Tindakan Pembinaan / Sanksi:** 
+- **Komitmen & Tindak Lanjut Siswa:** `
+      : `**Hasil Asesmen Guru BK**
 - **Latar Belakang Masalah:** 
 - **Dinamika Psikologis/Akademik:** 
 - **Rencana Tindak Lanjut / Jadwal Pertemuan:** `
@@ -691,6 +740,118 @@ function insertAssessmentTemplate() {
     noteForm.value.content += `\n\n${template}`
   }
   loadFormToEditor()
+}
+
+function escapePrintHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+function printStudentDossier() {
+  if (!selectedStudent.value) return
+  const s = selectedStudent.value
+  const notes = filteredDossierNotes.value
+  const printWin = window.open('', '_blank', 'width=900,height=700')
+  if (!printWin) {
+    toast.value?.show('Pop-up diblokir browser. Izinkan pop-up untuk mencetak dossier.', 'error')
+    return
+  }
+
+  const cardsHtml = notes.map((n, idx) => {
+    const isViol = n.record_type === 'pelanggaran'
+    const levelLabel = isViol ? ` (${getViolationLevelMeta(n.violation_level).label})` : ''
+    const catLabel = getCategoryInfo(n.category).label
+    const modifiedLine = isNoteModified(n) ? ` &bull; Diedit: ${escapePrintHtml(formatDateDisplay(n.updated_at))}` : ''
+    const photosHtml = (n.counseling_photo_url || n.statement_photo_url)
+      ? `<div class="photos">
+          ${n.counseling_photo_url ? `<div class="photo-box"><img src="${escapePrintHtml(n.counseling_photo_url)}" alt="Foto Konseling"/><div>Foto Konseling</div></div>` : ''}
+          ${n.statement_photo_url ? `<div class="photo-box"><img src="${escapePrintHtml(n.statement_photo_url)}" alt="Foto Surat Pernyataan"/><div>Foto Surat Pernyataan / Komitmen</div></div>` : ''}
+        </div>`
+      : ''
+
+    return `
+      <div class="card ${isViol ? 'card-viol' : ''}">
+        <div class="card-meta">
+          <span class="badge ${isViol ? 'badge-viol' : 'badge-note'}">${isViol ? 'PELANGGARAN' + escapePrintHtml(levelLabel) : 'CATATAN BK'}</span>
+          <span class="badge badge-cat">${escapePrintHtml(catLabel)}</span>
+          <span class="date">#${idx + 1} &bull; ${escapePrintHtml(formatDateDisplay(n.created_at))}${modifiedLine}</span>
+        </div>
+        <h3>${escapePrintHtml(n.title)}</h3>
+        <div class="content">${renderNoteMarkdown(n.content)}</div>
+        ${photosHtml}
+        <div class="author">Ditulis oleh: <strong>${escapePrintHtml(n.counselor_name || 'Guru BK SMADA')}</strong></div>
+      </div>
+    `
+  }).join('')
+
+  const printedAt = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+
+  printWin.document.write(`
+    <!DOCTYPE html>
+    <html lang="id">
+    <head>
+      <meta charset="UTF-8" />
+      <title>Dossier BK - ${escapePrintHtml(s.nama)}</title>
+      <style>
+        body { font-family: "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 24px; line-height: 1.5; font-size: 11pt; }
+        .kop { border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; }
+        .kop h1 { margin: 0; font-size: 15pt; }
+        .kop p { margin: 2px 0 0; font-size: 9.5pt; color: #475569; }
+        .info { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 14px; margin-bottom: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; font-size: 10pt; }
+        .card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; page-break-inside: avoid; }
+        .card-viol { border-left: 4px solid #e11d48; }
+        .card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 8.5pt; }
+        .badge { padding: 2px 7px; border-radius: 4px; font-weight: 700; }
+        .badge-note { background: #d1fae5; color: #047857; }
+        .badge-viol { background: #ffe4e6; color: #be123c; }
+        .badge-cat { background: #f1f5f9; color: #334155; }
+        .date { color: #64748b; }
+        .card h3 { margin: 4px 0 8px; font-size: 11.5pt; }
+        .content { background: #f8fafc; padding: 8px 10px; border-radius: 6px; font-size: 10pt; }
+        .content p { margin: 4px 0; }
+        .content ul, .content ol { margin: 4px 0; padding-left: 20px; }
+        .photos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+        .photo-box { border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; text-align: center; font-size: 8.5pt; color: #475569; padding-bottom: 4px; }
+        .photo-box img { width: 100%; max-height: 200px; object-fit: cover; display: block; margin-bottom: 4px; }
+        .author { margin-top: 8px; font-size: 9pt; color: #475569; border-top: 1px solid #e2e8f0; padding-top: 6px; }
+        .sign { margin-top: 28px; display: flex; justify-content: flex-end; }
+        .sign-box { text-align: center; width: 220px; font-size: 10pt; }
+        .sign-space { height: 64px; }
+      </style>
+    </head>
+    <body>
+      <div class="kop">
+        <div>
+          <h1>DOSSIER BIMBINGAN KONSELING (RAHASIA)</h1>
+          <p>SMA Negeri 2 Ngawi &bull; Jl. Ahmad Yani Tromol Pos 7, Geneng, Ngawi</p>
+        </div>
+        <div style="font-size: 9pt; color: #475569;">Dicetak: ${escapePrintHtml(printedAt)}</div>
+      </div>
+      <div class="info">
+        <div><strong>Nama Siswa:</strong> ${escapePrintHtml(s.nama)}</div>
+        <div><strong>Kelas:</strong> ${escapePrintHtml(s.kelas || '-')}</div>
+        <div><strong>NISN / NIS:</strong> ${escapePrintHtml(s.nisn || '-')} / ${escapePrintHtml(s.nis || '-')}</div>
+        <div><strong>Jumlah Rekam:</strong> ${notes.length} Item (${dossierCounts.value.catatan} Catatan, ${dossierCounts.value.pelanggaran} Pelanggaran)</div>
+      </div>
+      ${cardsHtml || '<p>Belum ada catatan pada filter ini.</p>'}
+      <div class="sign">
+        <div class="sign-box">
+          <div>Ngawi, ${escapePrintHtml(printedAt)}</div>
+          <div>Guru Bimbingan Konseling,</div>
+          <div class="sign-space"></div>
+          <div><strong>${escapePrintHtml(authStore.userName || 'Guru BK SMADA')}</strong></div>
+        </div>
+      </div>
+    </body>
+    </html>
+  `)
+  printWin.document.close()
+  printWin.focus()
+  setTimeout(() => printWin.print(), 350)
 }
 
 // Submit Catatan (Create / Update)
@@ -733,6 +894,7 @@ async function handleSubmitNote() {
     if (modalMode.value === 'EDIT_NOTE' && currentNoteId.value) {
       await chatStore.updateStudentNote(currentNoteId.value, {
         record_type: noteForm.value.record_type,
+        violation_level: isViolation ? noteForm.value.violation_level : null,
         category: noteForm.value.category,
         title: noteForm.value.title.trim(),
         content: noteForm.value.content.trim(),
@@ -751,6 +913,7 @@ async function handleSubmitNote() {
         student_class: student.kelas || '',
         counselor_name: noteForm.value.counselor_name || authStore.userName || 'Guru BK SMADA',
         record_type: noteForm.value.record_type,
+        violation_level: isViolation ? noteForm.value.violation_level : null,
         category: noteForm.value.category,
         title: noteForm.value.title.trim(),
         content: noteForm.value.content.trim(),
@@ -838,7 +1001,7 @@ async function confirmDeleteNote() {
                   <i class="fa-solid fa-book-bookmark"></i>
                 </div>
                 <div class="min-w-0">
-                  <h1 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-tight truncate">
+                  <h1 class="font-display font-bold text-sm sm:text-base xl:text-lg text-slate-900 dark:text-white leading-tight">
                     Buku Catatan Siswa
                   </h1>
                   <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
@@ -851,12 +1014,12 @@ async function confirmDeleteNote() {
               <button
                 type="button"
                 @click="openRecordNewStudentModal"
-                class="px-3 sm:px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-2xs transition-all cursor-pointer flex items-center gap-1.5 shrink-0 active:scale-95"
+                class="px-2.5 sm:px-3 xl:px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs xl:text-sm shadow-2xs transition-all cursor-pointer flex items-center gap-1.5 shrink-0 active:scale-95"
                 title="Catat Siswa Baru (Pilih dari direktori sekolah)"
               >
                 <i class="fa-solid fa-user-plus text-xs"></i>
-                <span class="hidden sm:inline">Catat Siswa</span>
-                <span class="sm:hidden">Catat</span>
+                <span class="hidden xl:inline">Siswa Baru</span>
+                <span class="xl:hidden">Siswa</span>
               </button>
             </div>
 
@@ -872,11 +1035,11 @@ async function confirmDeleteNote() {
             </div>
 
             <!-- Filter Tabs Tingkat Kelas -->
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs sm:text-sm font-semibold pt-0.5">
+            <div class="flex items-center flex-wrap gap-1.5 text-xs font-semibold pt-0.5">
               <button
                 type="button"
                 @click="selectedGradeFilter = 'ALL'"
-                class="px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap text-xs sm:text-sm"
+                class="px-2.5 xl:px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap text-xs"
                 :class="selectedGradeFilter === 'ALL'
                   ? 'bg-emerald-600 text-white font-bold shadow-2xs'
                   : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:bg-slate-100'"
@@ -888,7 +1051,7 @@ async function confirmDeleteNote() {
                 :key="grade"
                 type="button"
                 @click="selectedGradeFilter = grade"
-                class="px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap text-xs sm:text-sm"
+                class="px-2.5 xl:px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap text-xs"
                 :class="selectedGradeFilter === grade
                   ? 'bg-emerald-600 text-white font-bold shadow-2xs'
                   : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:bg-slate-100'"
@@ -897,14 +1060,14 @@ async function confirmDeleteNote() {
               </button>
             </div>
 
-            <!-- BARIS DROPDOWN FILTER: GURU BK & KATEGORI LAYANAN (MODERN CUSTOM POPOVER) -->
+            <!-- BARIS FILTER: GURU BK & FILTER PELANGGARAN -->
             <div class="grid grid-cols-2 gap-2 pt-0.5">
               <!-- Dropdown Filter Guru BK -->
               <div id="filter-counselor-container" class="relative">
                 <button
                   type="button"
-                  @click="isFilterCounselorOpen = !isFilterCounselorOpen; isFilterCategoryOpen = false"
-                  class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-between gap-1.5 transition-all shadow-2xs hover:border-emerald-300 dark:hover:border-emerald-600 cursor-pointer"
+                  @click="isFilterCounselorOpen = !isFilterCounselorOpen"
+                  class="w-full px-2.5 xl:px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border text-xs xl:text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-between gap-1 transition-all shadow-2xs hover:border-emerald-300 dark:hover:border-emerald-600 cursor-pointer"
                   :class="isFilterCounselorOpen ? 'border-emerald-500 ring-2 ring-emerald-500/20' : (selectedCounselorFilter !== 'ALL' ? 'border-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-700')"
                 >
                   <div class="flex items-center gap-1.5 min-w-0 truncate">
@@ -966,70 +1129,27 @@ async function confirmDeleteNote() {
                 </Transition>
               </div>
 
-              <!-- Dropdown Filter Kategori Layanan -->
-              <div id="filter-category-container" class="relative">
-                <button
-                  type="button"
-                  @click="isFilterCategoryOpen = !isFilterCategoryOpen; isFilterCounselorOpen = false"
-                  class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-between gap-1.5 transition-all shadow-2xs hover:border-emerald-300 dark:hover:border-emerald-600 cursor-pointer"
-                  :class="isFilterCategoryOpen ? 'border-emerald-500 ring-2 ring-emerald-500/20' : (selectedCategoryFilter !== 'ALL' ? 'border-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-700')"
+              <!-- Tombol Filter Khusus Siswa dengan Pelanggaran -->
+              <button
+                type="button"
+                @click="onlyViolationsFilter = !onlyViolationsFilter"
+                class="w-full px-2.5 xl:px-3 py-2 rounded-xl border text-xs xl:text-sm font-semibold flex items-center justify-between gap-1 transition-all shadow-2xs cursor-pointer"
+                :class="onlyViolationsFilter
+                  ? 'bg-rose-600 text-white border-rose-600 font-bold'
+                  : 'bg-white dark:bg-slate-800 text-rose-700 dark:text-rose-300 border-slate-200 dark:border-slate-700 hover:border-rose-300 hover:bg-rose-50/60 dark:hover:bg-rose-950/30'"
+                title="Tampilkan hanya siswa yang memiliki rekam pelanggaran"
+              >
+                <span class="flex items-center gap-1.5 min-w-0 truncate">
+                  <i class="fa-solid fa-triangle-exclamation text-xs shrink-0" :class="onlyViolationsFilter ? 'text-white' : 'text-rose-500'"></i>
+                  <span class="truncate">Pelanggaran</span>
+                </span>
+                <span
+                  class="px-1.5 py-0.5 rounded-full text-[11px] font-bold shrink-0"
+                  :class="onlyViolationsFilter ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'"
                 >
-                  <div class="flex items-center gap-1.5 min-w-0 truncate">
-                    <i class="fa-solid fa-tags text-xs" :class="selectedCategoryFilter !== 'ALL' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'"></i>
-                    <span class="truncate">{{ selectedCategoryFilter === 'ALL' ? 'Semua Layanan' : getCategoryInfo(selectedCategoryFilter).label }}</span>
-                  </div>
-                  <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform duration-200 shrink-0" :class="{ 'rotate-180 text-emerald-600': isFilterCategoryOpen }"></i>
-                </button>
-
-                <!-- Floating Popover Filter Layanan -->
-                <Transition
-                  enter-active-class="transition duration-150 ease-out"
-                  enter-from-class="transform scale-95 opacity-0"
-                  enter-to-class="transform scale-100 opacity-100"
-                  leave-active-class="transition duration-100 ease-in"
-                  leave-from-class="transform scale-100 opacity-100"
-                  leave-to-class="transform scale-95 opacity-0"
-                >
-                  <div
-                    v-if="isFilterCategoryOpen"
-                    class="absolute top-full right-0 sm:left-auto w-56 mt-1.5 z-50 bg-white dark:bg-slate-900 rounded-2xl shadow-xl shadow-slate-200/70 dark:shadow-slate-950/90 border border-slate-200 dark:border-slate-800 overflow-hidden py-1.5 backdrop-blur-md"
-                  >
-                    <button
-                      type="button"
-                      @click="selectFilterCategory('ALL')"
-                      class="w-full px-3 py-2 text-left text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer"
-                      :class="selectedCategoryFilter === 'ALL'
-                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold'
-                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70'"
-                    >
-                      <span class="flex items-center gap-2">
-                        <i class="fa-solid fa-layer-group text-xs text-slate-400"></i>
-                        <span>Semua Layanan</span>
-                      </span>
-                      <i v-if="selectedCategoryFilter === 'ALL'" class="fa-solid fa-check text-xs text-emerald-600"></i>
-                    </button>
-
-                    <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
-
-                    <button
-                      v-for="cat in NOTE_CATEGORIES"
-                      :key="cat.id"
-                      type="button"
-                      @click="selectFilterCategory(cat.id)"
-                      class="w-full px-3 py-2 text-left text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer"
-                      :class="selectedCategoryFilter === cat.id
-                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold'
-                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70'"
-                    >
-                      <span class="truncate flex items-center gap-2 min-w-0">
-                        <span class="w-2 h-2 rounded-full shrink-0" :class="cat.id === 'pribadi' ? 'bg-purple-500' : (cat.id === 'sosial' ? 'bg-sky-500' : (cat.id === 'belajar' ? 'bg-emerald-500' : 'bg-amber-500'))"></span>
-                        <span class="truncate">{{ cat.label }}</span>
-                      </span>
-                      <i v-if="selectedCategoryFilter === cat.id" class="fa-solid fa-check text-xs text-emerald-600 shrink-0 ml-1.5"></i>
-                    </button>
-                  </div>
-                </Transition>
-              </div>
+                  {{ studentsWithViolationTotal }}
+                </span>
+              </button>
             </div>
           </div>
 
@@ -1119,13 +1239,23 @@ async function confirmDeleteNote() {
                 </div>
               </div>
 
-              <!-- Badge Jumlah Catatan Siswa -->
+              <!-- Badge Jumlah Catatan & Pelanggaran Siswa -->
               <div class="shrink-0 flex items-center gap-1.5">
                 <span
-                  class="text-xs font-bold px-2.5 py-0.5 rounded-full border flex items-center gap-1 bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
+                  v-if="(studentRegularNotesCountMap[s.id] || 0) > 0 || (studentViolationCountMap[s.id] || 0) === 0"
+                  class="text-xs font-bold px-2 py-0.5 rounded-full border flex items-center gap-1 bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
+                  title="Jumlah catatan konseling"
                 >
                   <i class="fa-solid fa-book-bookmark text-[10px]"></i>
-                  <span>{{ studentNotesCountMap[s.id] || 0 }}</span>
+                  <span>{{ studentRegularNotesCountMap[s.id] || 0 }}</span>
+                </span>
+                <span
+                  v-if="(studentViolationCountMap[s.id] || 0) > 0"
+                  class="text-xs font-bold px-2 py-0.5 rounded-full border flex items-center gap-1 bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-800"
+                  title="Jumlah rekam pelanggaran"
+                >
+                  <i class="fa-solid fa-triangle-exclamation text-[10px]"></i>
+                  <span>{{ studentViolationCountMap[s.id] }}</span>
                 </span>
                 <i class="fa-solid fa-chevron-right text-xs text-slate-300 dark:text-slate-600 group-hover:translate-x-0.5 transition-transform"></i>
               </div>
@@ -1307,11 +1437,14 @@ async function confirmDeleteNote() {
                         <button
                           type="button"
                           @click="insertAssessmentTemplate"
-                          class="px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs active:scale-95"
-                          title="Sisipkan struktur panduan asesmen standar BK"
+                          class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs active:scale-95"
+                          :class="noteForm.record_type === 'pelanggaran'
+                            ? 'text-rose-700 bg-rose-50 dark:bg-rose-950/60 dark:text-rose-300 hover:bg-rose-100 border-rose-200 dark:border-rose-800'
+                            : 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300 hover:bg-emerald-100 border-emerald-200 dark:border-emerald-800'"
+                          :title="noteForm.record_type === 'pelanggaran' ? 'Sisipkan struktur berita acara pelanggaran' : 'Sisipkan struktur panduan asesmen standar BK'"
                         >
                           <i class="fa-solid fa-file-lines text-xs"></i>
-                          <span>+ Format Asesmen BK</span>
+                          <span>{{ noteForm.record_type === 'pelanggaran' ? '+ Format Pelanggaran' : '+ Format Asesmen BK' }}</span>
                         </button>
                       </div>
 
@@ -1434,6 +1567,27 @@ async function confirmDeleteNote() {
                         <i class="fa-solid fa-triangle-exclamation text-xs"></i>
                         <span>Pelanggaran</span>
                       </button>
+                    </div>
+
+                    <!-- Tingkat Pelanggaran (khusus mode Pelanggaran) -->
+                    <div v-if="noteForm.record_type === 'pelanggaran'" class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                      <span class="block text-xs font-bold text-slate-600 dark:text-slate-400">
+                        Tingkat Pelanggaran:
+                      </span>
+                      <div class="grid grid-cols-3 gap-1.5">
+                        <button
+                          v-for="lvl in VIOLATION_LEVELS"
+                          :key="lvl.id"
+                          type="button"
+                          @click="noteForm.violation_level = lvl.id"
+                          class="px-2 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer"
+                          :class="noteForm.violation_level === lvl.id
+                            ? lvl.badge + ' ring-2 ring-rose-500/30 shadow-2xs'
+                            : 'bg-slate-50 dark:bg-slate-850 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100'"
+                        >
+                          {{ lvl.label }}
+                        </button>
+                      </div>
                     </div>
                   </div>
 
@@ -1794,47 +1948,57 @@ async function confirmDeleteNote() {
             
             <!-- HEADER DETAIL SISWA -->
             <div class="px-4 sm:px-6 py-3.5 sm:py-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0">
-              <div class="flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3 min-w-0 flex-1">
-                  <!-- Tombol Kembali di Mobile -->
+              <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                  <!-- Tombol Kembali di Mobile & Tablet Portrait -->
                   <button
                     type="button"
                     @click="handleBackToListMobile"
-                    class="w-8 h-8 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 flex items-center justify-center lg:hidden shrink-0 cursor-pointer"
+                    class="w-9 h-9 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 flex items-center justify-center lg:hidden shrink-0 cursor-pointer mt-0.5 sm:mt-0"
                     title="Kembali ke Daftar Siswa"
                   >
                     <i class="fa-solid fa-arrow-left text-sm"></i>
                   </button>
 
                   <!-- Avatar Siswa -->
-                  <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center font-bold text-sm sm:text-base shrink-0 shadow-sm">
+                  <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center font-bold text-sm sm:text-base shrink-0 shadow-sm">
                     {{ selectedStudent.nama ? selectedStudent.nama.slice(0, 2).toUpperCase() : 'SW' }}
                   </div>
 
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2 flex-wrap">
-                      <h2 class="font-bold text-base sm:text-lg lg:text-xl text-slate-900 dark:text-white truncate leading-tight">
+                      <h2 class="font-bold text-base sm:text-lg lg:text-xl text-slate-900 dark:text-white leading-tight break-words">
                         {{ selectedStudent.nama }}
                       </h2>
                       <span
                         v-if="selectedStudent.kelas"
-                        class="text-[11px] sm:text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+                        class="text-[11px] sm:text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0"
                       >
                         {{ selectedStudent.kelas }}
                       </span>
                     </div>
-                    <div class="flex items-center gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
                       <span v-if="selectedStudent.nisn" class="font-mono text-xs">NISN: {{ selectedStudent.nisn }}</span>
                       <span v-if="selectedStudent.nisn && selectedStudent.nis" class="text-slate-300 dark:text-slate-600">•</span>
                       <span v-if="selectedStudent.nis" class="font-mono text-xs">NIS: {{ selectedStudent.nis }}</span>
                       <span class="text-slate-300 dark:text-slate-600">•</span>
-                      <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ currentStudentNotes.length }} Catatan Tersimpan</span>
+                      <span class="font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">{{ currentStudentNotes.length }} Catatan Tersimpan</span>
                     </div>
                   </div>
                 </div>
 
-                <!-- Tombol Aksi Header Dossier (Catatan & Pelanggaran) -->
-                <div class="flex items-center gap-2 shrink-0">
+                <!-- Tombol Aksi Header Dossier (Cetak, Catatan & Pelanggaran) -->
+                <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end w-full md:w-auto pt-1 md:pt-0 border-t border-slate-100 dark:border-slate-800 md:border-0">
+                  <button
+                    v-if="filteredDossierNotes.length > 0"
+                    type="button"
+                    @click="printStudentDossier"
+                    class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-xs sm:text-sm transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+                    title="Cetak / Simpan PDF Dossier Siswa"
+                  >
+                    <i class="fa-solid fa-print text-xs"></i>
+                    <span>Cetak</span>
+                  </button>
                   <button
                     type="button"
                     @click="openAddNoteForCurrentStudent('catatan')"
@@ -1940,13 +2104,20 @@ async function confirmDeleteNote() {
                   <!-- Baris 1: Jenis Rekam + Kategori + Waktu + Tombol Aksi -->
                   <div class="flex items-start justify-between gap-2.5">
                     <div class="flex items-center gap-2 flex-wrap min-w-0">
-                      <!-- Badge Pelanggaran (jika record_type === 'pelanggaran') -->
+                      <!-- Badge Pelanggaran + Tingkat (jika record_type === 'pelanggaran') -->
                       <span
                         v-if="note.record_type === 'pelanggaran'"
                         class="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-rose-600 text-white flex items-center gap-1 shrink-0"
                       >
                         <i class="fa-solid fa-triangle-exclamation text-[10px]"></i>
                         <span>Pelanggaran</span>
+                      </span>
+                      <span
+                        v-if="note.record_type === 'pelanggaran' && note.violation_level"
+                        class="px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider border shrink-0"
+                        :class="getViolationLevelMeta(note.violation_level).badge"
+                      >
+                        {{ getViolationLevelMeta(note.violation_level).label }}
                       </span>
 
                       <!-- Badge Kategori -->

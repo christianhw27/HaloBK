@@ -1,0 +1,1095 @@
+<template>
+  <div class="min-h-screen w-full max-w-full overflow-x-clip bg-gradient-to-br from-[#EFF6FF]/90 via-[#F8FAFC] to-[#FFFBEB]/80 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 text-slate-700 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200">
+    <PublicNavbar />
+
+    <AdminOnlyGuard v-if="authStore.userRole !== 'admin'" />
+
+    <main v-else class="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-5 sm:py-8 space-y-5 sm:space-y-6">
+      <!-- Hero Banner Utama (Senada dengan Dashboard Tracer Study) -->
+      <section class="rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#E0F2FE]/85 via-[#FFFBEB]/70 to-[#FFE4E6]/50 dark:from-slate-900 dark:via-sky-950/35 dark:to-amber-950/20 border border-sky-200/80 dark:border-slate-800 shadow-sm overflow-hidden min-w-0 max-w-full">
+        <div class="h-1.5 w-full bg-gradient-to-r from-[#0284C7] via-[#E11D48] via-[#F59E0B] to-[#10B981]" aria-hidden="true"></div>
+
+        <div class="p-5 sm:p-6 lg:py-5 lg:px-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#0369A1] dark:text-sky-300 mb-1.5">
+              <span class="px-3 py-0.5 rounded-full bg-[#E0F2FE] dark:bg-sky-950/80 border border-sky-200 dark:border-sky-800 text-[#0284C7] dark:text-sky-300 font-bold inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-chart-pie"></i>
+                <span>Dashboard Layanan BK</span>
+              </span>
+              <span class="text-amber-600 dark:text-amber-300">&bull;</span>
+              <span class="text-[#92400E] dark:text-amber-300 font-semibold">Ruang BK SMADA</span>
+            </div>
+
+            <h1 class="font-display font-bold text-xl sm:text-2xl lg:text-[28px] tracking-tight text-[#0F172A] dark:text-white leading-tight">
+              Rekapitulasi Layanan Konseling &amp; Pelanggaran Siswa
+            </h1>
+            <p class="text-xs sm:text-sm text-[#334155] dark:text-slate-300 mt-1.5 max-w-2xl">
+              Pantau statistik layanan bimbingan konseling, sebaran bidang layanan, dan catatan pelanggaran siswa per semester secara terstruktur.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto lg:shrink-0">
+            <button
+              @click="refreshData"
+              :disabled="chatStore.isLoadingNotes"
+              class="px-4 py-2.5 rounded-xl bg-white/95 hover:bg-sky-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-[#0369A1] dark:text-sky-200 font-semibold text-xs sm:text-sm border border-sky-200 dark:border-slate-700 transition-colors duration-150 inline-flex items-center justify-center gap-2 shadow-2xs disabled:opacity-50 cursor-pointer"
+            >
+              <i class="fa-solid fa-rotate text-xs" :class="{ 'animate-spin': chatStore.isLoadingNotes }"></i>
+              <span>Muat Ulang</span>
+            </button>
+
+            <button
+              @click="exportExcel"
+              :disabled="filteredNotes.length === 0"
+              class="px-4 py-2.5 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white font-semibold text-xs sm:text-sm transition-colors duration-150 inline-flex items-center justify-center gap-2 shadow-sm shadow-emerald-700/20 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <i class="fa-solid fa-file-excel text-xs"></i>
+              <span>Export Excel</span>
+            </button>
+
+            <button
+              @click="printReport"
+              :disabled="filteredNotes.length === 0"
+              class="px-4 py-2.5 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white font-semibold text-xs sm:text-sm transition-colors duration-150 inline-flex items-center justify-center gap-2 shadow-sm shadow-sky-700/20 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <i class="fa-solid fa-print text-xs"></i>
+              <span>Cetak Laporan</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Toolbar Filter Periode & Guru BK (Gaya Segmented Pills + Custom Dropdown) -->
+      <section class="rounded-2xl bg-white dark:bg-slate-900 border border-sky-100 dark:border-slate-800 shadow-sm p-4 sm:px-6 sm:py-4 space-y-4">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <!-- Kiri: Judul Toolbar & Info Periode -->
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#0284C7] to-[#38BDF8] text-white shadow-sm flex items-center justify-center shrink-0 text-base">
+              <i class="fa-solid fa-sliders"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                  Filter Periode &amp; Guru BK
+                </h2>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-[#0369A1] dark:bg-sky-950 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+                  {{ activePeriodLabel }}
+                </span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+                Menampilkan <span class="font-bold text-slate-800 dark:text-slate-200">{{ filteredNotes.length }}</span> catatan layanan &amp; pelanggaran
+                <span v-if="selectedCounselor !== 'ALL'"> khusus <span class="font-semibold text-[#0284C7] dark:text-sky-400">{{ selectedCounselor }}</span></span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Kanan: Custom Dropdown Guru BK + Reset -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <!-- Custom Dropdown: Guru BK -->
+            <div class="relative" @click.stop>
+              <button
+                type="button"
+                @click="toggleDropdown('counselor')"
+                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all inline-flex items-center gap-2 cursor-pointer shadow-2xs"
+                :class="openDropdown === 'counselor'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/60 border-[#047857] text-[#047857] dark:text-emerald-300 ring-2 ring-emerald-500/20'
+                  : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-300 hover:bg-emerald-50/40'"
+              >
+                <i class="fa-solid fa-user-tie text-[#047857] dark:text-emerald-400"></i>
+                <span class="max-w-[180px] truncate">{{ selectedCounselor === 'ALL' ? 'Semua Guru BK' : selectedCounselor }}</span>
+                <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform duration-200" :class="{ 'rotate-180': openDropdown === 'counselor' }"></i>
+              </button>
+
+              <Transition
+                enter-active-class="transition duration-150 ease-out"
+                enter-from-class="opacity-0 translate-y-1.5 scale-95"
+                enter-to-class="opacity-100 translate-y-0 scale-100"
+                leave-active-class="transition duration-100 ease-in"
+                leave-from-class="opacity-100 translate-y-0 scale-100"
+                leave-to-class="opacity-0 translate-y-1.5 scale-95"
+              >
+                <div
+                  v-if="openDropdown === 'counselor'"
+                  class="absolute left-0 sm:left-auto sm:right-0 mt-2 w-64 max-h-72 overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-slate-700 shadow-xl py-1.5 z-40"
+                >
+                  <button
+                    type="button"
+                    @click="selectedCounselor = 'ALL'; openDropdown = null"
+                    class="w-full px-4 py-2 text-left text-xs sm:text-sm font-semibold flex items-center justify-between transition-colors cursor-pointer"
+                    :class="selectedCounselor === 'ALL' ? 'bg-emerald-50 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-300' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                  >
+                    <span>Semua Guru BK</span>
+                    <i v-if="selectedCounselor === 'ALL'" class="fa-solid fa-check text-xs"></i>
+                  </button>
+                  <button
+                    v-for="c in counselorOptions"
+                    :key="c"
+                    type="button"
+                    @click="selectedCounselor = c; openDropdown = null"
+                    class="w-full px-4 py-2 text-left text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                    :class="selectedCounselor === c ? 'bg-emerald-50 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-300' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                  >
+                    <span class="truncate">{{ c }}</span>
+                    <i v-if="selectedCounselor === c" class="fa-solid fa-check text-xs shrink-0"></i>
+                  </button>
+                </div>
+              </Transition>
+            </div>
+
+            <!-- Reset Filter -->
+            <button
+              v-if="hasCustomFilter"
+              @click="resetFilters"
+              type="button"
+              class="px-3 py-2 rounded-xl bg-rose-50 text-[#BE123C] hover:bg-rose-100 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-900 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <i class="fa-solid fa-rotate-left text-xs"></i>
+              <span>Reset</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Baris Pills Periode Semester (Selalu Menyertakan Tahun untuk Penggunaan Jangka Panjang) -->
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1 shrink-0">Periode Semester:</span>
+          <button
+            v-for="pill in semesterPills"
+            :key="pill.key"
+            type="button"
+            @click="selectSemesterPill(pill)"
+            class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 inline-flex items-center gap-2 border cursor-pointer shrink-0"
+            :class="isPillActive(pill)
+              ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-sm shadow-sky-600/30'
+              : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200/90 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-slate-800/80 hover:text-[#0284C7]'"
+          >
+            <i :class="[pill.icon, 'text-xs', isPillActive(pill) ? 'text-white/90' : 'text-slate-400']"></i>
+            <span>{{ pill.label }}</span>
+            <span
+              class="px-2 py-0.5 rounded-full text-[11px] font-bold"
+              :class="isPillActive(pill) ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'"
+            >
+              {{ pill.count }}
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Loading State -->
+      <div v-if="chatStore.isLoadingNotes && chatStore.allStudentNotes.length === 0" class="py-24 text-center">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-sky-100 dark:bg-sky-950/60 text-[#0284C7] dark:text-sky-400 mb-3 shadow-sm">
+          <i class="fa-solid fa-spinner fa-spin text-2xl"></i>
+        </div>
+        <p class="text-sm sm:text-base font-semibold text-slate-700 dark:text-slate-300">Memuat data layanan &amp; pelanggaran siswa...</p>
+      </div>
+
+      <template v-else>
+        <!-- 4 Kartu Statistik Utama (4 Pilar Warna BK - Senada dengan Tracer Study) -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-5 min-w-0">
+          <!-- Pilar 1: Total Layanan BK (Growth Emerald) -->
+          <div class="p-4 sm:p-5 lg:p-6 rounded-2xl bg-gradient-to-br from-emerald-50/95 to-white dark:from-emerald-950/40 dark:to-slate-900 border border-emerald-200/80 dark:border-emerald-800/60 shadow-xs min-w-0">
+            <div class="flex items-center justify-between gap-2 mb-2 sm:mb-3">
+              <span class="text-xs sm:text-sm font-semibold text-[#047857] dark:text-emerald-300 leading-snug">Total Layanan BK</span>
+              <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#047857] text-white flex items-center justify-center text-xs sm:text-sm shadow-xs shrink-0">
+                <i class="fa-solid fa-book-medical"></i>
+              </span>
+            </div>
+            <div class="font-display font-bold text-2xl sm:text-3xl lg:text-4xl text-slate-900 dark:text-white leading-tight">
+              {{ stats.totalCatatan }}
+            </div>
+            <div class="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
+              Konseling, tatap muka, &amp; home visit
+            </div>
+          </div>
+
+          <!-- Pilar 2: Jumlah Siswa Terlayani (Trust Blue) -->
+          <div class="p-4 sm:p-5 lg:p-6 rounded-2xl bg-gradient-to-br from-sky-50/95 to-white dark:from-sky-950/40 dark:to-slate-900 border border-sky-200/80 dark:border-sky-800/60 shadow-xs min-w-0">
+            <div class="flex items-center justify-between gap-2 mb-2 sm:mb-3">
+              <span class="text-xs sm:text-sm font-semibold text-[#0369A1] dark:text-sky-300 leading-snug">Jumlah Siswa Terlayani</span>
+              <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#0369A1] text-white flex items-center justify-center text-xs sm:text-sm shadow-xs shrink-0">
+                <i class="fa-solid fa-user-check"></i>
+              </span>
+            </div>
+            <div class="font-display font-bold text-2xl sm:text-3xl lg:text-4xl text-slate-900 dark:text-white leading-tight">
+              {{ stats.uniqueStudentsServed }}
+            </div>
+            <div class="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
+              Siswa yang sudah mendapat layanan
+            </div>
+          </div>
+
+          <!-- Pilar 3: Total Kasus Pelanggaran (Warm Rose) -->
+          <div class="p-4 sm:p-5 lg:p-6 rounded-2xl bg-gradient-to-br from-rose-50/95 to-white dark:from-rose-950/40 dark:to-slate-900 border border-rose-200/80 dark:border-rose-800/60 shadow-xs min-w-0">
+            <div class="flex items-center justify-between gap-2 mb-2 sm:mb-3">
+              <span class="text-xs sm:text-sm font-semibold text-[#BE123C] dark:text-rose-300 leading-snug">Total Kasus Pelanggaran</span>
+              <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#BE123C] text-white flex items-center justify-center text-xs sm:text-sm shadow-xs shrink-0">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+              </span>
+            </div>
+            <div class="font-display font-bold text-2xl sm:text-3xl lg:text-4xl text-slate-900 dark:text-white leading-tight">
+              {{ stats.totalPelanggaran }}
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 mt-2">
+              <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-amber-100/90 dark:bg-amber-950/70 text-[#92400E] dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                Ringan: {{ stats.violationByLevel.ringan }}
+              </span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-orange-100/90 dark:bg-orange-950/70 text-orange-800 dark:text-orange-300 border border-orange-200 dark:border-orange-800">
+                Sedang: {{ stats.violationByLevel.sedang }}
+              </span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-rose-100/90 dark:bg-rose-950/70 text-[#BE123C] dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                Berat: {{ stats.violationByLevel.berat }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Pilar 4: Siswa Tercatat Melanggar (Hope Amber) -->
+          <div class="p-4 sm:p-5 lg:p-6 rounded-2xl bg-gradient-to-br from-amber-50/95 to-white dark:from-amber-950/40 dark:to-slate-900 border border-amber-200/80 dark:border-amber-800/60 shadow-xs min-w-0">
+            <div class="flex items-center justify-between gap-2 mb-2 sm:mb-3">
+              <span class="text-xs sm:text-sm font-semibold text-[#92400E] dark:text-amber-300 leading-snug">Siswa Tercatat Melanggar</span>
+              <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center text-xs sm:text-sm shadow-xs shrink-0">
+                <i class="fa-solid fa-user-shield"></i>
+              </span>
+            </div>
+            <div class="font-display font-bold text-2xl sm:text-3xl lg:text-4xl text-slate-900 dark:text-white leading-tight">
+              {{ stats.uniqueStudentsViolated }}
+            </div>
+            <div class="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
+              Siswa dengan catatan pelanggaran
+            </div>
+          </div>
+        </section>
+
+        <!-- Grid 2 Diagram Utama (Proporsi Luas & Berwarna Seperti Tracer Study) -->
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6 min-w-0 max-w-full">
+          <!-- Tren Bulanan Layanan & Pelanggaran -->
+          <div class="xl:col-span-7 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-sky-100 dark:border-slate-800 shadow-sm flex flex-col min-w-0 max-w-full overflow-hidden">
+            <div class="border-b border-sky-100/80 dark:border-slate-800 pb-3.5 mb-5 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-[#E0F2FE] text-[#0369A1] dark:bg-sky-950/60 dark:text-sky-300 flex items-center justify-center shrink-0 text-sm">
+                  <i class="fa-solid fa-chart-column"></i>
+                </span>
+                <div class="min-w-0">
+                  <h3 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-snug">
+                    Tren Bulanan Layanan &amp; Pelanggaran
+                  </h3>
+                  <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                    Perbandingan jumlah catatan layanan BK dan pelanggaran tiap bulan
+                  </p>
+                </div>
+              </div>
+              <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-50 text-[#0369A1] border border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800 shrink-0">
+                {{ selectedSemester === 'ALL' ? '12 Bulan' : '6 Bulan' }}
+              </span>
+            </div>
+
+            <div class="relative h-72 sm:h-80 lg:h-[340px] w-full min-w-0 max-w-full">
+              <canvas ref="monthlyChartCanvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Distribusi Bidang Layanan -->
+          <div class="xl:col-span-5 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-slate-800 shadow-sm flex flex-col min-w-0 max-w-full overflow-hidden">
+            <div class="border-b border-emerald-100/80 dark:border-slate-800 pb-3.5 mb-5 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-[#D1FAE5] text-[#047857] dark:bg-emerald-950/60 dark:text-emerald-300 flex items-center justify-center shrink-0 text-sm">
+                  <i class="fa-solid fa-layer-group"></i>
+                </span>
+                <div class="min-w-0">
+                  <h3 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-snug">
+                    Distribusi Bidang Layanan
+                  </h3>
+                  <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                    Sebaran kategori catatan layanan BK pada periode terpilih
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="relative h-72 sm:h-80 lg:h-[340px] w-full min-w-0 max-w-full">
+              <canvas ref="categoryChartCanvas"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- Baris Bawah: Sebaran Jenjang Kelas + Rekap Aktivitas per Guru BK -->
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6 min-w-0 max-w-full">
+          <!-- Sebaran per Jenjang Kelas -->
+          <div class="xl:col-span-4 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-amber-100 dark:border-slate-800 shadow-sm flex flex-col min-w-0">
+            <div class="border-b border-amber-100/80 dark:border-slate-800 pb-3.5 mb-4 flex items-center gap-3">
+              <span class="w-9 h-9 rounded-xl bg-[#FEF3C7] text-[#92400E] dark:bg-amber-950/60 dark:text-amber-300 flex items-center justify-center shrink-0 text-sm">
+                <i class="fa-solid fa-school"></i>
+              </span>
+              <div class="min-w-0">
+                <h2 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-snug">
+                  Sebaran Jenjang Kelas
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                  Akumulasi catatan &amp; pelanggaran tiap tingkat
+                </p>
+              </div>
+            </div>
+
+            <div class="space-y-3.5 flex-1">
+              <div
+                v-for="grade in gradeBreakdown"
+                :key="grade.label"
+                class="p-4 rounded-xl bg-gradient-to-r from-slate-50/90 to-white dark:from-slate-800/70 dark:to-slate-900 border border-slate-200/80 dark:border-slate-800"
+              >
+                <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mb-2">
+                  <span>{{ grade.label }}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                    {{ grade.total }} catatan
+                  </span>
+                </div>
+
+                <!-- Stacked Progress Bar -->
+                <div class="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex mb-2.5">
+                  <div
+                    v-if="grade.total > 0"
+                    class="bg-[#10B981] h-full transition-all duration-300"
+                    :style="{ width: `${(grade.catatan / grade.total) * 100}%` }"
+                  ></div>
+                  <div
+                    v-if="grade.total > 0"
+                    class="bg-[#F43F5E] h-full transition-all duration-300"
+                    :style="{ width: `${(grade.pelanggaran / grade.total) * 100}%` }"
+                  ></div>
+                </div>
+
+                <div class="flex items-center justify-between text-xs">
+                  <span class="inline-flex items-center gap-1.5 text-[#047857] dark:text-emerald-300 font-semibold">
+                    <span class="w-2 h-2 rounded-full bg-[#10B981]"></span>
+                    Catatan: {{ grade.catatan }}
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 text-[#BE123C] dark:text-rose-400 font-semibold">
+                    <span class="w-2 h-2 rounded-full bg-[#F43F5E]"></span>
+                    Pelanggaran: {{ grade.pelanggaran }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rekap Aktivitas per Guru BK -->
+          <div class="xl:col-span-8 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-sky-100 dark:border-slate-800 shadow-sm flex flex-col min-w-0">
+            <div class="border-b border-sky-100/80 dark:border-slate-800 pb-3.5 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-[#E0F2FE] text-[#0369A1] dark:bg-sky-950/60 dark:text-sky-300 flex items-center justify-center shrink-0 text-sm">
+                  <i class="fa-solid fa-users-gear"></i>
+                </span>
+                <div class="min-w-0">
+                  <h2 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-snug">
+                    Rekap Aktivitas per Guru BK
+                  </h2>
+                  <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                    Ringkasan jumlah layanan, pelanggaran, dan siswa yang ditangani
+                  </p>
+                </div>
+              </div>
+
+              <router-link
+                to="/admin/catatan-siswa"
+                class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/50 dark:hover:bg-sky-900/60 text-[#0369A1] dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors shrink-0 self-start sm:self-auto"
+              >
+                <span>Buka Buku Catatan</span>
+                <i class="fa-solid fa-arrow-right text-xs"></i>
+              </router-link>
+            </div>
+
+            <div v-if="counselorSummary.length === 0" class="py-16 text-center text-sm text-slate-500 dark:text-slate-400">
+              <i class="fa-regular fa-folder-open text-3xl text-slate-300 dark:text-slate-700 mb-2 block"></i>
+              Belum ada data catatan atau pelanggaran pada periode filter yang dipilih.
+            </div>
+
+            <div v-else class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-800/40">
+                    <th class="py-3.5 px-4 rounded-tl-xl">Guru BK</th>
+                    <th class="py-3.5 px-3 text-center">Layanan BK</th>
+                    <th class="py-3.5 px-3 text-center">Pelanggaran</th>
+                    <th class="py-3.5 px-3 text-center">Total Catatan</th>
+                    <th class="py-3.5 px-4 text-center rounded-tr-xl">Siswa Ditangani</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                  <tr
+                    v-for="row in counselorSummary"
+                    :key="row.name"
+                    class="hover:bg-sky-50/40 dark:hover:bg-slate-800/40 transition-colors"
+                  >
+                    <td class="py-3.5 px-4">
+                      <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0284C7] to-[#0369A1] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                          {{ getInitials(row.name) }}
+                        </div>
+                        <span class="font-semibold text-slate-800 dark:text-slate-100">{{ row.name }}</span>
+                      </div>
+                    </td>
+                    <td class="py-3.5 px-3 text-center">
+                      <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
+                        {{ row.catatan }}
+                      </span>
+                    </td>
+                    <td class="py-3.5 px-3 text-center">
+                      <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/60 text-[#BE123C] dark:text-rose-300 border border-rose-200/80 dark:border-rose-800">
+                        {{ row.pelanggaran }}
+                      </span>
+                    </td>
+                    <td class="py-3.5 px-3 text-center font-display font-bold text-base text-slate-900 dark:text-white">
+                      {{ row.total }}
+                    </td>
+                    <td class="py-3.5 px-4 text-center">
+                      <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 dark:bg-sky-950/60 text-[#0369A1] dark:text-sky-300 border border-sky-200/80 dark:border-sky-800">
+                        {{ row.uniqueStudents }}
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </template>
+    </main>
+  </div>
+</template>
+
+<script setup>
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import Chart from 'chart.js/auto'
+import * as XLSX from 'xlsx'
+import PublicNavbar from '@/components/PublicNavbar.vue'
+import AdminOnlyGuard from '@/components/AdminOnlyGuard.vue'
+import { useAuthStore } from '@/stores/auth'
+import { COUNSELORS, NOTE_CATEGORIES, useChatStore } from '@/stores/chat'
+
+const authStore = useAuthStore()
+const chatStore = useChatStore()
+
+const getCurrentAcademicYear = () => {
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = now.getMonth()
+  return m >= 6 ? `${y}/${y + 1}` : `${y - 1}/${y}`
+}
+
+const getNoteAcademicPeriod = (dateStr) => {
+  const d = new Date(dateStr)
+  if (Number.isNaN(d.getTime())) return null
+  const y = d.getFullYear()
+  const m = d.getMonth()
+  const academicYear = m >= 6 ? `${y}/${y + 1}` : `${y - 1}/${y}`
+  const semester = m >= 6 ? 'ganjil' : 'genap'
+  return { academicYear, semester, month: m }
+}
+
+const getCurrentSemester = () => {
+  return new Date().getMonth() >= 6 ? 'ganjil' : 'genap'
+}
+
+const selectedAcademicYear = ref(getCurrentAcademicYear())
+const selectedSemester = ref(getCurrentSemester())
+const selectedCounselor = ref('ALL')
+const openDropdown = ref(null)
+
+const monthlyChartCanvas = ref(null)
+const categoryChartCanvas = ref(null)
+let monthlyChartInstance = null
+let categoryChartInstance = null
+
+const getYearPair = (academicYear) => {
+  const [startStr, endStr] = String(academicYear || '').split('/')
+  const startYear = parseInt(startStr, 10)
+  const endYear = parseInt(endStr, 10)
+  return {
+    startYear: Number.isNaN(startYear) ? '' : startYear,
+    endYear: Number.isNaN(endYear) ? '' : endYear
+  }
+}
+
+const counselorFilteredNotes = computed(() => {
+  return chatStore.allStudentNotes.filter((note) => {
+    const period = getNoteAcademicPeriod(note.created_at)
+    if (!period) return false
+    if (selectedCounselor.value !== 'ALL' && note.counselor_name !== selectedCounselor.value) {
+      return false
+    }
+    return true
+  })
+})
+
+const semesterPills = computed(() => {
+  const countsBySemKey = new Map()
+  for (const note of counselorFilteredNotes.value) {
+    const period = getNoteAcademicPeriod(note.created_at)
+    if (!period) continue
+    const k = `${period.academicYear}|${period.semester}`
+    countsBySemKey.set(k, (countsBySemKey.get(k) || 0) + 1)
+  }
+
+  const pills = [
+    {
+      key: 'ALL|ALL',
+      academicYear: 'ALL',
+      semester: 'ALL',
+      label: 'Semua Periode',
+      icon: 'fa-solid fa-layer-group',
+      count: counselorFilteredNotes.value.length
+    }
+  ]
+
+  const currentAy = getCurrentAcademicYear()
+  const currentSem = getCurrentSemester()
+
+  for (const ay of academicYearOptions.value) {
+    const { startYear, endYear } = getYearPair(ay)
+    const genapKey = `${ay}|genap`
+    const ganjilKey = `${ay}|ganjil`
+
+    const genapCount = countsBySemKey.get(genapKey) || 0
+    const ganjilCount = countsBySemKey.get(ganjilKey) || 0
+
+    if (genapCount > 0 || (ay === currentAy && currentSem === 'genap')) {
+      pills.push({
+        key: genapKey,
+        academicYear: ay,
+        semester: 'genap',
+        label: `Genap ${endYear}`,
+        icon: 'fa-regular fa-calendar-check',
+        count: genapCount
+      })
+    }
+
+    if (ganjilCount > 0 || (ay === currentAy && currentSem === 'ganjil')) {
+      pills.push({
+        key: ganjilKey,
+        academicYear: ay,
+        semester: 'ganjil',
+        label: `Ganjil ${startYear}`,
+        icon: 'fa-regular fa-calendar-check',
+        count: ganjilCount
+      })
+    }
+  }
+
+  return pills
+})
+
+const selectSemesterPill = (pill) => {
+  selectedAcademicYear.value = pill.academicYear
+  selectedSemester.value = pill.semester
+}
+
+const isPillActive = (pill) => {
+  return selectedAcademicYear.value === pill.academicYear && selectedSemester.value === pill.semester
+}
+
+const toggleDropdown = (name) => {
+  openDropdown.value = openDropdown.value === name ? null : name
+}
+
+const closeDropdowns = () => {
+  openDropdown.value = null
+}
+
+const academicYearOptions = computed(() => {
+  const years = new Set([getCurrentAcademicYear()])
+  for (const note of chatStore.allStudentNotes) {
+    const period = getNoteAcademicPeriod(note.created_at)
+    if (period) years.add(period.academicYear)
+  }
+  return Array.from(years).sort((a, b) => b.localeCompare(a))
+})
+
+const counselorOptions = computed(() => {
+  const names = new Set(COUNSELORS.map((c) => c.name))
+  for (const note of chatStore.allStudentNotes) {
+    if (note.counselor_name) names.add(note.counselor_name)
+  }
+  return Array.from(names)
+})
+
+const hasCustomFilter = computed(() => {
+  return (
+    selectedAcademicYear.value !== getCurrentAcademicYear() ||
+    selectedSemester.value !== getCurrentSemester() ||
+    selectedCounselor.value !== 'ALL'
+  )
+})
+
+const resetFilters = () => {
+  selectedAcademicYear.value = getCurrentAcademicYear()
+  selectedSemester.value = getCurrentSemester()
+  selectedCounselor.value = 'ALL'
+}
+
+const activePeriodLabel = computed(() => {
+  if (selectedAcademicYear.value === 'ALL') return 'Semua Periode'
+  const { startYear, endYear } = getYearPair(selectedAcademicYear.value)
+  if (selectedSemester.value === 'ganjil') return `Ganjil ${startYear} (Jul – Des)`
+  if (selectedSemester.value === 'genap') return `Genap ${endYear} (Jan – Jun)`
+  return `TA ${selectedAcademicYear.value}`
+})
+
+const baseYearAndCounselorNotes = computed(() => {
+  return chatStore.allStudentNotes.filter((note) => {
+    const period = getNoteAcademicPeriod(note.created_at)
+    if (!period) return false
+    if (selectedAcademicYear.value !== 'ALL' && period.academicYear !== selectedAcademicYear.value) {
+      return false
+    }
+    if (selectedCounselor.value !== 'ALL' && note.counselor_name !== selectedCounselor.value) {
+      return false
+    }
+    return true
+  })
+})
+
+const semesterCounts = computed(() => {
+  let ganjil = 0
+  let genap = 0
+  for (const note of baseYearAndCounselorNotes.value) {
+    const period = getNoteAcademicPeriod(note.created_at)
+    if (period?.semester === 'ganjil') ganjil += 1
+    else if (period?.semester === 'genap') genap += 1
+  }
+  return {
+    ALL: baseYearAndCounselorNotes.value.length,
+    ganjil,
+    genap
+  }
+})
+
+const filteredNotes = computed(() => {
+  return baseYearAndCounselorNotes.value.filter((note) => {
+    if (selectedSemester.value === 'ALL') return true
+    const period = getNoteAcademicPeriod(note.created_at)
+    return period?.semester === selectedSemester.value
+  })
+})
+
+const getStudentKey = (note) => {
+  return note.student_id || `${note.student_name || ''}-${note.student_class || ''}`
+}
+
+const getInitials = (name) => {
+  const parts = String(name || 'BK').trim().split(/\s+/)
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0] || ''}${parts[1][0] || ''}`.toUpperCase()
+}
+
+const stats = computed(() => {
+  let totalCatatan = 0
+  let totalPelanggaran = 0
+  const servedStudents = new Set()
+  const violatedStudents = new Set()
+  const violationByLevel = { ringan: 0, sedang: 0, berat: 0 }
+
+  for (const note of filteredNotes.value) {
+    const key = getStudentKey(note)
+    if (note.record_type === 'pelanggaran') {
+      totalPelanggaran += 1
+      violatedStudents.add(key)
+      const lvl = note.violation_level
+      if (lvl === 'ringan' || lvl === 'sedang' || lvl === 'berat') {
+        violationByLevel[lvl] += 1
+      }
+    } else {
+      totalCatatan += 1
+      servedStudents.add(key)
+    }
+  }
+
+  return {
+    totalCatatan,
+    totalPelanggaran,
+    uniqueStudentsServed: servedStudents.size,
+    uniqueStudentsViolated: violatedStudents.size,
+    violationByLevel
+  }
+})
+
+const gradeBreakdown = computed(() => {
+  const buckets = {
+    X: { label: 'Kelas X', catatan: 0, pelanggaran: 0, total: 0 },
+    XI: { label: 'Kelas XI', catatan: 0, pelanggaran: 0, total: 0 },
+    XII: { label: 'Kelas XII', catatan: 0, pelanggaran: 0, total: 0 },
+    LAINNYA: { label: 'Lainnya / Belum Diisi', catatan: 0, pelanggaran: 0, total: 0 }
+  }
+
+  for (const note of filteredNotes.value) {
+    const cls = (note.student_class || '').trim().toUpperCase()
+    let target = 'LAINNYA'
+    if (cls.startsWith('XII')) target = 'XII'
+    else if (cls.startsWith('XI')) target = 'XI'
+    else if (cls.startsWith('X')) target = 'X'
+
+    if (note.record_type === 'pelanggaran') buckets[target].pelanggaran += 1
+    else buckets[target].catatan += 1
+    buckets[target].total += 1
+  }
+
+  return [buckets.X, buckets.XI, buckets.XII, buckets.LAINNYA]
+})
+
+const counselorSummary = computed(() => {
+  const map = new Map()
+
+  for (const note of filteredNotes.value) {
+    const name = note.counselor_name || 'Tidak Diketahui'
+    if (!map.has(name)) {
+      map.set(name, {
+        name,
+        catatan: 0,
+        pelanggaran: 0,
+        total: 0,
+        students: new Set()
+      })
+    }
+    const entry = map.get(name)
+    if (note.record_type === 'pelanggaran') entry.pelanggaran += 1
+    else entry.catatan += 1
+    entry.total += 1
+    entry.students.add(getStudentKey(note))
+  }
+
+  return Array.from(map.values())
+    .map((item) => ({
+      name: item.name,
+      catatan: item.catatan,
+      pelanggaran: item.pelanggaran,
+      total: item.total,
+      uniqueStudents: item.students.size
+    }))
+    .sort((a, b) => b.total - a.total)
+})
+
+const getMonthSlots = () => {
+  const allMonths = [
+    { index: 6, label: 'Jul' },
+    { index: 7, label: 'Agu' },
+    { index: 8, label: 'Sep' },
+    { index: 9, label: 'Okt' },
+    { index: 10, label: 'Nov' },
+    { index: 11, label: 'Des' },
+    { index: 0, label: 'Jan' },
+    { index: 1, label: 'Feb' },
+    { index: 2, label: 'Mar' },
+    { index: 3, label: 'Apr' },
+    { index: 4, label: 'Mei' },
+    { index: 5, label: 'Jun' }
+  ]
+
+  if (selectedSemester.value === 'ganjil') return allMonths.slice(0, 6)
+  if (selectedSemester.value === 'genap') return allMonths.slice(6, 12)
+  return allMonths
+}
+
+const destroyCharts = () => {
+  if (monthlyChartInstance) {
+    monthlyChartInstance.destroy()
+    monthlyChartInstance = null
+  }
+  if (categoryChartInstance) {
+    categoryChartInstance.destroy()
+    categoryChartInstance = null
+  }
+}
+
+const renderCharts = () => {
+  destroyCharts()
+
+  if (monthlyChartCanvas.value) {
+    const slots = getMonthSlots()
+    const catatanData = slots.map((s) =>
+      filteredNotes.value.filter(
+        (n) => n.record_type !== 'pelanggaran' && new Date(n.created_at).getMonth() === s.index
+      ).length
+    )
+    const pelanggaranData = slots.map((s) =>
+      filteredNotes.value.filter(
+        (n) => n.record_type === 'pelanggaran' && new Date(n.created_at).getMonth() === s.index
+      ).length
+    )
+
+    monthlyChartInstance = new Chart(monthlyChartCanvas.value, {
+      type: 'bar',
+      data: {
+        labels: slots.map((s) => s.label),
+        datasets: [
+          {
+            label: 'Catatan BK',
+            data: catatanData,
+            backgroundColor: '#047857',
+            borderRadius: 8
+          },
+          {
+            label: 'Pelanggaran',
+            data: pelanggaranData,
+            backgroundColor: '#E11D48',
+            borderRadius: 8
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'top',
+            labels: { usePointStyle: true, boxWidth: 8, padding: 16 }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { precision: 0 },
+            grid: { color: 'rgba(148, 163, 184, 0.15)' }
+          },
+          x: {
+            grid: { display: false }
+          }
+        }
+      }
+    })
+  }
+
+  if (categoryChartCanvas.value) {
+    const categoryCounts = NOTE_CATEGORIES.map((cat) => ({
+      label: cat.label,
+      count: filteredNotes.value.filter(
+        (n) => n.record_type !== 'pelanggaran' && n.category === cat.value
+      ).length
+    }))
+
+    categoryChartInstance = new Chart(categoryChartCanvas.value, {
+      type: 'bar',
+      data: {
+        labels: categoryCounts.map((c) => c.label),
+        datasets: [
+          {
+            label: 'Jumlah Catatan',
+            data: categoryCounts.map((c) => c.count),
+            backgroundColor: ['#0284C7', '#7C3AED', '#0EA5E9', '#047857', '#F59E0B', '#0D9488', '#E11D48'],
+            borderRadius: 8
+          }
+        ]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          x: {
+            beginAtZero: true,
+            ticks: { precision: 0 },
+            grid: { color: 'rgba(148, 163, 184, 0.15)' }
+          },
+          y: {
+            grid: { display: false }
+          }
+        }
+      }
+    })
+  }
+}
+
+const refreshData = async () => {
+  await chatStore.fetchAllStudentNotes()
+  await nextTick()
+  renderCharts()
+}
+
+const getCategoryLabel = (val) => {
+  return NOTE_CATEGORIES.find((c) => c.value === val)?.label || val || 'Umum'
+}
+
+const formatDateTime = (dateStr) => {
+  const d = new Date(dateStr)
+  if (Number.isNaN(d.getTime())) return '-'
+  return d.toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  })
+}
+
+const exportExcel = () => {
+  const wb = XLSX.utils.book_new()
+
+  const summaryRows = [
+    ['LAPORAN DASHBOARD LAYANAN BK - HALOBK'],
+    ['Periode', activePeriodLabel.value],
+    ['Filter Guru BK', selectedCounselor.value === 'ALL' ? 'Semua Guru BK' : selectedCounselor.value],
+    ['Tanggal Export', new Date().toLocaleDateString('id-ID')],
+    [],
+    ['RINGKASAN STATISTIK UTAMA'],
+    ['Total Layanan BK', stats.value.totalCatatan],
+    ['Jumlah Siswa Terlayani', stats.value.uniqueStudentsServed],
+    ['Total Kasus Pelanggaran', stats.value.totalPelanggaran],
+    ['- Pelanggaran Ringan', stats.value.violationByLevel.ringan],
+    ['- Pelanggaran Sedang', stats.value.violationByLevel.sedang],
+    ['- Pelanggaran Berat', stats.value.violationByLevel.berat],
+    ['Siswa Tercatat Melanggar', stats.value.uniqueStudentsViolated],
+    [],
+    ['REKAP PER GURU BK'],
+    ['Guru BK', 'Layanan BK', 'Pelanggaran', 'Total Catatan', 'Siswa Ditangani'],
+    ...counselorSummary.value.map((r) => [r.name, r.catatan, r.pelanggaran, r.total, r.uniqueStudents])
+  ]
+
+  const detailRows = [
+    ['Tanggal', 'Nama Siswa', 'Kelas', 'Jenis', 'Tingkat Pelanggaran', 'Bidang Layanan', 'Judul', 'Guru BK', 'Isi Catatan'],
+    ...filteredNotes.value.map((n) => [
+      formatDateTime(n.created_at),
+      n.student_name || '-',
+      n.student_class || '-',
+      n.record_type === 'pelanggaran' ? 'Pelanggaran' : 'Catatan BK',
+      n.record_type === 'pelanggaran' ? (n.violation_level || 'ringan').toUpperCase() : '-',
+      n.record_type === 'pelanggaran' ? '-' : getCategoryLabel(n.category),
+      n.title || '-',
+      n.counselor_name || '-',
+      n.content || '-'
+    ])
+  ]
+
+  const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows)
+  const wsDetail = XLSX.utils.aoa_to_sheet(detailRows)
+
+  XLSX.utils.book_append_sheet(wb, wsSummary, 'Ringkasan')
+  XLSX.utils.book_append_sheet(wb, wsDetail, 'Detail Data')
+
+  const safePeriod = activePeriodLabel.value.replace(/[^a-zA-Z0-9_-]+/g, '_')
+  XLSX.writeFile(wb, `Laporan_Layanan_BK_${safePeriod}.xlsx`)
+}
+
+const escapeHtml = (str) => {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+const printReport = () => {
+  const w = window.open('', '_blank', 'width=960,height=720')
+  if (!w) return
+
+  const counselorRowsHtml = counselorSummary.value
+    .map(
+      (r) => `
+      <tr>
+        <td>${escapeHtml(r.name)}</td>
+        <td style="text-align:center;">${r.catatan}</td>
+        <td style="text-align:center;">${r.pelanggaran}</td>
+        <td style="text-align:center;font-weight:bold;">${r.total}</td>
+        <td style="text-align:center;">${r.uniqueStudents}</td>
+      </tr>`
+    )
+    .join('')
+
+  const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Laporan Layanan BK - ${escapeHtml(activePeriodLabel.value)}</title>
+  <style>
+    body { font-family: Arial, sans-serif; color: #0f172a; padding: 28px; line-height: 1.45; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .meta { font-size: 12px; color: #475569; margin-bottom: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+    .card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; }
+    .card-label { font-size: 11px; color: #475569; margin-bottom: 6px; }
+    .card-val { font-size: 22px; font-weight: bold; }
+    .sub { font-size: 11px; color: #64748b; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+    th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
+    th { background: #f1f5f9; font-weight: bold; }
+    .footer { margin-top: 36px; display: flex; justify-content: flex-end; font-size: 12px; }
+    .sign { text-align: center; width: 220px; }
+    .sign-line { margin-top: 64px; border-top: 1px solid #0f172a; padding-top: 4px; }
+    @media print { body { padding: 0; } }
+  </style>
+</head>
+<body>
+  <h1>Laporan Rekapitulasi Layanan Bimbingan &amp; Konseling</h1>
+  <div class="meta">
+    Periode: <strong>${escapeHtml(activePeriodLabel.value)}</strong> &nbsp;|&nbsp;
+    Guru BK: <strong>${escapeHtml(selectedCounselor.value === 'ALL' ? 'Semua Guru BK' : selectedCounselor.value)}</strong> &nbsp;|&nbsp;
+    Dicetak: ${escapeHtml(new Date().toLocaleDateString('id-ID'))}
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-label">Total Layanan BK</div>
+      <div class="card-val">${stats.value.totalCatatan}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Jumlah Siswa Terlayani</div>
+      <div class="card-val">${stats.value.uniqueStudentsServed}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Total Kasus Pelanggaran</div>
+      <div class="card-val">${stats.value.totalPelanggaran}</div>
+      <div class="sub">Ringan: ${stats.value.violationByLevel.ringan} | Sedang: ${stats.value.violationByLevel.sedang} | Berat: ${stats.value.violationByLevel.berat}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Siswa Tercatat Melanggar</div>
+      <div class="card-val">${stats.value.uniqueStudentsViolated}</div>
+    </div>
+  </div>
+
+  <h2 style="font-size:15px;margin:0 0 8px;">Rekap Aktivitas per Guru BK</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Guru BK</th>
+        <th style="text-align:center;">Layanan BK</th>
+        <th style="text-align:center;">Pelanggaran</th>
+        <th style="text-align:center;">Total Catatan</th>
+        <th style="text-align:center;">Siswa Ditangani</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${counselorRowsHtml || '<tr><td colspan="5" style="text-align:center;">Tidak ada data</td></tr>'}
+    </tbody>
+  </table>
+
+  <div class="footer">
+    <div class="sign">
+      <div>Koordinator / Guru BK</div>
+      <div class="sign-line">${escapeHtml(authStore.userName || 'Admin BK')}</div>
+    </div>
+  </div>
+
+  <script>
+    window.onload = function() { window.print(); };
+  <\/script>
+</body>
+</html>`
+
+  w.document.open()
+  w.document.write(html)
+  w.document.close()
+}
+
+watch([filteredNotes, selectedSemester], async () => {
+  await nextTick()
+  renderCharts()
+})
+
+onMounted(async () => {
+  window.addEventListener('click', closeDropdowns)
+  if (authStore.userRole === 'admin') {
+    await refreshData()
+  }
+})
+
+onUnmounted(() => {
+  window.removeEventListener('click', closeDropdowns)
+  destroyCharts()
+})
+</script>

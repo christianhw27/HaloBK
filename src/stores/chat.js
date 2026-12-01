@@ -819,13 +819,15 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   async function createStudentNote(payload) {
+    const isViolation = payload.record_type === 'pelanggaran'
     const newNote = {
       id: crypto.randomUUID(),
       student_id: payload.student_id,
       student_name: payload.student_name,
       student_class: payload.student_class || '',
       counselor_name: payload.counselor_name || authStore.userName || 'Guru BK SMADA',
-      record_type: payload.record_type === 'pelanggaran' ? 'pelanggaran' : 'catatan',
+      record_type: isViolation ? 'pelanggaran' : 'catatan',
+      violation_level: isViolation ? (payload.violation_level || 'ringan') : null,
       category: payload.category || 'umum',
       title: payload.title || 'Catatan Bimbingan Siswa',
       content: payload.content || '',
@@ -848,6 +850,7 @@ export const useChatStore = defineStore('chat', () => {
         student_class: newNote.student_class,
         counselor_name: newNote.counselor_name,
         record_type: newNote.record_type,
+        violation_level: newNote.violation_level,
         category: newNote.category,
         title: newNote.title,
         content: newNote.content,
@@ -866,8 +869,10 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   async function updateStudentNote(noteId, payload) {
+    const isViolation = payload.record_type === 'pelanggaran'
     const updateData = {
-      record_type: payload.record_type === 'pelanggaran' ? 'pelanggaran' : 'catatan',
+      record_type: isViolation ? 'pelanggaran' : 'catatan',
+      violation_level: isViolation ? (payload.violation_level || 'ringan') : null,
       category: payload.category,
       title: payload.title,
       content: payload.content,

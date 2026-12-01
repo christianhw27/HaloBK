@@ -112,6 +112,12 @@ const routes = [
     meta: { layout: 'public', requiresAuth: true, requiresAdmin: true }
   },
   {
+    path: '/admin/layanan-bk',
+    name: 'admin-layanan-bk',
+    component: () => import('@/views/AdminLayananBKView.vue'),
+    meta: { layout: 'public', requiresAuth: true, requiresAdmin: true }
+  },
+  {
     path: '/halobk',
     name: 'halobk-siswa',
     component: () => import('@/views/HaloBKSiswaView.vue'),
