@@ -426,9 +426,16 @@
 
                 <!-- 5. Tindak Lanjut Guru BK -->
                 <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3 shadow-2xs">
-                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                    3. Tindak Lanjut Guru BK <span class="text-rose-500">*</span>
-                  </label>
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 pt-1">
+                      3. Tindak Lanjut Guru BK <span class="text-rose-500">*</span>
+                    </label>
+                    <VoiceInputButton
+                      accent="rose"
+                      @transcript="t => appendVoiceToField('follow_up', t)"
+                      @error="msg => toast?.show(msg, 'error')"
+                    />
+                  </div>
 
                   <div class="flex flex-wrap gap-1.5">
                     <button
@@ -445,18 +452,25 @@
                   <textarea
                     v-model="form.follow_up"
                     rows="3"
-                    placeholder="Tuliskan tindak lanjut yang dilakukan (misal: Pembinaan lisan, pemanggilan orang tua tanggal ..., membuat surat pernyataan)..."
+                    placeholder="Tuliskan atau dikte dengan suara tindak lanjut yang dilakukan (misal: Pembinaan lisan, pemanggilan orang tua tanggal ..., membuat surat pernyataan)..."
                     class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
                   ></textarea>
 
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                      Kronologi / Keterangan Tambahan (Opsional)
-                    </label>
+                  <div class="space-y-1.5">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                      <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 pt-1">
+                        Kronologi / Keterangan Tambahan (Opsional)
+                      </label>
+                      <VoiceInputButton
+                        accent="sky"
+                        @transcript="t => appendVoiceToField('description', t)"
+                        @error="msg => toast?.show(msg, 'error')"
+                      />
+                    </div>
                     <textarea
                       v-model="form.description"
                       rows="2"
-                      placeholder="Catatan kronologi singkat kejadian..."
+                      placeholder="Catatan atau dikte kronologi singkat kejadian..."
                       class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
                     ></textarea>
                   </div>
@@ -664,6 +678,7 @@ import { computed, onMounted, ref } from 'vue'
 import PublicNavbar from '@/components/PublicNavbar.vue'
 import AdminOnlyGuard from '@/components/AdminOnlyGuard.vue'
 import Toast from '@/components/Toast.vue'
+import VoiceInputButton from '@/components/VoiceInputButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { COUNSELORS } from '@/stores/chat'
 import { useViolationsStore } from '@/stores/violations'
@@ -882,6 +897,15 @@ function applyFollowUpPreset(preset) {
   } else if (!cur.includes(preset)) {
     form.value.follow_up = `${cur}; ${preset}`
   }
+}
+
+function appendVoiceToField(field, transcript) {
+  const clean = String(transcript || '').trim()
+  if (!clean) return
+  const cur = String(form.value[field] || '').trim()
+  const capitalize = !cur || /[.!?\n]$/.test(cur)
+  const chunk = capitalize ? clean.charAt(0).toUpperCase() + clean.slice(1) : clean
+  form.value[field] = cur ? `${cur} ${chunk}` : chunk
 }
 
 async function handlePhotoUpload(event, target) {

@@ -190,8 +190,8 @@ export const useAlumniStore = defineStore('alumni', () => {
           const aName = normalizePersonName(a.name)
           const aClass = a.classRoom || ''
           const aCohort = a.cohort || ''
-          // Jika punya NIS valid, gunakan NIS. Jika tidak punya, gunakan nama + angkatan + kelas
-          const key = aNis ? `nis:${aNis}` : `name:${aName}:${aCohort}:${aClass}`
+          // Jika punya NIS valid, gabungkan dengan nama + angkatan agar siswa berbeda yang NIS-nya tertukar di master Excel tidak ikut terhapus
+          const key = aNis ? `nis:${aNis}:${aName}:${aCohort}` : `name:${aName}:${aCohort}:${aClass}`
           if (seenAlumniKeys.has(key)) {
             return false
           }

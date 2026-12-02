@@ -9,6 +9,7 @@ import { uploadToCloudinary } from '@/lib/cloudinary'
 import { getOptimizedImageUrl } from '@/lib/imageOptimizer'
 import PublicNavbar from '@/components/PublicNavbar.vue'
 import Toast from '@/components/Toast.vue'
+import VoiceInputButton from '@/components/VoiceInputButton.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -692,6 +693,35 @@ function insertAssessmentTemplate() {
   loadFormToEditor()
 }
 
+function appendVoiceToEditor(transcript) {
+  const clean = String(transcript || '').trim()
+  if (!clean) return
+
+  const editor = richEditorRef.value
+  const sel = window.getSelection()
+  const formatted = clean.charAt(0).toUpperCase() + clean.slice(1)
+
+  if (editor && sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+    const range = sel.getRangeAt(0)
+    range.deleteContents()
+    const beforeChar = range.startContainer.textContent?.slice(0, range.startOffset) || ''
+    const needsLeadingSpace = beforeChar.length > 0 && !/\s$/.test(beforeChar)
+    const textNode = document.createTextNode((needsLeadingSpace ? ' ' : '') + formatted)
+    range.insertNode(textNode)
+    range.setStartAfter(textNode)
+    range.collapse(true)
+    sel.removeAllRanges()
+    sel.addRange(range)
+    syncEditorToForm()
+    return
+  }
+
+  syncEditorToForm()
+  const cur = noteForm.value.content.trim()
+  noteForm.value.content = cur ? `${cur} ${formatted}` : formatted
+  loadFormToEditor()
+}
+
 function escapePrintHtml(str) {
   return String(str || '')
     .replace(/&/g, '&amp;')
@@ -1340,22 +1370,26 @@ async function confirmDeleteNote() {
 
                     <!-- Toolbar & Editor Isi Catatan (Live Rich-Text + Shortcut Keyboard) -->
                     <div class="space-y-2 flex-1 flex flex-col">
-                      <div class="flex items-center justify-between flex-wrap gap-2 pt-1">
-                        <label class="block font-bold text-slate-800 dark:text-slate-200 text-sm">
+                      <div class="flex items-start justify-between flex-wrap gap-2 pt-1">
+                        <label class="block font-bold text-slate-800 dark:text-slate-200 text-sm pt-1">
                           Detail Catatan, Observasi &amp; Rekam Tindak Lanjut: <span class="text-rose-500">*</span>
                         </label>
-                        <button
-                          type="button"
-                          @click="insertAssessmentTemplate"
-                          class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs active:scale-95"
-                          :class="noteForm.record_type === 'pelanggaran'
-                            ? 'text-rose-700 bg-rose-50 dark:bg-rose-950/60 dark:text-rose-300 hover:bg-rose-100 border-rose-200 dark:border-rose-800'
-                            : 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300 hover:bg-emerald-100 border-emerald-200 dark:border-emerald-800'"
-                          :title="noteForm.record_type === 'pelanggaran' ? 'Sisipkan struktur berita acara pelanggaran' : 'Sisipkan struktur panduan asesmen standar BK'"
-                        >
-                          <i class="fa-solid fa-file-lines text-xs"></i>
-                          <span>{{ noteForm.record_type === 'pelanggaran' ? '+ Format Pelanggaran' : '+ Format Asesmen BK' }}</span>
-                        </button>
+                        <div class="flex flex-wrap items-start gap-2">
+                          <VoiceInputButton
+                            accent="emerald"
+                            @transcript="appendVoiceToEditor"
+                            @error="msg => toast?.show(msg, 'error')"
+                          />
+                          <button
+                            type="button"
+                            @click="insertAssessmentTemplate"
+                            class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs active:scale-95 text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300 hover:bg-emerald-100 border-emerald-200 dark:border-emerald-800"
+                            title="Sisipkan struktur panduan asesmen standar BK"
+                          >
+                            <i class="fa-solid fa-file-lines text-xs"></i>
+                            <span>+ Format Asesmen BK</span>
+                          </button>
+                        </div>
                       </div>
 
                       <!-- Toolbar Pemformatan Langsung -->
