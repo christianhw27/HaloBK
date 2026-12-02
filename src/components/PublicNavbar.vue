@@ -215,14 +215,14 @@ function handleMobileHaloBKClick() {
           >
             <div
               v-if="activeDropdown === 'berita'"
-              class="absolute left-0 mt-2 w-[380px] sm:w-[420px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-3.5 z-50 focus:outline-none space-y-2"
+              class="absolute left-0 mt-2 w-[350px] sm:w-[385px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-2.5 z-50 focus:outline-none space-y-1.5"
               role="menu"
             >
-              <div class="px-2 pb-2.5 mb-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <div class="px-2 pb-1.5 mb-1 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                   Layanan Berita BK
                 </span>
-                <span class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                   Informasi Sekolah
                 </span>
               </div>
@@ -231,70 +231,42 @@ function handleMobileHaloBKClick() {
               <button
                 type="button"
                 @click="navigateToNews('#arsip-berita')"
-                class="w-full text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 hover:bg-sky-50/70 dark:bg-slate-850 dark:hover:bg-slate-800/80 transition-all cursor-pointer group block"
+                class="w-full text-left px-3 py-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 hover:bg-sky-50/80 dark:bg-slate-850 dark:hover:bg-slate-800/80 transition-all cursor-pointer group flex items-center gap-3"
                 role="menuitem"
               >
-                <div class="flex items-start gap-3.5">
-                  <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-[#0284C7] to-[#075985] text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
-                    <i class="fa-regular fa-newspaper text-xl" aria-hidden="true"></i>
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white group-hover:text-[#0284C7] dark:group-hover:text-sky-300 transition-colors">
-                        Portal &amp; Arsip Berita
-                      </span>
-                      <span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 shrink-0">
-                        Publik
-                      </span>
-                    </div>
-                    <p class="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                      Kabar kampus, info beasiswa, pengumuman resmi &amp; prestasi SMADA.
-                    </p>
-                  </div>
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-[#0284C7] to-[#075985] text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                  <i class="fa-regular fa-newspaper text-sm" aria-hidden="true"></i>
                 </div>
-
-                <div class="mt-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between text-[11px] font-semibold text-[#0284C7] dark:text-sky-300">
-                  <span class="flex items-center gap-1.5">
-                    <i class="fa-solid fa-list-check text-[10px]"></i>
-                    Buka Arsip &amp; Artikel
+                <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                  <span class="font-display font-bold text-sm sm:text-[15px] text-slate-900 dark:text-white group-hover:text-[#0284C7] dark:group-hover:text-sky-300 leading-snug">
+                    Portal &amp; Arsip Berita
                   </span>
-                  <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition-transform"></i>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 shrink-0">
+                    Publik
+                  </span>
                 </div>
+                <i class="fa-solid fa-chevron-right text-xs text-slate-400 group-hover:text-[#0284C7] group-hover:translate-x-0.5 transition-all shrink-0"></i>
               </button>
 
               <!-- Item 2: Kelola Berita (Khusus Guru BK) -->
               <router-link
                 to="/kelola-berita"
                 @click="closeDropdown"
-                class="p-3.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-gradient-to-r from-rose-50/80 via-white to-amber-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-rose-950/30 hover:border-rose-400 dark:hover:border-rose-700 hover:shadow-md transition-all group block"
+                class="px-3 py-2.5 rounded-xl border border-rose-200/80 dark:border-rose-900/60 bg-gradient-to-r from-rose-50/70 to-white dark:from-slate-900 dark:to-rose-950/30 hover:border-rose-400 dark:hover:border-rose-700 hover:shadow-sm transition-all group flex items-center gap-3"
                 role="menuitem"
               >
-                <div class="flex items-start gap-3.5">
-                  <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-rose-500 to-rose-700 text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
-                    <i class="fa-solid fa-pen-to-square text-xl" aria-hidden="true"></i>
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="font-display font-bold text-sm sm:text-base text-rose-700 dark:text-rose-300 group-hover:underline">
-                        Kelola Berita
-                      </span>
-                      <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 shrink-0">
-                        <i class="fa-solid fa-shield-halved text-[9px]"></i>
-                        Guru BK
-                      </span>
-                    </div>
-                    <p class="text-xs sm:text-[13px] text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                      Manajemen publikasi artikel berita &amp; running text info pengumuman.
-                    </p>
-                  </div>
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-rose-500 to-rose-700 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                  <i class="fa-solid fa-pen-to-square text-sm" aria-hidden="true"></i>
                 </div>
-
-                <div class="mt-2.5 pt-2 border-t border-rose-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-semibold text-rose-700 dark:text-rose-300">
-                  <span class="flex items-center gap-1.5">
-                    Buka Studio Kelola Berita
+                <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                  <span class="font-display font-bold text-sm sm:text-[15px] text-rose-700 dark:text-rose-300 leading-snug">
+                    Kelola Berita
                   </span>
-                  <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition-transform"></i>
+                  <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 shrink-0">
+                    Guru BK
+                  </span>
                 </div>
+                <i class="fa-solid fa-chevron-right text-xs text-rose-400 group-hover:translate-x-0.5 transition-all shrink-0"></i>
               </router-link>
             </div>
           </Transition>
@@ -332,86 +304,78 @@ function handleMobileHaloBKClick() {
           >
             <div
               v-if="activeDropdown === 'akademik'"
-              class="absolute left-0 mt-2 w-[380px] sm:w-[420px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-3.5 z-50 focus:outline-none"
+              class="absolute left-0 mt-2 w-[350px] sm:w-[385px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-2.5 z-50 focus:outline-none space-y-1.5"
               role="menu"
             >
-              <div class="px-2 pb-2.5 mb-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <div class="px-2 pb-1.5 mb-1 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                   Layanan Akademik BK
                 </span>
-                <span class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                   Seleksi Masuk PTN
                 </span>
               </div>
 
               <!-- Pilihan 1: Khusus Guru BK / Admin -->
-              <router-link
-                v-if="isGuruOrAdmin"
-                to="/admin/eligible"
-                @click="closeDropdown"
-                class="w-full text-left p-3.5 rounded-xl border border-purple-200 dark:border-purple-900/60 bg-gradient-to-r from-purple-50/80 via-white to-sky-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-purple-950/30 hover:border-purple-400 hover:shadow-md transition-all group block"
-                role="menuitem"
-              >
-                <div class="flex items-start gap-3.5">
-                  <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-700 text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
-                    <i class="fa-solid fa-award text-xl" aria-hidden="true"></i>
+              <template v-if="isGuruOrAdmin">
+                <router-link
+                  to="/admin/eligible"
+                  @click="closeDropdown"
+                  class="w-full text-left px-3 py-2.5 rounded-xl border border-purple-200/80 dark:border-purple-900/60 bg-gradient-to-r from-purple-50/70 to-white dark:from-slate-900 dark:to-purple-950/30 hover:border-purple-400 hover:shadow-sm transition-all group flex items-center gap-3"
+                  role="menuitem"
+                >
+                  <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-purple-600 to-indigo-700 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-award text-sm" aria-hidden="true"></i>
                   </div>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="font-display font-bold text-sm sm:text-base text-purple-900 dark:text-purple-200 group-hover:text-purple-700">
-                        Kelola Siswa Eligible
-                      </span>
-                      <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 shrink-0">
-                        <i class="fa-solid fa-shield-halved text-[9px]"></i>
-                        Guru BK
-                      </span>
-                    </div>
-                    <p class="text-xs sm:text-[13px] text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                      Manajemen kuota, validasi ACC pilihan &amp; nilai, sinkronisasi SNPMB.
-                    </p>
+                  <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                    <span class="font-display font-bold text-sm sm:text-[15px] text-purple-900 dark:text-purple-200 leading-snug">
+                      Kelola Siswa Eligible
+                    </span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 shrink-0">
+                      Guru BK
+                    </span>
                   </div>
-                </div>
-                <div class="mt-2.5 pt-2 border-t border-purple-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-semibold text-purple-700 dark:text-purple-300">
-                  <span class="flex items-center gap-1.5">
-                    Buka Panel Kelola Eligible
-                  </span>
-                  <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition-transform"></i>
-                </div>
-              </router-link>
+                  <i class="fa-solid fa-chevron-right text-xs text-purple-400 group-hover:translate-x-0.5 transition-all shrink-0"></i>
+                </router-link>
+
+                <router-link
+                  to="/kelola-akun"
+                  @click="closeDropdown"
+                  class="w-full text-left px-3 py-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 hover:bg-sky-50/80 dark:bg-slate-850 dark:hover:bg-slate-800/80 transition-all group flex items-center gap-3"
+                  role="menuitem"
+                >
+                  <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-slate-700 to-slate-900 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-users-gear text-sm" aria-hidden="true"></i>
+                  </div>
+                  <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                    <span class="font-display font-bold text-sm sm:text-[15px] text-slate-900 dark:text-white leading-snug">
+                      Kelola Akun Siswa &amp; Alumni
+                    </span>
+                  </div>
+                  <i class="fa-solid fa-chevron-right text-xs text-slate-400 group-hover:translate-x-0.5 transition-all shrink-0"></i>
+                </router-link>
+              </template>
 
               <!-- Pilihan 2: Khusus Siswa Terdaftar Eligible -->
               <router-link
                 v-else-if="authStore.isLoggedIn && !isGuruOrAdmin && eligibleStore.isEligible"
                 to="/eligible"
                 @click="closeDropdown"
-                class="w-full text-left p-3.5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-gradient-to-r from-amber-50/80 via-white to-emerald-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/30 hover:border-amber-400 hover:shadow-md transition-all group block"
+                class="w-full text-left px-3 py-2.5 rounded-xl border border-amber-200/80 dark:border-amber-900/60 bg-gradient-to-r from-amber-50/70 to-white dark:from-slate-900 dark:to-amber-950/30 hover:border-amber-400 hover:shadow-sm transition-all group flex items-center gap-3"
                 role="menuitem"
               >
-                <div class="flex items-start gap-3.5">
-                  <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 text-slate-950 flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
-                    <i class="fa-solid fa-star text-xl" aria-hidden="true"></i>
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="font-display font-bold text-sm sm:text-base text-amber-900 dark:text-amber-200 group-hover:text-amber-700">
-                        Portal Siswa Eligible
-                      </span>
-                      <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">
-                        <i class="fa-solid fa-check text-[9px]"></i>
-                        Eligible
-                      </span>
-                    </div>
-                    <p class="text-xs sm:text-[13px] text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                      Atur Pilihan 1 &amp; 2 SNBP, input nilai rapor S1-S5, dan unggah sertifikat.
-                    </p>
-                  </div>
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-500 to-amber-600 text-slate-950 flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                  <i class="fa-solid fa-star text-sm" aria-hidden="true"></i>
                 </div>
-                <div class="mt-2.5 pt-2 border-t border-amber-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                  <span class="flex items-center gap-1.5">
-                    Buka Portal Pilihan SNBP
+                <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                  <span class="font-display font-bold text-sm sm:text-[15px] text-amber-900 dark:text-amber-200 leading-snug">
+                    Portal Siswa Eligible
                   </span>
-                  <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition-transform"></i>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">
+                    Eligible
+                  </span>
                 </div>
+                <i class="fa-solid fa-chevron-right text-xs text-amber-500 group-hover:translate-x-0.5 transition-all shrink-0"></i>
               </router-link>
 
               <!-- Loading State: Sedang Memeriksa Status Eligible -->
@@ -499,14 +463,14 @@ function handleMobileHaloBKClick() {
           >
             <div
               v-if="activeDropdown === 'alumni'"
-              class="absolute left-0 mt-2 w-[380px] sm:w-[420px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-3.5 z-50 focus:outline-none"
+              class="absolute left-0 mt-2 w-[350px] sm:w-[385px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-2.5 z-50 focus:outline-none"
               role="menu"
             >
-              <div class="px-2 pb-2.5 mb-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <div class="px-2 pb-1.5 mb-1.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                   Layanan Alumni SMADA
                 </span>
-                <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300">
                   Resmi
                 </span>
               </div>
@@ -515,35 +479,22 @@ function handleMobileHaloBKClick() {
               <router-link
                 to="/tracer-study"
                 @click="closeDropdown"
-                class="p-3.5 rounded-xl border border-sky-200 dark:border-sky-900/60 bg-gradient-to-r from-sky-50/80 via-white to-sky-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-sky-950/30 hover:border-sky-400 dark:hover:border-sky-700 hover:shadow-md transition-all group block"
+                class="px-3 py-2.5 rounded-xl border border-sky-200/80 dark:border-sky-900/60 bg-gradient-to-r from-sky-50/70 to-white dark:from-slate-900 dark:to-sky-950/30 hover:border-sky-400 dark:hover:border-sky-700 hover:shadow-sm transition-all group flex items-center gap-3"
                 role="menuitem"
               >
-                <div class="flex items-start gap-3.5">
-                  <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-[#0284C7] to-[#075985] text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
-                    <i class="fa-solid fa-chart-pie text-xl" aria-hidden="true"></i>
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="font-display font-bold text-sm sm:text-base text-[#0284C7] dark:text-sky-300 group-hover:underline">
-                        Dashboard Tracer Study
-                      </span>
-                      <span class="inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        Aktif
-                      </span>
-                    </div>
-                    <p class="text-xs sm:text-[13px] text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                      Statistik sebaran PTN, PTS, Kedinasan &amp; karir alumni SMADA.
-                    </p>
-                  </div>
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-[#0284C7] to-[#075985] text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                  <i class="fa-solid fa-chart-pie text-sm" aria-hidden="true"></i>
                 </div>
-
-                <div class="mt-2.5 pt-2 border-t border-sky-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-semibold text-[#0284C7] dark:text-sky-300">
-                  <span class="flex items-center gap-1.5">
-                    Buka Dashboard Tracer Study
+                <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                  <span class="font-display font-bold text-sm sm:text-[15px] text-[#0284C7] dark:text-sky-300 leading-snug">
+                    Dashboard Tracer Study
                   </span>
-                  <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition-transform"></i>
+                  <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Aktif
+                  </span>
                 </div>
+                <i class="fa-solid fa-chevron-right text-xs text-sky-400 group-hover:translate-x-0.5 transition-all shrink-0"></i>
               </router-link>
             </div>
           </Transition>
@@ -589,140 +540,109 @@ function handleMobileHaloBKClick() {
             >
               <div
                 v-if="activeDropdown === 'halobk'"
-                class="absolute right-0 sm:right-auto sm:left-0 mt-2 w-[380px] sm:w-[420px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-3.5 z-50 focus:outline-none space-y-2"
+                class="absolute right-0 sm:right-auto sm:left-0 mt-2 w-[350px] sm:w-[385px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-2.5 z-50 focus:outline-none space-y-1.5"
                 role="menu"
               >
-                <div class="px-2 pb-2.5 mb-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                <div class="px-2 pb-1.5 mb-1 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                     Studio Bimbingan Konseling
                   </span>
-                  <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300">
                     Guru BK
                   </span>
                 </div>
 
-                <!-- Item 1: Studio Chat Konseling (Kuning / Amber) -->
+                <!-- 1. Studio Chat Konseling -->
                 <router-link
                   to="/admin/chat"
                   @click="closeDropdown"
-                  class="p-3.5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-gradient-to-r from-amber-50/80 via-white to-amber-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/30 hover:border-amber-400 dark:hover:border-amber-700 hover:shadow-md transition-all group block"
+                  class="px-3 py-2.5 rounded-xl border border-amber-200/80 dark:border-amber-900/60 bg-gradient-to-r from-amber-50/70 to-white dark:from-slate-900 dark:to-amber-950/30 hover:border-amber-400 hover:shadow-sm transition-all group flex items-center gap-3"
                   role="menuitem"
                 >
-                  <div class="flex items-start gap-3.5">
-                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
-                      <i class="fa-solid fa-headset text-xl" aria-hidden="true"></i>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="font-display font-bold text-sm sm:text-base text-amber-800 dark:text-amber-300 group-hover:underline">
-                          Studio Chat Konseling
-                        </span>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                          <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                            Live
-                          </span>
-                          <span
-                            v-if="chatStore.unreadCount > 0"
-                            class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-amber-500 text-slate-950"
-                          >
-                            {{ chatStore.unreadCount }}
-                          </span>
-                        </div>
-                      </div>
-                      <p class="text-xs sm:text-[13px] text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                        Kotak masuk obrolan bimbingan dan konsultasi siswa aktif.
-                      </p>
+                  <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-headset text-sm" aria-hidden="true"></i>
+                  </div>
+                  <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                    <span class="font-display font-bold text-sm sm:text-[15px] text-amber-800 dark:text-amber-300 leading-snug">
+                      Studio Chat Konseling
+                    </span>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <span class="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        Live
+                      </span>
+                      <span
+                        v-if="chatStore.unreadCount > 0"
+                        class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-500 text-slate-950"
+                      >
+                        {{ chatStore.unreadCount }}
+                      </span>
                     </div>
                   </div>
-
-                  <div class="mt-2.5 pt-2 border-t border-amber-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                    <span>Buka Ruang Obrolan Siswa</span>
-                    <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition-transform"></i>
-                  </div>
+                  <i class="fa-solid fa-chevron-right text-xs text-amber-500 group-hover:translate-x-0.5 transition-all shrink-0"></i>
                 </router-link>
 
-                <!-- Item 2: Buku Catatan Siswa (Hijau / Emerald) -->
+                <!-- 2. Dashboard Layanan BK -->
+                <router-link
+                  to="/admin/layanan-bk"
+                  @click="closeDropdown"
+                  class="px-3 py-2.5 rounded-xl border border-sky-200/80 dark:border-sky-900/60 bg-gradient-to-r from-sky-50/70 to-white dark:from-slate-900 dark:to-sky-950/30 hover:border-sky-400 hover:shadow-sm transition-all group flex items-center gap-3"
+                  role="menuitem"
+                >
+                  <div class="w-9 h-9 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-chart-pie text-sm" aria-hidden="true"></i>
+                  </div>
+                  <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                    <span class="font-display font-bold text-sm sm:text-[15px] text-sky-900 dark:text-sky-200 leading-snug">
+                      Dashboard Layanan BK
+                    </span>
+                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 shrink-0">
+                      Rekap
+                    </span>
+                  </div>
+                  <i class="fa-solid fa-chevron-right text-xs text-sky-500 group-hover:translate-x-0.5 transition-all shrink-0"></i>
+                </router-link>
+
+                <!-- 3. Buku Catatan Siswa -->
                 <router-link
                   to="/admin/catatan-siswa"
                   @click="closeDropdown"
-                  class="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-gradient-to-r from-emerald-50/80 via-white to-teal-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/30 hover:border-emerald-400 dark:hover:border-emerald-700 hover:shadow-md transition-all group block"
+                  class="px-3 py-2.5 rounded-xl border border-emerald-200/80 dark:border-emerald-900/60 bg-gradient-to-r from-emerald-50/70 to-white dark:from-slate-900 dark:to-emerald-950/30 hover:border-emerald-400 hover:shadow-sm transition-all group flex items-center gap-3"
                   role="menuitem"
                 >
-                  <div class="flex items-start gap-3.5">
-                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
-                      <i class="fa-solid fa-book-bookmark text-xl" aria-hidden="true"></i>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="font-display font-bold text-sm sm:text-base text-emerald-900 dark:text-emerald-200 group-hover:text-emerald-700">
-                          Buku Catatan Siswa
-                        </span>
-                        <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">
-                          <i class="fa-solid fa-folder-open text-[9px]"></i>
-                          Dossier BK
-                        </span>
-                      </div>
-                      <p class="text-xs sm:text-[13px] text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                        Rekam asesmen kumulatif, dinamika perilaku &amp; tindak lanjut per siswa.
-                      </p>
-                    </div>
+                  <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-book-bookmark text-sm" aria-hidden="true"></i>
                   </div>
-
-                  <div class="mt-2.5 pt-2 border-t border-emerald-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                    <span>Buka Rekam Kasus Siswa</span>
-                    <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition-transform"></i>
+                  <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                    <span class="font-display font-bold text-sm sm:text-[15px] text-emerald-900 dark:text-emerald-200 leading-snug">
+                      Buku Catatan Siswa
+                    </span>
+                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">
+                      Dossier
+                    </span>
                   </div>
+                  <i class="fa-solid fa-chevron-right text-xs text-emerald-500 group-hover:translate-x-0.5 transition-all shrink-0"></i>
                 </router-link>
 
-                <!-- Item 3: Dashboard Layanan BK -->
-                <router-link
-                  to="/admin/layanan-bk"
-                  @click="closeMenus"
-                  class="group block p-3.5 rounded-xl bg-gradient-to-br from-sky-50/90 to-indigo-50/70 dark:from-sky-950/30 dark:to-indigo-950/30 border border-sky-200/70 dark:border-sky-800/40 hover:border-sky-400 dark:hover:border-sky-600 transition-all shadow-xs hover:shadow-md mt-2.5"
-                >
-                  <div class="flex items-start gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                      <i class="fa-solid fa-chart-pie text-base"></i>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                      <p class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-sky-700 dark:group-hover:text-sky-300 transition-colors">
-                        Dashboard Layanan BK
-                      </p>
-                      <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                        Statistik layanan &amp; pelanggaran per semester, grafik, serta export laporan.
-                      </p>
-                    </div>
-                  </div>
-                  <div class="mt-2.5 pt-2 border-t border-sky-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-semibold text-sky-700 dark:text-sky-300">
-                    <span>Lihat Statistik Layanan</span>
-                    <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition-transform"></i>
-                  </div>
-                </router-link>
-
-                <!-- Item 4: Catatan Pelanggaran Siswa -->
+                <!-- 4. Catatan Pelanggaran Siswa -->
                 <router-link
                   to="/admin/pelanggaran"
-                  @click="closeMenus"
-                  class="group block p-3.5 rounded-xl bg-gradient-to-br from-rose-50/90 to-orange-50/70 dark:from-rose-950/30 dark:to-orange-950/30 border border-rose-200/70 dark:border-rose-800/40 hover:border-rose-400 dark:hover:border-rose-600 transition-all shadow-xs hover:shadow-md mt-2.5"
+                  @click="closeDropdown"
+                  class="px-3 py-2.5 rounded-xl border border-rose-200/80 dark:border-rose-900/60 bg-gradient-to-r from-rose-50/70 to-white dark:from-slate-900 dark:to-rose-950/30 hover:border-rose-400 hover:shadow-sm transition-all group flex items-center gap-3"
+                  role="menuitem"
                 >
-                  <div class="flex items-start gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                      <i class="fa-solid fa-triangle-exclamation text-base"></i>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                      <p class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-rose-700 dark:group-hover:text-rose-300 transition-colors">
-                        Catatan Pelanggaran Siswa
-                      </p>
-                      <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                        Input pelanggaran poin sekolah, foto bukti, dan tindak lanjut Guru BK.
-                      </p>
-                    </div>
+                  <div class="w-9 h-9 rounded-lg bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-triangle-exclamation text-sm" aria-hidden="true"></i>
                   </div>
-                  <div class="mt-2.5 pt-2 border-t border-rose-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-semibold text-rose-700 dark:text-rose-300">
-                    <span>Buka Catatan Pelanggaran</span>
-                    <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition-transform"></i>
+                  <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                    <span class="font-display font-bold text-sm sm:text-[15px] text-rose-800 dark:text-rose-200 leading-snug">
+                      Catatan Pelanggaran Siswa
+                    </span>
+                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 shrink-0">
+                      Poin
+                    </span>
                   </div>
+                  <i class="fa-solid fa-chevron-right text-xs text-rose-400 group-hover:translate-x-0.5 transition-all shrink-0"></i>
                 </router-link>
               </div>
             </Transition>
@@ -843,7 +763,7 @@ function handleMobileHaloBKClick() {
           role="dialog"
           aria-modal="true"
           aria-label="Menu Navigasi Seluler"
-          class="w-[85vw] max-w-xs bg-white dark:bg-slate-900 h-full border-l border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col justify-between shadow-2xl overflow-y-auto overflow-x-hidden box-border"
+          class="w-[90vw] max-w-[340px] bg-white dark:bg-slate-900 h-full border-l border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col justify-between shadow-2xl overflow-y-auto overflow-x-hidden box-border"
         >
           <div class="space-y-5">
             <!-- Header Drawer -->
@@ -909,28 +829,40 @@ function handleMobileHaloBKClick() {
                       <div class="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center shrink-0 text-xs">
                         <i class="fa-solid fa-headset"></i>
                       </div>
-                      <div class="min-w-0 flex-1">
-                        <div class="flex items-center justify-between">
-                          <span class="font-bold text-xs text-amber-800 dark:text-amber-300">Chat Konseling</span>
-                          <div class="flex items-center gap-1">
-                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                              LIVE
-                            </span>
-                            <span
-                              v-if="chatStore.unreadCount > 0"
-                              class="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-amber-500 text-slate-950 shadow-xs"
-                            >
-                              {{ chatStore.unreadCount }}
-                            </span>
-                          </div>
+                      <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                        <span class="font-bold text-sm text-amber-800 dark:text-amber-300 leading-snug">Chat Konseling</span>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                            LIVE
+                          </span>
+                          <span
+                            v-if="chatStore.unreadCount > 0"
+                            class="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-amber-500 text-slate-950 shadow-xs"
+                          >
+                            {{ chatStore.unreadCount }}
+                          </span>
                         </div>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                          Kotak masuk obrolan bimbingan siswa aktif
-                        </p>
                       </div>
                     </router-link>
 
-                    <!-- Item 2: Buku Catatan Siswa (Hijau / Emerald) -->
+                    <!-- Item 2: Dashboard Layanan BK -->
+                    <router-link
+                      to="/admin/layanan-bk"
+                      @click="isMobileMenuOpen = false"
+                      class="p-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-left flex items-center gap-2.5 block border border-sky-200 dark:border-sky-900/60"
+                    >
+                      <div class="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0 text-xs">
+                        <i class="fa-solid fa-chart-pie"></i>
+                      </div>
+                      <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                        <span class="font-bold text-sm text-sky-900 dark:text-sky-200 leading-snug">Dashboard Layanan BK</span>
+                        <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 shrink-0">
+                          Rekap
+                        </span>
+                      </div>
+                    </router-link>
+
+                    <!-- Item 3: Buku Catatan Siswa (Hijau / Emerald) -->
                     <router-link
                       to="/admin/catatan-siswa"
                       @click="isMobileMenuOpen = false"
@@ -939,44 +871,28 @@ function handleMobileHaloBKClick() {
                       <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 text-xs">
                         <i class="fa-solid fa-book-bookmark"></i>
                       </div>
-                      <div class="min-w-0 flex-1">
-                        <div class="flex items-center justify-between">
-                          <span class="font-bold text-xs text-emerald-900 dark:text-emerald-200">Buku Catatan Siswa</span>
-                          <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                            Dossier
-                          </span>
-                        </div>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                          Rekam asesmen &amp; tindak lanjut per siswa
-                        </p>
+                      <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                        <span class="font-bold text-sm text-emerald-900 dark:text-emerald-200 leading-snug">Buku Catatan Siswa</span>
+                        <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">
+                          Dossier
+                        </span>
                       </div>
                     </router-link>
 
-                    <router-link
-                      to="/admin/layanan-bk"
-                      @click="closeMenus"
-                      class="flex items-start gap-3 p-3 rounded-xl bg-sky-50/70 dark:bg-sky-950/20 border border-sky-200/60 dark:border-sky-800/40"
-                    >
-                      <i class="fa-solid fa-chart-pie text-sky-600 dark:text-sky-400 mt-0.5"></i>
-                      <div>
-                        <p class="text-sm font-bold text-slate-900 dark:text-white">Dashboard Layanan BK</p>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                          Rekap statistik per semester &amp; export laporan
-                        </p>
-                      </div>
-                    </router-link>
-
+                    <!-- Item 4: Catatan Pelanggaran Siswa -->
                     <router-link
                       to="/admin/pelanggaran"
-                      @click="closeMenus"
-                      class="flex items-start gap-3 p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200/60 dark:border-rose-800/40"
+                      @click="isMobileMenuOpen = false"
+                      class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-left flex items-center gap-2.5 block border border-rose-200 dark:border-rose-900/60"
                     >
-                      <i class="fa-solid fa-triangle-exclamation text-rose-600 dark:text-rose-400 mt-0.5"></i>
-                      <div>
-                        <p class="text-sm font-bold text-slate-900 dark:text-white">Catatan Pelanggaran Siswa</p>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                          Poin pelanggaran, foto bukti &amp; tindak lanjut
-                        </p>
+                      <div class="w-8 h-8 rounded-lg bg-rose-600 text-white flex items-center justify-center shrink-0 text-xs">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                      </div>
+                      <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                        <span class="font-bold text-sm text-rose-900 dark:text-rose-200 leading-snug">Catatan Pelanggaran</span>
+                        <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 shrink-0">
+                          Poin
+                        </span>
                       </div>
                     </router-link>
                   </div>
@@ -1051,14 +967,9 @@ function handleMobileHaloBKClick() {
                     <div class="w-8 h-8 rounded-lg bg-[#0284C7] text-white flex items-center justify-center shrink-0 text-xs">
                       <i class="fa-regular fa-newspaper"></i>
                     </div>
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center justify-between">
-                        <span class="font-bold text-xs text-slate-900 dark:text-white">Portal &amp; Arsip</span>
-                        <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">Publik</span>
-                      </div>
-                      <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        Kabar kampus &amp; info terkini
-                      </p>
+                    <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                      <span class="font-bold text-sm text-slate-900 dark:text-white leading-snug">Portal &amp; Arsip Berita</span>
+                      <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 shrink-0">Publik</span>
                     </div>
                   </button>
 
@@ -1071,14 +982,9 @@ function handleMobileHaloBKClick() {
                     <div class="w-8 h-8 rounded-lg bg-rose-600 text-white flex items-center justify-center shrink-0 text-xs">
                       <i class="fa-solid fa-pen-to-square"></i>
                     </div>
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center justify-between">
-                        <span class="font-bold text-xs text-rose-700 dark:text-rose-300">Kelola Berita</span>
-                        <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300">Guru BK</span>
-                      </div>
-                      <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        Manajemen berita &amp; running text
-                      </p>
+                    <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                      <span class="font-bold text-sm text-rose-700 dark:text-rose-300 leading-snug">Kelola Berita</span>
+                      <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 shrink-0">Guru BK</span>
                     </div>
                   </router-link>
                 </div>
@@ -1114,37 +1020,41 @@ function handleMobileHaloBKClick() {
                     <div class="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center shrink-0 text-xs">
                       <i class="fa-solid fa-award"></i>
                     </div>
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center justify-between">
-                        <span class="font-bold text-xs text-amber-900 dark:text-amber-200">Portal Eligible</span>
-                        <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Aktif</span>
-                      </div>
-                      <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        Pilihan PTN &amp; nilai rapor S1-S5
-                      </p>
+                    <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                      <span class="font-bold text-sm text-amber-900 dark:text-amber-200 leading-snug">Portal Eligible</span>
+                      <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">Aktif</span>
                     </div>
                   </router-link>
 
                   <!-- Guru BK / Admin -->
-                  <router-link
-                    v-else-if="isGuruOrAdmin"
-                    to="/admin/eligible"
-                    @click="isMobileMenuOpen = false"
-                    class="w-full p-2.5 rounded-xl border border-purple-200 dark:border-purple-900/60 bg-purple-50 dark:bg-purple-950/40 text-left flex items-center gap-2.5 block"
-                  >
-                    <div class="w-8 h-8 rounded-lg bg-purple-600 text-white flex items-center justify-center shrink-0 text-xs">
-                      <i class="fa-solid fa-award"></i>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center justify-between">
-                        <span class="font-bold text-xs text-purple-900 dark:text-purple-200">Kelola Eligible</span>
-                        <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">Guru BK</span>
+                  <template v-else-if="isGuruOrAdmin">
+                    <router-link
+                      to="/admin/eligible"
+                      @click="isMobileMenuOpen = false"
+                      class="w-full p-2.5 rounded-xl border border-purple-200 dark:border-purple-900/60 bg-purple-50 dark:bg-purple-950/40 text-left flex items-center gap-2.5 block"
+                    >
+                      <div class="w-8 h-8 rounded-lg bg-purple-600 text-white flex items-center justify-center shrink-0 text-xs">
+                        <i class="fa-solid fa-award"></i>
                       </div>
-                      <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        Validasi ACC ganda &amp; kuota SNBP
-                      </p>
-                    </div>
-                  </router-link>
+                      <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                        <span class="font-bold text-sm text-purple-900 dark:text-purple-200 leading-snug">Kelola Eligible</span>
+                        <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 shrink-0">Guru BK</span>
+                      </div>
+                    </router-link>
+
+                    <router-link
+                      to="/kelola-akun"
+                      @click="isMobileMenuOpen = false"
+                      class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 text-left flex items-center gap-2.5 block"
+                    >
+                      <div class="w-8 h-8 rounded-lg bg-slate-800 text-white flex items-center justify-center shrink-0 text-xs">
+                        <i class="fa-solid fa-users-gear"></i>
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <span class="font-bold text-sm text-slate-900 dark:text-white block leading-snug">Kelola Akun Siswa &amp; Alumni</span>
+                      </div>
+                    </router-link>
+                  </template>
 
                   <!-- Non-Eligible / Pengunjung -->
                   <button
@@ -1156,14 +1066,9 @@ function handleMobileHaloBKClick() {
                     <div class="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center shrink-0 text-xs">
                       <i class="fa-solid fa-lock"></i>
                     </div>
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center justify-between">
-                        <span class="font-bold text-xs text-slate-900 dark:text-white">Eligible</span>
-                        <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300">Terkunci</span>
-                      </div>
-                      <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        Pemeringkatan kuota siswa SNBP
-                      </p>
+                    <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                      <span class="font-bold text-sm text-slate-900 dark:text-white leading-snug">Eligible</span>
+                      <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 shrink-0">Terkunci</span>
                     </div>
                   </button>
                 </div>
@@ -1197,14 +1102,9 @@ function handleMobileHaloBKClick() {
                     <div class="w-8 h-8 rounded-lg bg-[#0284C7] text-white flex items-center justify-center shrink-0 text-xs">
                       <i class="fa-solid fa-chart-pie"></i>
                     </div>
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center justify-between">
-                        <span class="font-bold text-xs text-[#0284C7] dark:text-sky-300">Dashboard Tracer Study</span>
-                        <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Aktif</span>
-                      </div>
-                      <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        Statistik sebaran kuliah &amp; karir
-                      </p>
+                    <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                      <span class="font-bold text-sm text-[#0284C7] dark:text-sky-300 leading-snug">Dashboard Tracer Study</span>
+                      <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">Aktif</span>
                     </div>
                   </router-link>
                 </div>

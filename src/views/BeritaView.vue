@@ -417,7 +417,7 @@ watch(
 
           <!-- Empty State Jika Belum Ada Berita Sama Sekali -->
           <div
-            v-else-if="!newsStore.isLoading && !newsStore.primaryHighlight"
+            v-else-if="!newsStore.isLoading && !newsStore.featuredNews"
             class="rounded-3xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 p-8 sm:p-12 text-center space-y-4 shadow-sm"
           >
             <div class="w-14 h-14 rounded-2xl bg-[#E0F2FE] dark:bg-slate-800 text-[#0369A1] dark:text-sky-400 flex items-center justify-center mx-auto text-2xl">

@@ -25,7 +25,6 @@ const toast = ref(null)
 // State Filter & Pencarian
 const searchQuery = ref('')
 const selectedGradeFilter = ref('ALL') // 'ALL' | 'X' | 'XI' | 'XII'
-const onlyViolationsFilter = ref(false)
 const selectedCounselorFilter = ref('ALL') // 'ALL' | nama konselor
 const selectedCategoryFilter = ref('ALL') // 'ALL' | id kategori
 
@@ -56,8 +55,7 @@ const targetStudentId = ref('')
 const studentSearchInModal = ref('')
 
 const noteForm = ref({
-  record_type: 'catatan', // 'catatan' | 'pelanggaran'
-  violation_level: 'ringan', // 'ringan' | 'sedang' | 'berat'
+  record_type: 'catatan',
   category: 'umum',
   title: '',
   content: '',
@@ -66,19 +64,8 @@ const noteForm = ref({
   statement_photo_url: ''
 })
 
-const VIOLATION_LEVELS = [
-  { id: 'ringan', label: 'Ringan', badge: 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800' },
-  { id: 'sedang', label: 'Sedang', badge: 'bg-orange-100 text-orange-800 border-orange-300 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800' },
-  { id: 'berat', label: 'Berat', badge: 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800' }
-]
-
-function getViolationLevelMeta(level) {
-  return VIOLATION_LEVELS.find(v => v.id === level) || VIOLATION_LEVELS[0]
-}
-
 const isUploadingCounselingPhoto = ref(false)
 const isUploadingStatementPhoto = ref(false)
-const dossierTypeFilter = ref('ALL') // 'ALL' | 'catatan' | 'pelanggaran'
 const lightboxPhoto = ref(null) // { url, label } | null
 
 // Siswa yang dipilih di dalam modal mode NEW_STUDENT
@@ -371,7 +358,6 @@ const selectableStudentsInModal = computed(() => {
 
 function selectStudent(student) {
   selectedStudent.value = student
-  dossierTypeFilter.value = 'ALL'
   isEditorOpen.value = false
   isEditorExpanded.value = false
   mobileView.value = 'detail'
@@ -399,7 +385,6 @@ function closeEditor() {
 function resetAllFilters() {
   searchQuery.value = ''
   selectedGradeFilter.value = 'ALL'
-  onlyViolationsFilter.value = false
   selectedCounselorFilter.value = 'ALL'
   selectedCategoryFilter.value = 'ALL'
 }
