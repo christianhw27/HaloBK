@@ -341,18 +341,21 @@ function handleMobileHaloBKClick() {
                 <router-link
                   to="/kelola-akun"
                   @click="closeDropdown"
-                  class="w-full text-left px-3 py-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 hover:bg-sky-50/80 dark:bg-slate-850 dark:hover:bg-slate-800/80 transition-all group flex items-center gap-3"
+                  class="w-full text-left px-3 py-2.5 rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-gradient-to-r from-indigo-50/70 to-white dark:from-slate-900 dark:to-indigo-950/30 hover:border-indigo-400 hover:shadow-sm transition-all group flex items-center gap-3"
                   role="menuitem"
                 >
-                  <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-slate-700 to-slate-900 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                  <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-600 to-indigo-700 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
                     <i class="fa-solid fa-users-gear text-sm" aria-hidden="true"></i>
                   </div>
                   <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
-                    <span class="font-display font-bold text-sm sm:text-[15px] text-slate-900 dark:text-white leading-snug">
-                      Kelola Akun Siswa &amp; Alumni
+                    <span class="font-display font-bold text-sm sm:text-[15px] text-indigo-950 dark:text-indigo-200 leading-snug">
+                      Kelola Akun &amp; Kenaikan Kelas
+                    </span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 shrink-0">
+                      Guru BK
                     </span>
                   </div>
-                  <i class="fa-solid fa-chevron-right text-xs text-slate-400 group-hover:translate-x-0.5 transition-all shrink-0"></i>
+                  <i class="fa-solid fa-chevron-right text-xs text-indigo-400 group-hover:translate-x-0.5 transition-all shrink-0"></i>
                 </router-link>
               </template>
 
@@ -1045,13 +1048,14 @@ function handleMobileHaloBKClick() {
                     <router-link
                       to="/kelola-akun"
                       @click="isMobileMenuOpen = false"
-                      class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 text-left flex items-center gap-2.5 block"
+                      class="w-full p-2.5 rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/70 dark:bg-indigo-950/30 text-left flex items-center gap-2.5 block"
                     >
-                      <div class="w-8 h-8 rounded-lg bg-slate-800 text-white flex items-center justify-center shrink-0 text-xs">
+                      <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 text-xs">
                         <i class="fa-solid fa-users-gear"></i>
                       </div>
-                      <div class="min-w-0 flex-1">
-                        <span class="font-bold text-sm text-slate-900 dark:text-white block leading-snug">Kelola Akun Siswa &amp; Alumni</span>
+                      <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                        <span class="font-bold text-sm text-indigo-950 dark:text-indigo-200 block leading-snug">Kelola Akun &amp; Kenaikan Kelas</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 shrink-0">Guru BK</span>
                       </div>
                     </router-link>
                   </template>

@@ -3,16 +3,19 @@ import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import AdminOnlyGuard from '@/components/AdminOnlyGuard.vue'
+import PublicNavbar from '@/components/PublicNavbar.vue'
+import ConfirmModal from '@/components/ConfirmModal.vue'
 import Toast from '@/components/Toast.vue'
 import AppSelect from '@/components/AppSelect.vue'
-import * as XLSX from 'xlsx'
+import { XLSX, EXCEL_STYLES, styleRange, styleCell } from '@/lib/excelStyleHelper'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
+const confirmModal = ref(null)
 const toast = ref(null)
 
-const validTabs = ['list', 'manual', 'import']
+const validTabs = ['list', 'manual', 'import', 'promote']
 const initialTab = route.query.tab && validTabs.includes(route.query.tab) ? route.query.tab : 'list'
 const activeTab = ref(initialTab)
 
@@ -547,12 +550,236 @@ function downloadAccountTemplate() {
   XLSX.utils.book_append_sheet(wb, ws, 'Template Akun Siswa')
   XLSX.writeFile(wb, 'Template_Import_Akun_Siswa_SMADA.xlsx')
 }
+
+// ==========================================
+// TAB 4: KENAIKAN JENJANG & KELULUSAN
+// ==========================================
+const syncSnbpOnGraduate = ref(true)
+const isGraduatingXII = ref(false)
+const isPromotingXI = ref(false)
+const isPromotingX = ref(false)
+const gradeXFileName = ref('')
+const gradeXPreviewRows = ref([])
+
+function detectGradeLevel(kelasStr) {
+  const k = String(kelasStr || '').trim().toUpperCase()
+  if (/^XII(\s|-|_|$)/.test(k)) return 'XII'
+  if (/^XI(\s|-|_|$)/.test(k)) return 'XI'
+  if (/^X(\s|-|_|$)/.test(k)) return 'X'
+  return ''
+}
+
+const gradeCounts = computed(() => {
+  let x = 0
+  let xi = 0
+  let xii = 0
+  let alumni = 0
+  for (const u of authStore.allUsers || []) {
+    if (u.role === 'user') {
+      alumni++
+    } else if (u.role === 'siswa') {
+      const lvl = detectGradeLevel(u.kelas)
+      if (lvl === 'X') x++
+      else if (lvl === 'XI') xi++
+      else if (lvl === 'XII') xii++
+    }
+  }
+  return { x, xi, xii, alumni }
+})
+
+const validGradeXRows = computed(() => gradeXPreviewRows.value.filter(r => r.isValid))
+
+async function handleGraduateXII() {
+  const ok = await confirmModal.value?.open({
+    title: 'Luluskan Semua Siswa Kelas XII',
+    message: `Ubah ${gradeCounts.value.xii} siswa kelas XII menjadi Alumni? Mereka tidak akan lagi tercatat sebagai siswa aktif dan dapat mengisi Tracer Study.`,
+    confirmText: 'Ya, Luluskan Kelas XII',
+    variant: 'warning'
+  })
+  if (!ok) return
+
+  isGraduatingXII.value = true
+  const res = await authStore.adminGraduateGradeXII(syncSnbpOnGraduate.value)
+  isGraduatingXII.value = false
+  toast.value?.show(res.message || 'Proses kelulusan selesai.', res.success ? 'success' : 'error')
+}
+
+async function handlePromoteXIToXII() {
+  const ok = await confirmModal.value?.open({
+    title: 'Naikkan Semua Siswa Kelas XI ke XII',
+    message: `Naikkan ${gradeCounts.value.xi} siswa kelas XI menjadi kelas XII dengan nomor kelas yang sama?`,
+    confirmText: 'Ya, Naikkan XI ke XII',
+    variant: 'info'
+  })
+  if (!ok) return
+
+  isPromotingXI.value = true
+  const res = await authStore.adminPromoteXIToXII()
+  isPromotingXI.value = false
+  toast.value?.show(res.message || 'Kenaikan kelas XI ke XII selesai.', res.success ? 'success' : 'error')
+}
+
+function downloadGradeXTemplate() {
+  const studentsX = (authStore.allUsers || [])
+    .filter(u => u.role === 'siswa' && detectGradeLevel(u.kelas) === 'X')
+    .sort((a, b) => (a.kelas || '').localeCompare(b.kelas || '', 'id') || (a.nama || '').localeCompare(b.nama || '', 'id'))
+
+  if (studentsX.length === 0) {
+    toast.value?.show('Tidak ada siswa aktif di kelas X saat ini.', 'error')
+    return
+  }
+
+  const rows = [
+    ['DAFTAR SISWA KELAS X — TEMPLATE KENAIKAN KE KELAS XI (SMADA NGAWI)', '', '', '', ''],
+    ['Isi kolom "Kelas XI Baru" (contoh: XI 1, XI 2). Kosongkan jika siswa tidak naik kelas.', '', '', '', ''],
+    ['NISN', 'NIS', 'Nama Siswa', 'Kelas Saat Ini', 'Kelas XI Baru'],
+    ...studentsX.map(u => [
+      String(u.nisn || ''),
+      String(u.nis || ''),
+      u.nama || '',
+      u.kelas || '',
+      ''
+    ])
+  ]
+
+  const ws = XLSX.utils.aoa_to_sheet(rows)
+  ws['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 4 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 4 } }
+  ]
+
+  styleRange(ws, 0, 0, 0, 4, EXCEL_STYLES.banner('0369A1'))
+  styleRange(ws, 1, 0, 1, 4, EXCEL_STYLES.subBanner('E0F2FE', '0369A1'))
+  styleRange(ws, 2, 0, 2, 4, EXCEL_STYLES.tableHeader('0284C7'))
+
+  for (let i = 0; i < studentsX.length; i++) {
+    const r = 3 + i
+    const zebra = i % 2 === 1
+    // Paksa NISN & NIS menjadi text agar angka 0 di depan aman
+    const addrNisn = XLSX.utils.encode_cell({ r, c: 0 })
+    const addrNis = XLSX.utils.encode_cell({ r, c: 1 })
+    if (ws[addrNisn]) ws[addrNisn].t = 's'
+    if (ws[addrNis]) ws[addrNis].t = 's'
+
+    styleCell(ws, r, 0, EXCEL_STYLES.cell({ zebra, align: 'center' }))
+    styleCell(ws, r, 1, EXCEL_STYLES.cell({ zebra, align: 'center' }))
+    styleCell(ws, r, 2, EXCEL_STYLES.cell({ zebra, bold: true }))
+    styleCell(ws, r, 3, EXCEL_STYLES.cell({ zebra, align: 'center' }))
+    styleCell(ws, r, 4, EXCEL_STYLES.badge('FEF3C7', '92400E', 'center'))
+  }
+
+  ws['!cols'] = [{ wch: 16 }, { wch: 12 }, { wch: 32 }, { wch: 16 }, { wch: 18 }]
+  ws['!rows'] = [{ hpt: 30 }, { hpt: 22 }, { hpt: 24 }]
+
+  const wb = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(wb, ws, 'Kenaikan X ke XI')
+  XLSX.writeFile(wb, 'Template_Kenaikan_Kelas_X_ke_XI_SMADA.xlsx')
+}
+
+async function handleGradeXFileUpload(event) {
+  const file = event.target.files?.[0]
+  if (!file) return
+  gradeXFileName.value = file.name
+  gradeXPreviewRows.value = []
+
+  try {
+    const buf = await file.arrayBuffer()
+    const wb = XLSX.read(buf, { type: 'array' })
+    const ws = wb.Sheets[wb.SheetNames[0]]
+    const rawRows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' })
+
+    const headerIdx = rawRows.findIndex(r =>
+      r.some(cell => String(cell).toLowerCase().includes('nisn')) &&
+      r.some(cell => String(cell).toLowerCase().includes('kelas'))
+    )
+    if (headerIdx === -1) {
+      toast.value?.show('Format Excel tidak sesuai. Gunakan template Daftar Kelas X.', 'error')
+      return
+    }
+
+    const headers = rawRows[headerIdx].map(h => String(h).trim().toLowerCase())
+    const idxNisn = headers.findIndex(h => h.includes('nisn'))
+    const idxNis = headers.findIndex(h => h === 'nis')
+    const idxNama = headers.findIndex(h => h.includes('nama'))
+    const idxOld = headers.findIndex(h => h.includes('saat ini') || h.includes('lama'))
+    const idxNew = headers.findIndex(h => h.includes('baru') || h.includes('xi'))
+
+    const studentMapByNisn = new Map()
+    const studentMapByNis = new Map()
+    for (const u of authStore.allUsers || []) {
+      if (u.role !== 'siswa') continue
+      if (u.nisn) studentMapByNisn.set(String(u.nisn).trim(), u)
+      if (u.nis) studentMapByNis.set(String(u.nis).trim(), u)
+    }
+
+    const parsed = []
+    for (let i = headerIdx + 1; i < rawRows.length; i++) {
+      const r = rawRows[i]
+      const nisn = idxNisn >= 0 ? String(r[idxNisn] ?? '').trim() : ''
+      const nis = idxNis >= 0 ? String(r[idxNis] ?? '').trim() : ''
+      const newKelas = idxNew >= 0 ? String(r[idxNew] ?? '').trim() : ''
+      if (!nisn && !nis) continue
+
+      const matched = (nisn && studentMapByNisn.get(nisn)) || (nis && studentMapByNis.get(nis)) || null
+      const nama = matched?.nama || (idxNama >= 0 ? String(r[idxNama] ?? '').trim() : '')
+      const oldKelas = matched?.kelas || (idxOld >= 0 ? String(r[idxOld] ?? '').trim() : '')
+
+      let errorLabel = ''
+      if (!matched) errorLabel = 'NISN/NIS tidak ditemukan'
+      else if (!newKelas) errorLabel = 'Kelas XI Baru kosong'
+
+      parsed.push({
+        nisn,
+        nis,
+        nama,
+        oldKelas,
+        new_kelas: newKelas,
+        isValid: Boolean(matched && newKelas),
+        errorLabel
+      })
+    }
+
+    gradeXPreviewRows.value = parsed
+  } catch (err) {
+    toast.value?.show('Gagal membaca file Excel: ' + (err.message || ''), 'error')
+  } finally {
+    event.target.value = ''
+  }
+}
+
+async function handlePromoteXToXI() {
+  if (validGradeXRows.value.length === 0) return
+  const ok = await confirmModal.value?.open({
+    title: 'Terapkan Kenaikan Kelas X ke XI',
+    message: `Perbarui kelas ${validGradeXRows.value.length} siswa sesuai file pembagian kelas XI baru?`,
+    confirmText: 'Ya, Terapkan Kenaikan',
+    variant: 'info'
+  })
+  if (!ok) return
+
+  isPromotingX.value = true
+  const payload = validGradeXRows.value.map(r => ({
+    nisn: r.nisn,
+    nis: r.nis,
+    new_kelas: r.new_kelas
+  }))
+  const res = await authStore.adminPromoteXToXI(payload)
+  isPromotingX.value = false
+  toast.value?.show(res.message || 'Kenaikan kelas X ke XI selesai.', res.success ? 'success' : 'error')
+  if (res.success) {
+    gradeXPreviewRows.value = []
+    gradeXFileName.value = ''
+  }
+}
 </script>
 
 <template>
-  <AdminOnlyGuard v-if="authStore.userRole !== 'admin'" />
+  <div class="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-slate-950 font-sans">
+    <PublicNavbar />
 
-  <div v-else class="space-y-6 w-full max-w-full min-w-0">
+    <AdminOnlyGuard v-if="authStore.userRole !== 'admin'" />
+
+    <div v-else class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 w-full min-w-0">
     <!-- Header Banner -->
     <section class="p-4 sm:p-6 rounded-2xl bg-gradient-to-br from-indigo-50/90 via-white to-sky-50/60 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/30 border border-indigo-200/70 dark:border-slate-800 shadow-[var(--shadow-card)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
@@ -620,6 +847,18 @@ function downloadAccountTemplate() {
       >
         <i class="fa-solid fa-file-excel"></i>
         <span>3. Import Excel Akun Siswa</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === 'promote'"
+        @click="setTab('promote')"
+        class="shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl transition-all flex items-center gap-2 cursor-pointer"
+        :class="activeTab === 'promote' ? 'bg-emerald-600 text-white shadow-sm font-bold' : 'text-slate-600 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-900/50'"
+      >
+        <i class="fa-solid fa-stairs"></i>
+        <span>4. Kenaikan Jenjang</span>
       </button>
     </div>
 
@@ -969,8 +1208,225 @@ function downloadAccountTemplate() {
       </div>
     </section>
 
+    <!-- ======================================================= -->
+    <!-- TAB 4: KENAIKAN JENJANG & KELULUSAN (XII -> XI -> X)    -->
+    <!-- ======================================================= -->
+    <section v-if="activeTab === 'promote'" class="p-4 sm:p-6 rounded-3xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-6">
+      <!-- Ringkasan Jumlah Siswa Per Jenjang -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/30 border-2 border-sky-200 dark:border-sky-800/80 shadow-sm">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-[#0369A1] dark:text-sky-300">Siswa Kelas X</p>
+          <p class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 font-mono">{{ gradeCounts.x }}</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/30 border-2 border-indigo-200 dark:border-indigo-800/80 shadow-sm">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-[#4F46E5] dark:text-indigo-300">Siswa Kelas XI</p>
+          <p class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 font-mono">{{ gradeCounts.xi }}</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border-2 border-amber-200 dark:border-amber-800/80 shadow-sm">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-300">Siswa Kelas XII</p>
+          <p class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 font-mono">{{ gradeCounts.xii }}</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border-2 border-emerald-200 dark:border-emerald-800/80 shadow-sm">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Akun Alumni</p>
+          <p class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 font-mono">{{ gradeCounts.alumni }}</p>
+        </div>
+      </div>
+
+      <!-- Langkah 1: Kelas XII -> Alumni -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-4 border-l-amber-500 shadow-md overflow-hidden">
+        <div class="px-5 sm:px-6 py-4 bg-amber-50/70 dark:bg-amber-950/25 border-b border-amber-200/70 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3.5">
+            <span class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-base flex items-center justify-center shrink-0 shadow-xs">
+              1
+            </span>
+            <div>
+              <h2 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">
+                Kelulusan Kelas XII &rarr; Alumni
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">
+                Mengubah peran seluruh siswa kelas <strong>XII</strong> ({{ gradeCounts.xii }} siswa) menjadi <strong>Alumni</strong> agar dapat mengisi Tracer Study, sekaligus mengosongkan kelas XII.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            @click="handleGraduateXII"
+            :disabled="isGraduatingXII || gradeCounts.xii === 0"
+            class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <i v-if="isGraduatingXII" class="fa-solid fa-spinner fa-spin"></i>
+            <i v-else class="fa-solid fa-graduation-cap"></i>
+            <span>{{ isGraduatingXII ? 'Memproses...' : `Luluskan Kelas XII (${gradeCounts.xii})` }}</span>
+          </button>
+        </div>
+
+        <div class="p-4 sm:px-6">
+          <label class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
+            <input v-model="syncSnbpOnGraduate" type="checkbox" class="w-4 h-4 accent-amber-600 rounded" />
+            <span>Otomatis sinkronkan pilihan PTN &amp; Prodi ke <strong>Tracer Study</strong> bagi siswa Eligible yang sudah ditandai <strong>Lolos SNBP</strong>.</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Langkah 2: Kelas XI -> XII (Otomatis 1 Klik) -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-4 border-l-[#4F46E5] shadow-md overflow-hidden">
+        <div class="px-5 sm:px-6 py-4 bg-indigo-50/70 dark:bg-indigo-950/25 border-b border-indigo-200/70 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3.5">
+            <span class="w-10 h-10 rounded-xl bg-[#4F46E5] text-white font-extrabold text-base flex items-center justify-center shrink-0 shadow-xs">
+              2
+            </span>
+            <div>
+              <h2 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">
+                Kenaikan Kelas XI &rarr; XII (Otomatis)
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">
+                Menaikkan seluruh siswa kelas <strong>XI</strong> ({{ gradeCounts.xi }} siswa) menjadi kelas <strong>XII</strong> dengan nomor kelas yang sama (contoh: <code class="font-mono font-bold">XI 1 &rarr; XII 1</code>).
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            @click="handlePromoteXIToXII"
+            :disabled="isPromotingXI || gradeCounts.xi === 0 || gradeCounts.xii > 0"
+            class="px-5 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-bold text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <i v-if="isPromotingXI" class="fa-solid fa-spinner fa-spin"></i>
+            <i v-else class="fa-solid fa-arrow-up-right-from-square"></i>
+            <span>{{ isPromotingXI ? 'Menaikkan...' : `Naikkan XI ke XII (${gradeCounts.xi})` }}</span>
+          </button>
+        </div>
+
+        <div v-if="gradeCounts.xii > 0" class="p-4 sm:px-6">
+          <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-xs sm:text-sm text-rose-800 dark:text-rose-200 flex items-center gap-2">
+            <i class="fa-solid fa-triangle-exclamation text-rose-600 shrink-0"></i>
+            <span>Kelas XII masih berisi <strong>{{ gradeCounts.xii }} siswa</strong>. Selesaikan Langkah 1 terlebih dahulu agar kelas XII lama tidak bercampur.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Langkah 3: Kelas X -> XI (Acak via Template Excel) -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-4 border-l-[#0284C7] shadow-md overflow-hidden">
+        <div class="px-5 sm:px-6 py-4 bg-sky-50/70 dark:bg-sky-950/25 border-b border-sky-200/70 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3.5">
+            <span class="w-10 h-10 rounded-xl bg-[#0284C7] text-white font-extrabold text-base flex items-center justify-center shrink-0 shadow-xs">
+              3
+            </span>
+            <div>
+              <h2 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">
+                Kenaikan Kelas X &rarr; XI (Acak via Excel)
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">
+                Unduh daftar siswa kelas <strong>X</strong> ({{ gradeCounts.x }} siswa), isi kolom <strong>Kelas XI Baru</strong> di Excel, lalu unggah kembali untuk memperbarui kelas secara massal.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            @click="downloadGradeXTemplate"
+            :disabled="gradeCounts.x === 0"
+            class="px-4 py-2.5 rounded-xl bg-white hover:bg-sky-100 dark:bg-slate-800 dark:hover:bg-sky-900/70 text-[#0369A1] dark:text-sky-300 border border-sky-300 dark:border-sky-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-50 shadow-2xs"
+          >
+            <i class="fa-solid fa-download"></i>
+            <span>Unduh Daftar Kelas X (.xlsx)</span>
+          </button>
+        </div>
+
+        <div class="p-4 sm:p-6 space-y-4">
+          <div
+            v-if="gradeCounts.xi > 0"
+            class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-xs sm:text-sm text-rose-800 dark:text-rose-200 flex items-center gap-2"
+          >
+            <i class="fa-solid fa-triangle-exclamation text-rose-600 shrink-0"></i>
+            <span>Kelas XI masih berisi <strong>{{ gradeCounts.xi }} siswa</strong>. Selesaikan Langkah 2 terlebih dahulu agar kelas XI lama dan baru tidak bercampur.</span>
+          </div>
+
+          <label class="flex flex-col sm:flex-row items-center justify-center gap-2.5 px-4 py-5 rounded-2xl border-2 border-dashed border-sky-300 dark:border-slate-700 hover:border-[#0284C7] bg-sky-50/40 dark:bg-slate-800/40 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 cursor-pointer transition-colors">
+            <i class="fa-solid fa-file-arrow-up text-lg text-[#0284C7]"></i>
+            <span>{{ gradeXFileName ? `File dipilih: ${gradeXFileName}` : 'Klik untuk Upload Excel Pembagian Kelas XI Baru (.xlsx)' }}</span>
+            <input type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="handleGradeXFileUpload" />
+          </label>
+
+          <!-- Preview Hasil Baca Excel Kelas X -> XI -->
+          <div v-if="gradeXPreviewRows.length > 0" class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">
+                Preview: <span class="text-emerald-600">{{ validGradeXRows.length }} valid</span>
+                <span v-if="gradeXPreviewRows.length - validGradeXRows.length > 0" class="text-rose-600 ml-2">
+                  ({{ gradeXPreviewRows.length - validGradeXRows.length }} dilewati / kelas baru kosong)
+                </span>
+              </p>
+              <button
+                type="button"
+                @click="handlePromoteXToXI"
+                :disabled="isPromotingX || validGradeXRows.length === 0 || gradeCounts.xi > 0"
+                class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <i v-if="isPromotingX" class="fa-solid fa-spinner fa-spin"></i>
+                <i v-else class="fa-solid fa-check"></i>
+                <span>{{ isPromotingX ? 'Menyimpan...' : `Terapkan Kenaikan (${validGradeXRows.length} Siswa)` }}</span>
+              </button>
+            </div>
+
+            <div class="max-h-64 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 dark:bg-slate-800 font-bold text-slate-600 dark:text-slate-300 sticky top-0">
+                  <tr>
+                    <th class="p-2.5">Status</th>
+                    <th class="p-2.5">NISN</th>
+                    <th class="p-2.5">Nama</th>
+                    <th class="p-2.5">Kelas Lama</th>
+                    <th class="p-2.5">Kelas XI Baru</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tr v-for="(row, i) in gradeXPreviewRows.slice(0, 100)" :key="i">
+                    <td class="p-2.5">
+                      <span
+                        class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                        :class="row.isValid ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+                      >
+                        {{ row.isValid ? 'Cocok' : row.errorLabel }}
+                      </span>
+                    </td>
+                    <td class="p-2.5 font-mono">{{ row.nisn || row.nis || '-' }}</td>
+                    <td class="p-2.5 font-semibold">{{ row.nama || '-' }}</td>
+                    <td class="p-2.5">{{ row.oldKelas || '-' }}</td>
+                    <td class="p-2.5 font-bold text-[#0369A1] dark:text-sky-300">{{ row.new_kelas || '-' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Langkah 4: Pintasan Import Siswa Baru Kelas X -->
+      <div class="p-5 sm:px-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-4 border-l-emerald-500 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3.5">
+          <span class="w-10 h-10 rounded-xl bg-emerald-600 text-white font-extrabold text-base flex items-center justify-center shrink-0 shadow-xs">
+            4
+          </span>
+          <div>
+            <p class="font-bold text-base text-slate-900 dark:text-white">Siswa Baru (Kelas X)</p>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">Setelah kelas X naik ke XI, masukkan akun siswa baru melalui tab Import Excel Akun Siswa.</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          @click="setTab('import')"
+          class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs sm:text-sm shrink-0 cursor-pointer flex items-center gap-1.5 shadow-sm"
+        >
+          <i class="fa-solid fa-file-excel"></i>
+          <span>Buka Import Siswa Baru</span>
+        </button>
+      </div>
+    </section>
+
     <!-- MODAL EDIT AKUN -->
-    <div v-if="isEditUserModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" @click.self="closeEditUserModal">
+    <div v-if="isEditUserModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-[2px]" @click.self="closeEditUserModal">
       <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl border border-indigo-200/80 dark:border-slate-800 shadow-2xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
@@ -1044,7 +1500,7 @@ function downloadAccountTemplate() {
     </div>
 
     <!-- MODAL RESET PASSWORD -->
-    <div v-if="resetModalUser" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" @click.self="resetModalUser = null">
+    <div v-if="resetModalUser" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-[2px]" @click.self="resetModalUser = null">
       <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl border border-amber-200 dark:border-slate-800 shadow-2xl p-5 space-y-3.5">
         <h3 class="font-bold text-base text-slate-900 dark:text-white">Reset Kata Sandi</h3>
         <p class="text-xs text-slate-500">Masukkan kata sandi baru untuk <strong>{{ resetModalUser.nama }}</strong> (min. 8 karakter, ada huruf besar &amp; angka).</p>
@@ -1060,7 +1516,7 @@ function downloadAccountTemplate() {
     </div>
 
     <!-- MODAL LULUSKAN ANGKATAN -->
-    <div v-if="isGraduateModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" @click.self="isGraduateModalOpen = false">
+    <div v-if="isGraduateModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-[2px]" @click.self="isGraduateModalOpen = false">
       <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-amber-200 dark:border-slate-800 shadow-2xl p-5 sm:p-6 space-y-4">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
@@ -1084,6 +1540,8 @@ function downloadAccountTemplate() {
       </div>
     </div>
 
+    <ConfirmModal ref="confirmModal" />
     <Toast ref="toast" />
+    </div>
   </div>
 </template>

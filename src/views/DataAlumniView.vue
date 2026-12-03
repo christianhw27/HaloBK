@@ -224,14 +224,18 @@ function openWhatsApp(phone, name, inst) {
           </div>
 
           <!-- Dropdown Filter Angkatan -->
-          <div class="w-full sm:w-52 shrink-0">
+          <div class="w-full sm:w-56 shrink-0">
             <AppSelect
               v-model="alumniStore.selectedCohort"
               @change="currentPage = 1"
               icon="fa-regular fa-calendar"
               :options="[
                 { value: 'ALL', label: 'Semua Angkatan' },
-                ...cohorts.filter(x => x !== 'ALL').map(c => ({ value: c, label: `Angkatan ${c}` }))
+                ...cohorts.filter(x => x !== 'ALL').map(c => {
+                  const yr = parseInt(c, 10)
+                  const smada = !isNaN(yr) && yr > 1966 ? yr - 1966 : null
+                  return { value: c, label: smada ? `Angkatan ${c} / ${smada}` : `Angkatan ${c}` }
+                })
               ]"
               :active-highlight="alumniStore.selectedCohort !== 'ALL'"
             />

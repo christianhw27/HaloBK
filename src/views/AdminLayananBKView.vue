@@ -306,7 +306,7 @@
 
             <div class="relative h-56 sm:h-60 w-full min-w-0 max-w-full">
               <div
-                v-if="stats.totalCatatan === 0"
+                v-if="stats.totalCatatan === 0 || serviceCategorySummary.every((c) => c.count === 0)"
                 class="absolute inset-0 flex flex-col items-center justify-center text-center text-slate-400 text-xs sm:text-sm"
               >
                 <i class="fa-solid fa-chart-pie text-2xl mb-2 opacity-40"></i>
@@ -604,7 +604,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import Chart from 'chart.js/auto'
-import * as XLSX from 'xlsx'
+import { XLSX, EXCEL_STYLES, styleCell, styleRange, makeInCellBar } from '@/lib/excelStyleHelper'
 import PublicNavbar from '@/components/PublicNavbar.vue'
 import AdminOnlyGuard from '@/components/AdminOnlyGuard.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -968,14 +968,39 @@ const getMonthSlots = () => {
 const SERVICE_PALETTE = ['#0284C7', '#7C3AED', '#0EA5E9', '#047857', '#F59E0B', '#0D9488', '#E11D48']
 
 const serviceCategorySummary = computed(() => {
-  return NOTE_CATEGORIES.map((cat, idx) => ({
-    value: cat.value,
+  const validValues = new Set(NOTE_CATEGORIES.map((c) => c.id))
+  const counts = new Map(NOTE_CATEGORIES.map((c) => [c.id, 0]))
+  let otherCount = 0
+
+  for (const n of filteredNotes.value) {
+    if (n.record_type === 'pelanggaran') continue
+    const raw = String(n.category || '').trim().toLowerCase()
+    if (!raw) {
+      counts.set('umum', (counts.get('umum') || 0) + 1)
+    } else if (validValues.has(raw)) {
+      counts.set(raw, (counts.get(raw) || 0) + 1)
+    } else {
+      otherCount += 1
+    }
+  }
+
+  const list = NOTE_CATEGORIES.map((cat, idx) => ({
+    value: cat.id,
     label: cat.label,
     color: SERVICE_PALETTE[idx % SERVICE_PALETTE.length],
-    count: filteredNotes.value.filter(
-      (n) => n.record_type !== 'pelanggaran' && n.category === cat.value
-    ).length
+    count: counts.get(cat.id) || 0
   }))
+
+  if (otherCount > 0) {
+    list.push({
+      value: 'other',
+      label: 'Lainnya',
+      color: '#64748B',
+      count: otherCount
+    })
+  }
+
+  return list
 })
 
 const violationCategorySummary = computed(() => {
@@ -1175,8 +1200,8 @@ const renderCharts = () => {
     })
   }
 
-  if (categoryChartCanvas.value && stats.value.totalCatatan > 0) {
-    const activeServices = serviceCategorySummary.value.filter((c) => c.count > 0)
+  const activeServices = serviceCategorySummary.value.filter((c) => c.count > 0)
+  if (categoryChartCanvas.value && activeServices.length > 0) {
     categoryChartInstance = new Chart(categoryChartCanvas.value, {
       type: 'doughnut',
       data: {
@@ -1247,7 +1272,7 @@ const refreshData = async () => {
 }
 
 const getCategoryLabel = (val) => {
-  return NOTE_CATEGORIES.find((c) => c.value === val)?.label || val || 'Umum'
+  return NOTE_CATEGORIES.find((c) => c.id === val)?.label || val || 'Umum'
 }
 
 const formatDateTime = (dateStr) => {
@@ -1262,44 +1287,229 @@ const formatDateTime = (dateStr) => {
 
 const exportExcel = () => {
   const wb = XLSX.utils.book_new()
+  const counselorLabel = selectedCounselor.value === 'ALL' ? 'Semua Guru BK' : selectedCounselor.value
+  const exportedAt = new Date().toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric'
+  })
 
+  // =========================================================================
+  // SHEET 1: RINGKASAN BERWARNA & TERSTRUKTUR
+  // =========================================================================
   const summaryRows = [
-    ['LAPORAN DASHBOARD LAYANAN BK - HALOBK'],
-    ['Periode', activePeriodLabel.value],
-    ['Filter Guru BK', selectedCounselor.value === 'ALL' ? 'Semua Guru BK' : selectedCounselor.value],
-    ['Tanggal Export', new Date().toLocaleDateString('id-ID')],
+    ['LAPORAN LAYANAN KONSELING & PELANGGARAN SISWA — SMA NEGERI 2 NGAWI', '', '', '', ''],
+    [`Periode: ${activePeriodLabel.value} | Guru BK: ${counselorLabel} | Diekspor: ${exportedAt}`, '', '', '', ''],
     [],
-    ['RINGKASAN STATISTIK UTAMA'],
-    ['Total Layanan BK', stats.value.totalCatatan],
-    ['Jumlah Siswa Terlayani', stats.value.uniqueStudentsServed],
-    ['Total Kasus Pelanggaran', stats.value.totalPelanggaran],
-    ['- Pelanggaran Ringan', stats.value.violationByLevel.ringan],
-    ['- Pelanggaran Sedang', stats.value.violationByLevel.sedang],
-    ['- Pelanggaran Berat', stats.value.violationByLevel.berat],
-    ['Siswa Tercatat Melanggar', stats.value.uniqueStudentsViolated],
+    ['RINGKASAN STATISTIK UTAMA', '', '', '', ''],
+    ['Indikator', 'Jumlah', 'Keterangan', '', ''],
+    ['Total Layanan BK', stats.value.totalCatatan, 'Catatan konseling, bimbingan & kunjungan', '', ''],
+    ['Jumlah Siswa Terlayani', stats.value.uniqueStudentsServed, 'Siswa unik penerima layanan BK', '', ''],
+    ['Total Kasus Pelanggaran', stats.value.totalPelanggaran, `Total ${totalViolationPoints.value} poin tata tertib`, '', ''],
+    ['- Pelanggaran Ringan', stats.value.violationByLevel.ringan, 'Poin < 20', '', ''],
+    ['- Pelanggaran Sedang', stats.value.violationByLevel.sedang, 'Poin 20 – 49', '', ''],
+    ['- Pelanggaran Berat', stats.value.violationByLevel.berat, 'Poin >= 50', '', ''],
+    ['Siswa Tercatat Melanggar', stats.value.uniqueStudentsViolated, 'Siswa unik tercatat pelanggaran', '', ''],
     [],
-    ['REKAP PER GURU BK'],
+    ['RINCIAN PER BIDANG LAYANAN BK', '', '', '', ''],
+    ['Bidang Layanan', 'Jumlah', 'Grafik Proporsi Layanan BK', '', ''],
+    ...serviceCategorySummary.value.map((s) => [
+      s.label,
+      s.count,
+      makeInCellBar(s.count, stats.value.totalCatatan, 16),
+      '',
+      ''
+    ]),
+    [],
+    ['REKAP PENANGANAN PER GURU BK', '', '', '', ''],
     ['Guru BK', 'Layanan BK', 'Pelanggaran', 'Total Catatan', 'Siswa Ditangani'],
     ...counselorSummary.value.map((r) => [r.name, r.catatan, r.pelanggaran, r.total, r.uniqueStudents])
   ]
 
-  const detailRows = [
-    ['Tanggal', 'Nama Siswa', 'Kelas', 'Jenis', 'Tingkat Pelanggaran', 'Bidang Layanan', 'Judul', 'Guru BK', 'Isi Catatan'],
-    ...filteredNotes.value.map((n) => [
-      formatDateTime(n.created_at),
-      n.student_name || '-',
-      n.student_class || '-',
-      n.record_type === 'pelanggaran' ? 'Pelanggaran' : 'Catatan BK',
-      n.record_type === 'pelanggaran' ? (n.violation_level || 'ringan').toUpperCase() : '-',
-      n.record_type === 'pelanggaran' ? '-' : getCategoryLabel(n.category),
-      n.title || '-',
-      n.counselor_name || '-',
-      n.content || '-'
-    ])
-  ]
+  const counselorTotalRowIdx = summaryRows.length
+  const totalBk = counselorSummary.value.reduce((a, b) => a + b.catatan, 0)
+  const totalViol = counselorSummary.value.reduce((a, b) => a + b.pelanggaran, 0)
+  const totalAll = counselorSummary.value.reduce((a, b) => a + b.total, 0)
+  const totalStudents = counselorSummary.value.reduce((a, b) => a + b.uniqueStudents, 0)
+  summaryRows.push(['TOTAL', totalBk, totalViol, totalAll, totalStudents])
 
   const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows)
+
+  const serviceStartRow = 15
+  const serviceEndRow = serviceStartRow + serviceCategorySummary.value.length - 1
+  const counselorSectionRow = serviceEndRow + 2
+  const counselorHeaderRow = counselorSectionRow + 1
+  const counselorStartRow = counselorHeaderRow + 1
+  const counselorEndRow = counselorTotalRowIdx - 1
+
+  wsSummary['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 4 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 4 } },
+    { s: { r: 3, c: 0 }, e: { r: 3, c: 4 } },
+    { s: { r: 13, c: 0 }, e: { r: 13, c: 4 } },
+    { s: { r: 14, c: 2 }, e: { r: 14, c: 4 } },
+    { s: { r: counselorSectionRow, c: 0 }, e: { r: counselorSectionRow, c: 4 } }
+  ]
+  for (let r = 4; r <= 11; r++) {
+    wsSummary['!merges'].push({ s: { r, c: 2 }, e: { r, c: 4 } })
+  }
+  for (let r = serviceStartRow; r <= serviceEndRow; r++) {
+    wsSummary['!merges'].push({ s: { r, c: 2 }, e: { r, c: 4 } })
+  }
+
+  // Banner & Sub-banner
+  styleRange(wsSummary, 0, 0, 0, 4, EXCEL_STYLES.banner('0369A1'))
+  styleRange(wsSummary, 1, 0, 1, 4, EXCEL_STYLES.subBanner('E0F2FE', '0369A1'))
+
+  // Section 1: Statistik Utama
+  styleRange(wsSummary, 3, 0, 3, 2, EXCEL_STYLES.sectionTitle('0F172A'))
+  styleRange(wsSummary, 4, 0, 4, 4, EXCEL_STYLES.tableHeader('0284C7'))
+  styleRange(wsSummary, 5, 0, 11, 4, (r, c) => {
+    const align = c === 1 ? 'center' : 'left'
+    if (r === 5) return EXCEL_STYLES.badge('D1FAE5', '065F46', align)
+    if (r === 7) return EXCEL_STYLES.badge('FFE4E6', '9F1239', align)
+    if (r === 8) return EXCEL_STYLES.badge('FEF3C7', '92400E', align)
+    if (r === 9) return EXCEL_STYLES.badge('FFEDD5', '9A3412', align)
+    if (r === 10) return EXCEL_STYLES.badge('FFE4E6', '9F1239', align)
+    return EXCEL_STYLES.cell({ zebra: r % 2 === 0, align, bold: c === 1 })
+  })
+
+  // Section 2: Bidang Layanan BK + In-Cell Bar Chart
+  styleRange(wsSummary, 13, 0, 13, 4, EXCEL_STYLES.sectionTitle('047857'))
+  styleRange(wsSummary, 14, 0, 14, 4, EXCEL_STYLES.tableHeader('059669'))
+  styleRange(wsSummary, serviceStartRow, 0, serviceEndRow, 4, (r, c) => {
+    if (c >= 2) {
+      return EXCEL_STYLES.cell({
+        zebra: (r - serviceStartRow) % 2 === 1,
+        align: 'left',
+        bold: true,
+        textRgb: '047857'
+      })
+    }
+    return EXCEL_STYLES.cell({
+      zebra: (r - serviceStartRow) % 2 === 1,
+      align: c === 1 ? 'center' : 'left',
+      bold: c === 1
+    })
+  })
+
+  // Section 3: Rekap Guru BK
+  styleRange(wsSummary, counselorSectionRow, 0, counselorSectionRow, 4, EXCEL_STYLES.sectionTitle('0369A1'))
+  styleRange(wsSummary, counselorHeaderRow, 0, counselorHeaderRow, 4, EXCEL_STYLES.tableHeader('0284C7'))
+  if (counselorEndRow >= counselorStartRow) {
+    styleRange(wsSummary, counselorStartRow, 0, counselorEndRow, 4, (r, c) =>
+      EXCEL_STYLES.cell({ zebra: (r - counselorStartRow) % 2 === 1, align: c === 0 ? 'left' : 'center', bold: c === 3 })
+    )
+  }
+  styleRange(wsSummary, counselorTotalRowIdx, 0, counselorTotalRowIdx, 4, (r, c) =>
+    EXCEL_STYLES.totalRow(c === 0 ? 'left' : 'center')
+  )
+
+  wsSummary['!cols'] = [
+    { wch: 32 },
+    { wch: 15 },
+    { wch: 15 },
+    { wch: 16 },
+    { wch: 18 }
+  ]
+  wsSummary['!rows'] = [{ hpt: 32 }, { hpt: 22 }]
+
+  // =========================================================================
+  // SHEET 2: DETAIL DATA BERWARNA & AUTO-FILTER
+  // =========================================================================
+  const detailRows = [
+    ['DETAIL CATATAN LAYANAN BK & PELANGGARAN SISWA — SMA NEGERI 2 NGAWI', '', '', '', '', '', '', '', '', ''],
+    [`Periode: ${activePeriodLabel.value} | Filter Guru BK: ${counselorLabel} | Total Data: ${filteredNotes.value.length}`, '', '', '', '', '', '', '', '', ''],
+    [],
+    ['No', 'Tanggal', 'Nama Siswa', 'Kelas', 'Jenis', 'Tingkat / Poin', 'Bidang Layanan', 'Judul / Jenis Pelanggaran', 'Guru BK', 'Isi Catatan / Tindak Lanjut'],
+    ...filteredNotes.value.map((n, idx) => {
+      const isViol = n.record_type === 'pelanggaran'
+      const lvl = isViol ? (n.violation_level || 'ringan').toUpperCase() : '-'
+      const lvlText = isViol ? `${lvl} (+${Number(n.points) || 0} Poin)` : '-'
+      return [
+        idx + 1,
+        formatDateTime(n.created_at),
+        n.student_name || '-',
+        n.student_class || '-',
+        isViol ? 'Pelanggaran' : 'Catatan BK',
+        lvlText,
+        isViol ? (n.category_name || 'Tata Tertib') : getCategoryLabel(n.category),
+        n.title || '-',
+        n.counselor_name || '-',
+        n.content || '-'
+      ]
+    })
+  ]
+
   const wsDetail = XLSX.utils.aoa_to_sheet(detailRows)
+  wsDetail['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 9 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 9 } }
+  ]
+  if (filteredNotes.value.length > 0) {
+    wsDetail['!autofilter'] = { ref: `A4:J${4 + filteredNotes.value.length}` }
+  }
+
+  styleRange(wsDetail, 0, 0, 0, 9, EXCEL_STYLES.banner('0F172A'))
+  styleRange(wsDetail, 1, 0, 1, 9, EXCEL_STYLES.subBanner('F1F5F9', '334155'))
+  styleRange(wsDetail, 3, 0, 3, 9, EXCEL_STYLES.tableHeader('0369A1'))
+
+  filteredNotes.value.forEach((n, idx) => {
+    const r = 4 + idx
+    const zebra = idx % 2 === 1
+    const isViol = n.record_type === 'pelanggaran'
+    const lvl = (n.violation_level || 'ringan').toLowerCase()
+
+    styleCell(wsDetail, r, 0, EXCEL_STYLES.cell({ zebra, align: 'center', bold: true }))
+    styleCell(wsDetail, r, 1, EXCEL_STYLES.cell({ zebra, align: 'center' }))
+    styleCell(wsDetail, r, 2, EXCEL_STYLES.cell({ zebra, bold: true }))
+    styleCell(wsDetail, r, 3, EXCEL_STYLES.cell({ zebra, align: 'center' }))
+    styleCell(
+      wsDetail,
+      r,
+      4,
+      isViol
+        ? EXCEL_STYLES.badge('FFE4E6', '9F1239', 'center')
+        : EXCEL_STYLES.badge('D1FAE5', '065F46', 'center')
+    )
+    styleCell(
+      wsDetail,
+      r,
+      5,
+      !isViol
+        ? EXCEL_STYLES.cell({ zebra, align: 'center', textRgb: '94A3B8' })
+        : lvl === 'berat'
+          ? EXCEL_STYLES.badge('FFE4E6', '9F1239', 'center')
+          : lvl === 'sedang'
+            ? EXCEL_STYLES.badge('FFEDD5', '9A3412', 'center')
+            : EXCEL_STYLES.badge('FEF3C7', '92400E', 'center')
+    )
+    styleCell(
+      wsDetail,
+      r,
+      6,
+      isViol
+        ? EXCEL_STYLES.cell({ zebra, align: 'center' })
+        : EXCEL_STYLES.badge('E0F2FE', '0369A1', 'center')
+    )
+    styleCell(wsDetail, r, 7, EXCEL_STYLES.cell({ zebra, bold: true }))
+    styleCell(wsDetail, r, 8, EXCEL_STYLES.cell({ zebra }))
+    styleCell(wsDetail, r, 9, EXCEL_STYLES.cell({ zebra }))
+  })
+
+  wsDetail['!cols'] = [
+    { wch: 6 },   // No
+    { wch: 18 },  // Tanggal
+    { wch: 28 },  // Nama Siswa
+    { wch: 11 },  // Kelas
+    { wch: 14 },  // Jenis
+    { wch: 20 },  // Tingkat / Poin
+    { wch: 20 },  // Bidang Layanan
+    { wch: 36 },  // Judul
+    { wch: 24 },  // Guru BK
+    { wch: 46 }   // Isi Catatan
+  ]
+  wsDetail['!rows'] = [{ hpt: 32 }, { hpt: 22 }, { hpt: 10 }, { hpt: 26 }]
 
   XLSX.utils.book_append_sheet(wb, wsSummary, 'Ringkasan')
   XLSX.utils.book_append_sheet(wb, wsDetail, 'Detail Data')
@@ -1318,8 +1528,16 @@ const escapeHtml = (str) => {
 }
 
 const printReport = () => {
-  const w = window.open('', '_blank', 'width=960,height=720')
+  const w = window.open('', '_blank', 'width=1024,height=760')
   if (!w) return
+
+  const monthlyChartImg = monthlyChartCanvas.value ? monthlyChartCanvas.value.toDataURL('image/png') : ''
+  const categoryChartImg = categoryChartCanvas.value && stats.value.totalCatatan > 0
+    ? categoryChartCanvas.value.toDataURL('image/png')
+    : ''
+  const violationChartImg = violationPieCanvas.value && stats.value.totalPelanggaran > 0
+    ? violationPieCanvas.value.toDataURL('image/png')
+    : ''
 
   const counselorRowsHtml = counselorSummary.value
     .map(
@@ -1340,49 +1558,83 @@ const printReport = () => {
   <meta charset="UTF-8" />
   <title>Laporan Layanan BK - ${escapeHtml(activePeriodLabel.value)}</title>
   <style>
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body { font-family: Arial, sans-serif; color: #0f172a; padding: 28px; line-height: 1.45; }
-    h1 { font-size: 20px; margin: 0 0 4px; }
-    .meta { font-size: 12px; color: #475569; margin-bottom: 20px; }
-    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
-    .card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; }
-    .card-label { font-size: 11px; color: #475569; margin-bottom: 6px; }
+    .banner { background: #0369a1; color: #ffffff; padding: 16px 20px; border-radius: 10px; margin-bottom: 14px; }
+    .banner h1 { font-size: 19px; margin: 0 0 4px; }
+    .meta { font-size: 12px; color: #e0f2fe; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+    .card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; background: #f8fafc; }
+    .card-bk { border-color: #a7f3d0; background: #ecfdf5; }
+    .card-viol { border-color: #fecdd3; background: #fff1f2; }
+    .card-label { font-size: 11px; color: #475569; margin-bottom: 6px; font-weight: bold; }
     .card-val { font-size: 22px; font-weight: bold; }
     .sub { font-size: 11px; color: #64748b; margin-top: 4px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 22px; }
+    .chart-box { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; background: #ffffff; page-break-inside: avoid; }
+    .chart-box.full { grid-column: 1 / -1; }
+    .chart-title { font-size: 13px; font-weight: bold; color: #0369a1; margin-bottom: 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+    .chart-img { width: 100%; max-height: 240px; object-fit: contain; display: block; margin: 0 auto; }
+    h2 { font-size: 15px; margin: 18px 0 8px; color: #0f172a; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
     th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
-    th { background: #f1f5f9; font-weight: bold; }
-    .footer { margin-top: 36px; display: flex; justify-content: flex-end; font-size: 12px; }
+    th { background: #0369a1; color: #ffffff; font-weight: bold; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .footer { margin-top: 32px; display: flex; justify-content: flex-end; font-size: 12px; }
     .sign { text-align: center; width: 220px; }
     .sign-line { margin-top: 64px; border-top: 1px solid #0f172a; padding-top: 4px; }
     @media print { body { padding: 0; } }
   </style>
 </head>
 <body>
-  <h1>Laporan Rekapitulasi Layanan Bimbingan &amp; Konseling</h1>
-  <div class="meta">
-    Periode: <strong>${escapeHtml(activePeriodLabel.value)}</strong> &nbsp;|&nbsp;
-    Guru BK: <strong>${escapeHtml(selectedCounselor.value === 'ALL' ? 'Semua Guru BK' : selectedCounselor.value)}</strong> &nbsp;|&nbsp;
-    Dicetak: ${escapeHtml(new Date().toLocaleDateString('id-ID'))}
+  <div class="banner">
+    <h1>Laporan Rekapitulasi Layanan Bimbingan &amp; Konseling — SMA Negeri 2 Ngawi</h1>
+    <div class="meta">
+      Periode: <strong>${escapeHtml(activePeriodLabel.value)}</strong> &nbsp;|&nbsp;
+      Guru BK: <strong>${escapeHtml(selectedCounselor.value === 'ALL' ? 'Semua Guru BK' : selectedCounselor.value)}</strong> &nbsp;|&nbsp;
+      Dicetak: ${escapeHtml(new Date().toLocaleDateString('id-ID'))}
+    </div>
   </div>
 
   <div class="grid">
-    <div class="card">
+    <div class="card card-bk">
       <div class="card-label">Total Layanan BK</div>
-      <div class="card-val">${stats.value.totalCatatan}</div>
+      <div class="card-val" style="color:#047857;">${stats.value.totalCatatan}</div>
     </div>
     <div class="card">
       <div class="card-label">Jumlah Siswa Terlayani</div>
-      <div class="card-val">${stats.value.uniqueStudentsServed}</div>
+      <div class="card-val" style="color:#0369a1;">${stats.value.uniqueStudentsServed}</div>
     </div>
-    <div class="card">
+    <div class="card card-viol">
       <div class="card-label">Total Kasus Pelanggaran</div>
-      <div class="card-val">${stats.value.totalPelanggaran}</div>
+      <div class="card-val" style="color:#be123c;">${stats.value.totalPelanggaran}</div>
       <div class="sub">Ringan: ${stats.value.violationByLevel.ringan} | Sedang: ${stats.value.violationByLevel.sedang} | Berat: ${stats.value.violationByLevel.berat}</div>
     </div>
     <div class="card">
       <div class="card-label">Siswa Tercatat Melanggar</div>
       <div class="card-val">${stats.value.uniqueStudentsViolated}</div>
     </div>
+  </div>
+
+  <div class="charts-grid">
+    ${monthlyChartImg ? `
+      <div class="chart-box full">
+        <div class="chart-title">Tren Bulanan Layanan &amp; Pelanggaran</div>
+        <img class="chart-img" src="${monthlyChartImg}" alt="Grafik Tren Bulanan" />
+      </div>
+    ` : ''}
+    ${categoryChartImg ? `
+      <div class="chart-box">
+        <div class="chart-title">Rincian Layanan BK Terlaksana</div>
+        <img class="chart-img" src="${categoryChartImg}" alt="Grafik Layanan BK" />
+      </div>
+    ` : ''}
+    ${violationChartImg ? `
+      <div class="chart-box">
+        <div class="chart-title">Statistik Pelanggaran per Bidang</div>
+        <img class="chart-img" src="${violationChartImg}" alt="Grafik Pelanggaran" />
+      </div>
+    ` : ''}
   </div>
 
   <h2 style="font-size:15px;margin:0 0 8px;">Rekap Aktivitas per Guru BK</h2>

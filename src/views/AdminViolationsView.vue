@@ -8,11 +8,8 @@
     <div v-else class="flex-1 w-full bg-white dark:bg-slate-900 flex flex-col lg:grid lg:grid-cols-12 overflow-hidden min-h-0">
       <!-- PANEL KIRI: DAFTAR SISWA DENGAN REKAM PELANGGARAN -->
       <aside
-        class="flex-1 lg:flex-initial border-r border-slate-200 dark:border-slate-800 flex flex-col bg-white dark:bg-slate-900 h-full min-h-0"
-        :class="[
-          mobileView === 'list' ? 'flex' : 'hidden lg:flex',
-          isEditorOpen ? 'lg:hidden' : 'lg:col-span-4 xl:col-span-4 2xl:col-span-3'
-        ]"
+        class="flex-1 lg:flex-initial border-r border-slate-200 dark:border-slate-800 flex flex-col bg-white dark:bg-slate-900 h-full min-h-0 lg:col-span-4 xl:col-span-4 2xl:col-span-3"
+        :class="mobileView === 'list' ? 'flex' : 'hidden lg:flex'"
       >
         <!-- Header Kiri -->
         <div class="p-4 border-b border-slate-200 dark:border-slate-800 space-y-2.5 shrink-0 bg-rose-50/30 dark:bg-slate-900">
@@ -137,42 +134,40 @@
 
       <!-- PANEL KANAN: FORM INPUT PELANGGARAN ATAU RIWAYAT SISWA -->
       <section
-        class="flex-1 flex flex-col bg-[#F8FAFC] dark:bg-slate-950 h-full min-h-0"
-        :class="[
-          mobileView === 'list' ? 'hidden lg:flex' : 'flex',
-          isEditorOpen ? 'lg:col-span-12' : 'lg:col-span-8 xl:col-span-8 2xl:col-span-9'
-        ]"
+        class="flex-1 flex flex-col bg-[#F8FAFC] dark:bg-slate-950 h-full min-h-0 lg:col-span-8 xl:col-span-8 2xl:col-span-9"
+        :class="mobileView === 'list' ? 'hidden lg:flex' : 'flex'"
       >
         <!-- MODE 1: FORM INPUT / EDIT PELANGGARAN -->
         <div v-if="isEditorOpen" class="flex-1 flex flex-col h-full min-h-0">
-          <!-- Header Form -->
-          <div class="px-4 sm:px-6 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0 flex flex-wrap items-center justify-between gap-3">
+          <!-- Header Form (stack rapi di mobile, sejajar di desktop) -->
+          <div class="px-4 sm:px-7 py-3.5 sm:py-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0 flex-1">
               <button
                 type="button"
                 @click="closeEditor"
-                class="w-9 h-9 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 flex items-center justify-center shrink-0 cursor-pointer"
+                class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 flex items-center justify-center shrink-0 cursor-pointer"
+                title="Kembali ke riwayat siswa"
               >
-                <i class="fa-solid fa-arrow-left text-sm"></i>
+                <i class="fa-solid fa-arrow-left text-base"></i>
               </button>
-              <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 flex items-center justify-center shrink-0">
+              <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 flex items-center justify-center shrink-0 text-sm sm:text-base">
                 <i class="fa-solid fa-triangle-exclamation"></i>
               </div>
-              <div class="min-w-0">
-                <h2 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-tight">
+              <div class="min-w-0 flex-1">
+                <h2 class="font-bold text-base sm:text-xl text-slate-900 dark:text-white leading-snug truncate">
                   {{ editingViolationId ? 'Edit Catatan Pelanggaran' : 'Catat Pelanggaran Siswa' }}
                 </h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400">
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
                   Pilih siswa aktif, jenis pelanggaran beserta poin, foto bukti, dan tindak lanjut Guru BK.
                 </p>
               </div>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="flex items-center justify-end gap-2.5 shrink-0 w-full sm:w-auto">
               <button
                 type="button"
                 @click="closeEditor"
-                class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer text-center"
               >
                 Batal
               </button>
@@ -180,30 +175,30 @@
                 type="button"
                 @click="handleSubmit"
                 :disabled="isSubmitting"
-                class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
-                <i v-if="isSubmitting" class="fa-solid fa-spinner fa-spin text-xs"></i>
-                <i v-else class="fa-solid fa-floppy-disk text-xs"></i>
+                <i v-if="isSubmitting" class="fa-solid fa-spinner fa-spin text-sm"></i>
+                <i v-else class="fa-solid fa-floppy-disk text-sm"></i>
                 <span>{{ editingViolationId ? 'Simpan Perubahan' : 'Simpan Pelanggaran' }}</span>
               </button>
             </div>
           </div>
 
-          <!-- Isi Form (Scrollable) -->
-          <div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 min-h-0">
-            <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Isi Form (Scrollable, penuh selebar panel kanan) -->
+          <div class="flex-1 overflow-y-auto p-4 sm:p-5 lg:p-6 min-h-0">
+            <div class="w-full grid grid-cols-1 xl:grid-cols-12 gap-5 lg:gap-6">
               <!-- Kolom Kiri (5 cols): Siswa Aktif, Tanggal, Guru BK, Foto -->
-              <div class="lg:col-span-5 space-y-5">
+              <div class="xl:col-span-5 space-y-5">
                 <!-- 1. Pilih Siswa Aktif -->
-                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3 shadow-2xs">
-                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-3.5 shadow-2xs">
+                  <label class="block text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                     1. Pilih Siswa Aktif <span class="text-rose-500">*</span>
                   </label>
 
-                  <div v-if="formSelectedStudent" class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-2">
+                  <div v-if="formSelectedStudent" class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-2">
                     <div class="min-w-0">
-                      <p class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ formSelectedStudent.nama }}</p>
-                      <p class="text-xs text-slate-600 dark:text-slate-400">
+                      <p class="text-base font-bold text-slate-900 dark:text-white truncate">{{ formSelectedStudent.nama }}</p>
+                      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
                         {{ formSelectedStudent.kelas || 'Kelas -' }}
                         <span v-if="formSelectedStudent.nisn"> &bull; NISN: {{ formSelectedStudent.nisn }}</span>
                       </p>
@@ -212,27 +207,27 @@
                       v-if="!editingViolationId"
                       type="button"
                       @click="form.student_id = ''"
-                      class="text-xs font-semibold text-rose-600 hover:underline shrink-0 cursor-pointer"
+                      class="text-sm font-bold text-rose-600 hover:underline shrink-0 cursor-pointer"
                     >
                       Ganti
                     </button>
                   </div>
 
-                  <div v-else class="space-y-2">
+                  <div v-else class="space-y-2.5">
                     <div class="relative">
-                      <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 text-xs"></i>
+                      <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 text-sm"></i>
                       <input
                         v-model="studentSearchQuery"
                         type="search"
                         placeholder="Ketik nama, kelas, atau NISN siswa..."
-                        class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+                        class="w-full pl-10 pr-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-rose-500"
                       />
                     </div>
-                    <div class="max-h-52 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
-                      <div v-if="isLoadingStudents" class="p-4 text-center text-xs text-slate-400">
+                    <div class="max-h-60 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+                      <div v-if="isLoadingStudents" class="p-4 text-center text-sm text-slate-400">
                         Memuat daftar siswa aktif...
                       </div>
-                      <div v-else-if="filteredActiveStudents.length === 0" class="p-4 text-center text-xs text-slate-400">
+                      <div v-else-if="filteredActiveStudents.length === 0" class="p-4 text-center text-sm text-slate-400">
                         Siswa aktif tidak ditemukan.
                       </div>
                       <button
@@ -240,33 +235,33 @@
                         :key="s.id"
                         type="button"
                         @click="form.student_id = s.id; studentSearchQuery = ''"
-                        class="w-full px-3 py-2 text-left hover:bg-rose-50/60 dark:hover:bg-slate-800 flex items-center justify-between gap-2 cursor-pointer"
+                        class="w-full px-4 py-3 text-left hover:bg-rose-50/60 dark:hover:bg-slate-800 flex items-center justify-between gap-2 cursor-pointer"
                       >
                         <div class="min-w-0">
-                          <p class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">{{ s.nama }}</p>
-                          <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ s.kelas || '-' }} &bull; NISN {{ s.nisn || '-' }}</p>
+                          <p class="text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-100 truncate">{{ s.nama }}</p>
+                          <p class="text-xs text-slate-500 dark:text-slate-400">{{ s.kelas || '-' }} &bull; NISN {{ s.nisn || '-' }}</p>
                         </div>
-                        <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                        <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
                       </button>
                     </div>
                   </div>
                 </div>
 
                 <!-- 2. Tanggal & Guru BK -->
-                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4 shadow-2xs">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4 shadow-2xs">
                   <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
+                    <label class="block text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 mb-2">
                       Tanggal Kejadian
                     </label>
                     <input
                       v-model="form.violation_date"
                       type="date"
-                      class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+                      class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-rose-500"
                     />
                   </div>
 
                   <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
+                    <label class="block text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 mb-2">
                       Guru BK Pencatat
                     </label>
                     <AppSelect
@@ -278,78 +273,102 @@
                 </div>
 
                 <!-- 3. Upload Foto Bukti & Surat Pernyataan -->
-                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4 shadow-2xs">
-                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4 shadow-2xs">
+                  <label class="block text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                     Lampiran Foto (Opsional)
                   </label>
 
                   <!-- Foto Bukti Pelanggaran -->
-                  <div class="space-y-2">
-                    <p class="text-xs font-semibold text-slate-600 dark:text-slate-400">Foto Bukti / Dokumentasi</p>
+                  <div class="space-y-2.5">
+                    <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">Foto Bukti / Dokumentasi</p>
                     <div v-if="form.photo_evidence_url" class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 group">
                       <img
                         :src="getOptimizedImageUrl(form.photo_evidence_url, 600)"
                         alt="Foto Bukti"
-                        class="w-full h-36 object-cover cursor-pointer"
+                        class="w-full h-44 object-cover cursor-pointer"
                         @click="lightboxUrl = form.photo_evidence_url"
                       />
                       <button
                         type="button"
                         @click="form.photo_evidence_url = ''"
-                        class="absolute top-2 right-2 w-7 h-7 rounded-full bg-rose-600 text-white text-xs flex items-center justify-center shadow cursor-pointer"
+                        class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-rose-600 text-white text-sm flex items-center justify-center shadow cursor-pointer"
                         title="Hapus foto bukti"
                       >
                         <i class="fa-solid fa-xmark"></i>
                       </button>
                     </div>
-                    <label v-else class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-rose-400 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer transition-colors">
-                      <i v-if="isUploadingEvidence" class="fa-solid fa-spinner fa-spin"></i>
-                      <i v-else class="fa-solid fa-camera"></i>
-                      <span>{{ isUploadingEvidence ? 'Mengunggah...' : 'Upload Foto Bukti Pelanggaran' }}</span>
-                      <input type="file" accept="image/*" class="hidden" @change="handlePhotoUpload($event, 'evidence')" :disabled="isUploadingEvidence" />
-                    </label>
+                    <div v-else class="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        @click="openCamera('evidence')"
+                        :disabled="isUploadingEvidence"
+                        class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 text-sm font-bold text-rose-700 dark:text-rose-300 cursor-pointer transition-colors disabled:opacity-50"
+                      >
+                        <i v-if="isUploadingEvidence" class="fa-solid fa-spinner fa-spin"></i>
+                        <i v-else class="fa-solid fa-camera"></i>
+                        <span>Kamera</span>
+                      </button>
+                      <label class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-rose-400 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer transition-colors">
+                        <i v-if="isUploadingEvidence" class="fa-solid fa-spinner fa-spin"></i>
+                        <i v-else class="fa-regular fa-image"></i>
+                        <span>{{ isUploadingEvidence ? 'Mengunggah...' : 'Galeri / File' }}</span>
+                        <input ref="evidenceFileInput" type="file" accept="image/*" class="hidden" @change="handlePhotoUpload($event, 'evidence')" :disabled="isUploadingEvidence" />
+                      </label>
+                    </div>
                   </div>
 
                   <!-- Foto Surat Pernyataan -->
-                  <div class="space-y-2">
-                    <p class="text-xs font-semibold text-slate-600 dark:text-slate-400">Foto Surat Pernyataan (jika ada)</p>
+                  <div class="space-y-2.5">
+                    <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">Foto Surat Pernyataan (jika ada)</p>
                     <div v-if="form.photo_statement_url" class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 group">
                       <img
                         :src="getOptimizedImageUrl(form.photo_statement_url, 600)"
                         alt="Surat Pernyataan"
-                        class="w-full h-36 object-cover cursor-pointer"
+                        class="w-full h-44 object-cover cursor-pointer"
                         @click="lightboxUrl = form.photo_statement_url"
                       />
                       <button
                         type="button"
                         @click="form.photo_statement_url = ''"
-                        class="absolute top-2 right-2 w-7 h-7 rounded-full bg-rose-600 text-white text-xs flex items-center justify-center shadow cursor-pointer"
+                        class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-rose-600 text-white text-sm flex items-center justify-center shadow cursor-pointer"
                         title="Hapus foto surat pernyataan"
                       >
                         <i class="fa-solid fa-xmark"></i>
                       </button>
                     </div>
-                    <label v-else class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-rose-400 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer transition-colors">
-                      <i v-if="isUploadingStatement" class="fa-solid fa-spinner fa-spin"></i>
-                      <i v-else class="fa-solid fa-file-signature"></i>
-                      <span>{{ isUploadingStatement ? 'Mengunggah...' : 'Upload Foto Surat Pernyataan' }}</span>
-                      <input type="file" accept="image/*" class="hidden" @change="handlePhotoUpload($event, 'statement')" :disabled="isUploadingStatement" />
-                    </label>
+                    <div v-else class="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        @click="openCamera('statement')"
+                        :disabled="isUploadingStatement"
+                        class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 text-sm font-bold text-rose-700 dark:text-rose-300 cursor-pointer transition-colors disabled:opacity-50"
+                      >
+                        <i v-if="isUploadingStatement" class="fa-solid fa-spinner fa-spin"></i>
+                        <i v-else class="fa-solid fa-camera"></i>
+                        <span>Kamera</span>
+                      </button>
+                      <label class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-rose-400 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer transition-colors">
+                        <i v-if="isUploadingStatement" class="fa-solid fa-spinner fa-spin"></i>
+                        <i v-else class="fa-solid fa-file-signature"></i>
+                        <span>{{ isUploadingStatement ? 'Mengunggah...' : 'Galeri / File' }}</span>
+                        <input ref="statementFileInput" type="file" accept="image/*" class="hidden" @change="handlePhotoUpload($event, 'statement')" :disabled="isUploadingStatement" />
+                      </label>
+                    </div>
                   </div>
                 </div>
               </div>
 
               <!-- Kolom Kanan (7 cols): Pilih Jenis Pelanggaran + Tindak Lanjut -->
-              <div class="lg:col-span-7 space-y-5">
+              <div class="xl:col-span-7 space-y-5">
                 <!-- 4. Jenis Pelanggaran (Dari Tabel Poin Sekolah) -->
-                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3.5 shadow-2xs">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4 shadow-2xs">
                   <div class="flex flex-wrap items-center justify-between gap-2">
-                    <label class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    <label class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                       2. Jenis Pelanggaran <span class="text-rose-500">*</span>
                     </label>
                     <span
                       v-if="selectedCatalogItem"
-                      class="px-3 py-1 rounded-full text-xs font-extrabold border"
+                      class="px-3.5 py-1 rounded-full text-xs sm:text-sm font-extrabold border"
                       :class="getPointSeverityMeta(selectedCatalogItem.points).badge"
                     >
                       +{{ selectedCatalogItem.points }} Poin ({{ getPointSeverityMeta(selectedCatalogItem.points).label }})
@@ -357,33 +376,33 @@
                   </div>
 
                   <!-- Pelanggaran Terpilih -->
-                  <div v-if="selectedCatalogItem" class="p-3.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 flex items-start justify-between gap-3">
+                  <div v-if="selectedCatalogItem" class="p-4 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 flex items-start justify-between gap-3">
                     <div class="min-w-0">
-                      <p class="text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                      <p class="text-xs font-bold text-rose-700 dark:text-rose-300">
                         {{ selectedCatalogItem.categoryId }}. {{ selectedCatalogItem.categoryName }} &bull; {{ selectedCatalogItem.subcategoryName }}
                       </p>
-                      <p class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
+                      <p class="text-base font-bold text-slate-900 dark:text-white mt-1">
                         {{ selectedCatalogItem.code }} — {{ selectedCatalogItem.label }}
                       </p>
                     </div>
                     <button
                       type="button"
                       @click="form.violation_code = ''"
-                      class="text-xs font-semibold text-rose-600 hover:underline shrink-0 cursor-pointer"
+                      class="text-sm font-bold text-rose-600 hover:underline shrink-0 cursor-pointer"
                     >
                       Ubah
                     </button>
                   </div>
 
                   <!-- Pemilih Jenis Pelanggaran -->
-                  <div v-else class="space-y-3">
-                    <div class="flex flex-wrap items-center gap-1.5">
+                  <div v-else class="space-y-3.5">
+                    <div class="flex flex-wrap items-center gap-2">
                       <button
                         v-for="cat in [{ id: 'ALL', name: 'Semua' }, ...VIOLATION_CATEGORIES]"
                         :key="cat.id"
                         type="button"
                         @click="catalogCategoryTab = cat.id"
-                        class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                        class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer"
                         :class="catalogCategoryTab === cat.id
                           ? 'bg-rose-600 text-white'
                           : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'"
@@ -393,17 +412,17 @@
                     </div>
 
                     <div class="relative">
-                      <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 text-xs"></i>
+                      <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 text-sm"></i>
                       <input
                         v-model="catalogSearchQuery"
                         type="search"
                         placeholder="Cari jenis pelanggaran (misal: terlambat, rokok, HP, bolos, seragam)..."
-                        class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+                        class="w-full pl-10 pr-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-rose-500"
                       />
                     </div>
 
-                    <div class="max-h-72 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
-                      <div v-if="filteredCatalogItems.length === 0" class="p-6 text-center text-xs text-slate-400">
+                    <div class="max-h-80 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+                      <div v-if="filteredCatalogItems.length === 0" class="p-6 text-center text-sm text-slate-400">
                         Jenis pelanggaran tidak ditemukan.
                       </div>
                       <button
@@ -411,19 +430,19 @@
                         :key="item.code"
                         type="button"
                         @click="form.violation_code = item.code"
-                        class="w-full px-3.5 py-2.5 text-left hover:bg-rose-50/60 dark:hover:bg-slate-800 flex items-center justify-between gap-3 cursor-pointer"
+                        class="w-full px-4 py-3 text-left hover:bg-rose-50/60 dark:hover:bg-slate-800 flex items-center justify-between gap-3 cursor-pointer"
                       >
                         <div class="min-w-0 flex-1">
-                          <p class="text-[11px] font-semibold text-slate-400">
+                          <p class="text-xs font-semibold text-slate-400">
                             {{ item.categoryId }}. {{ item.categoryName }} &bull; {{ item.subcategoryName }}
                           </p>
-                          <p class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 mt-0.5">
-                            <span class="font-mono text-rose-600 dark:text-rose-400 mr-1">{{ item.code }}</span>
+                          <p class="text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-100 mt-0.5">
+                            <span class="font-mono text-rose-600 dark:text-rose-400 mr-1.5">{{ item.code }}</span>
                             {{ item.label }}
                           </p>
                         </div>
                         <span
-                          class="px-2.5 py-1 rounded-full text-xs font-extrabold shrink-0 border"
+                          class="px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold shrink-0 border"
                           :class="getPointSeverityMeta(item.points).badge"
                         >
                           +{{ item.points }}
@@ -434,9 +453,9 @@
                 </div>
 
                 <!-- 5. Tindak Lanjut Guru BK -->
-                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3 shadow-2xs">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-3.5 shadow-2xs">
                   <div class="flex flex-wrap items-start justify-between gap-2">
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 pt-1">
+                    <label class="block text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 pt-1">
                       3. Tindak Lanjut Guru BK <span class="text-rose-500">*</span>
                     </label>
                     <VoiceInputButton
@@ -666,7 +685,7 @@
     <div
       v-if="lightboxUrl"
       @click.self="lightboxUrl = ''"
-      class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4"
+      class="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-[2px] flex items-center justify-center p-4"
     >
       <div class="relative max-w-3xl max-h-[90vh]">
         <button
@@ -679,6 +698,15 @@
         <img :src="lightboxUrl" alt="Preview Lampiran" class="max-h-[85vh] rounded-2xl shadow-2xl object-contain" />
       </div>
     </div>
+
+    <!-- Modal Kamera Live (Webcam / Kamera HP) -->
+    <CameraCaptureModal
+      :is-open="Boolean(cameraTarget)"
+      :title="cameraTarget === 'evidence' ? 'Foto Bukti Pelanggaran' : 'Foto Surat Pernyataan'"
+      @close="cameraTarget = ''"
+      @capture="onCameraCaptured"
+      @fallback-file="onCameraFallbackFile"
+    />
   </div>
 </template>
 
@@ -689,6 +717,7 @@ import AdminOnlyGuard from '@/components/AdminOnlyGuard.vue'
 import Toast from '@/components/Toast.vue'
 import VoiceInputButton from '@/components/VoiceInputButton.vue'
 import AppSelect from '@/components/AppSelect.vue'
+import CameraCaptureModal from '@/components/CameraCaptureModal.vue'
 import { useAuthStore } from '@/stores/auth'
 import { COUNSELORS } from '@/stores/chat'
 import { useViolationsStore } from '@/stores/violations'
@@ -918,8 +947,30 @@ function appendVoiceToField(field, transcript) {
   form.value[field] = cur ? `${cur} ${chunk}` : chunk
 }
 
-async function handlePhotoUpload(event, target) {
-  const file = event.target.files?.[0]
+const cameraTarget = ref('') // 'evidence' | 'statement' | ''
+const evidenceFileInput = ref(null)
+const statementFileInput = ref(null)
+
+function openCamera(target) {
+  cameraTarget.value = target
+}
+
+async function onCameraCaptured(file) {
+  const target = cameraTarget.value
+  cameraTarget.value = ''
+  if (file && target) {
+    await uploadFileToTarget(file, target)
+  }
+}
+
+function onCameraFallbackFile() {
+  const target = cameraTarget.value
+  cameraTarget.value = ''
+  if (target === 'evidence') evidenceFileInput.value?.click()
+  else if (target === 'statement') statementFileInput.value?.click()
+}
+
+async function uploadFileToTarget(file, target) {
   if (!file) return
   if (target === 'evidence') isUploadingEvidence.value = true
   else isUploadingStatement.value = true
@@ -939,8 +990,14 @@ async function handlePhotoUpload(event, target) {
   } finally {
     if (target === 'evidence') isUploadingEvidence.value = false
     else isUploadingStatement.value = false
-    event.target.value = ''
   }
+}
+
+async function handlePhotoUpload(event, target) {
+  const file = event.target.files?.[0]
+  if (!file) return
+  await uploadFileToTarget(file, target)
+  event.target.value = ''
 }
 
 async function handleSubmit() {

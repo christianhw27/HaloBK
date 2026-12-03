@@ -708,6 +708,55 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function adminGraduateGradeXII(syncSnbp = true) {
+    if (!supabase) return { success: false, message: 'Database belum terhubung.' }
+    if (userRole.value !== 'admin') {
+      return { success: false, message: 'Akses ditolak: Hanya Guru BK (Admin) yang berhak meluluskan kelas XII.' }
+    }
+    try {
+      const { data, error } = await supabase.rpc('admin_graduate_grade_xii', {
+        p_sync_snbp: Boolean(syncSnbp)
+      })
+      if (error) return { success: false, message: error.message }
+      await fetchAllUsers()
+      return data || { success: true, graduated_count: 0 }
+    } catch (err) {
+      return { success: false, message: err.message || 'Gagal meluluskan kelas XII.' }
+    }
+  }
+
+  async function adminPromoteXIToXII() {
+    if (!supabase) return { success: false, message: 'Database belum terhubung.' }
+    if (userRole.value !== 'admin') {
+      return { success: false, message: 'Akses ditolak: Hanya Guru BK (Admin) yang berhak menaikkan kelas.' }
+    }
+    try {
+      const { data, error } = await supabase.rpc('admin_promote_xi_to_xii')
+      if (error) return { success: false, message: error.message }
+      await fetchAllUsers()
+      return data || { success: true, promoted_count: 0 }
+    } catch (err) {
+      return { success: false, message: err.message || 'Gagal menaikkan kelas XI ke XII.' }
+    }
+  }
+
+  async function adminPromoteXToXI(mappings) {
+    if (!supabase) return { success: false, message: 'Database belum terhubung.' }
+    if (userRole.value !== 'admin') {
+      return { success: false, message: 'Akses ditolak: Hanya Guru BK (Admin) yang berhak menaikkan kelas.' }
+    }
+    try {
+      const { data, error } = await supabase.rpc('admin_promote_x_to_xi', {
+        p_mappings: Array.isArray(mappings) ? mappings : []
+      })
+      if (error) return { success: false, message: error.message }
+      await fetchAllUsers()
+      return data || { success: true, promoted_count: 0 }
+    } catch (err) {
+      return { success: false, message: err.message || 'Gagal menaikkan kelas X ke XI.' }
+    }
+  }
+
   return {
     isAuthReady,
     isLoggedIn,
@@ -724,6 +773,9 @@ export const useAuthStore = defineStore('auth', () => {
     adminResetPassword,
     adminUpsertStudentAccounts,
     adminGraduateCohort,
+    adminGraduateGradeXII,
+    adminPromoteXIToXII,
+    adminPromoteXToXI,
     loginWithCredentials,
     refreshUserProfile,
     updateProfile,
