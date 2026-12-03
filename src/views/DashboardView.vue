@@ -5,7 +5,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useAlumniStore } from '@/stores/alumni'
 import DetailModal from '@/components/DetailModal.vue'
 import { CATEGORY_COLORS } from '@/lib/initialData'
-import { getInstitutionLogo } from '@/lib/campusList'
+import { getInstitutionLogo, normalizeCampusName } from '@/lib/campusList'
 import Chart from 'chart.js/auto'
 
 const router = useRouter()
@@ -131,7 +131,8 @@ const topCampusData = computed(() => {
     if (a.category === 'Masa Tunggu' || a.category === 'Belum Lapor Diri') return
     if (selectedChartCohort.value !== 'ALL' && String(a.cohort) !== String(selectedChartCohort.value)) return
 
-    const rawInst = a.institution ? a.institution.split('(')[0].trim() : ''
+    const canonicalInst = normalizeCampusName(a.institution || '', a.category)
+    const rawInst = canonicalInst ? canonicalInst.split('(')[0].trim() : ''
     if (!rawInst) return
 
     const lower = rawInst.toLowerCase()

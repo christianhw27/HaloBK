@@ -7,6 +7,7 @@ import { processAndUploadPhoto, isCloudinaryConfigured } from '@/lib/cloudinary'
 import { compressImage } from '@/lib/imageHelper'
 import CampusCombobox from '@/components/CampusCombobox.vue'
 import ProdiCombobox from '@/components/ProdiCombobox.vue'
+import AppSelect from '@/components/AppSelect.vue'
 
 const router = useRouter()
 const alumniStore = useAlumniStore()
@@ -363,34 +364,34 @@ async function handleSubmit() {
             <label for="input-category" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Kategori Karir / Pendidikan <span class="text-rose-500">*</span>
             </label>
-            <select
+            <AppSelect
               id="input-category"
               v-model="form.category"
               @change="onCategoryChange"
-              class="w-full px-3.5 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm sm:text-base text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 transition-colors"
-            >
-              <option value="PTN">PTN (Perguruan Tinggi Negeri)</option>
-              <option value="PTS">PTS (Perguruan Tinggi Swasta)</option>
-              <option value="Kedinasan">Sekolah Kedinasan</option>
-              <option value="TNI/Polri">TNI / Polri</option>
-              <option value="Bekerja">Dunia Kerja / Karyawan</option>
-              <option value="Wirausaha">Wirausaha / UMKM / Bisnis</option>
-              <option value="Pelatihan / LPK">Pelatihan / LPK / Luar Negeri</option>
-              <option value="Belum Lapor Diri">Belum Lapor Diri / Persiapan Ulang</option>
-            </select>
+              :options="[
+                { value: 'PTN', label: 'PTN (Perguruan Tinggi Negeri)' },
+                { value: 'PTS', label: 'PTS (Perguruan Tinggi Swasta)' },
+                { value: 'Kedinasan', label: 'Sekolah Kedinasan' },
+                { value: 'TNI/Polri', label: 'TNI / Polri' },
+                { value: 'Bekerja', label: 'Dunia Kerja / Karyawan' },
+                { value: 'Wirausaha', label: 'Wirausaha / UMKM / Bisnis' },
+                { value: 'Pelatihan / LPK', label: 'Pelatihan / LPK / Luar Negeri' },
+                { value: 'Belum Lapor Diri', label: 'Belum Lapor Diri / Persiapan Ulang' }
+              ]"
+              placeholder="Pilih Kategori"
+            />
           </div>
 
           <div>
             <label for="input-pathway" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Jalur Masuk / Seleksi <span class="text-rose-500">*</span>
             </label>
-            <select
+            <AppSelect
               id="input-pathway"
               v-model="form.pathway"
-              class="w-full px-3.5 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm sm:text-base text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 transition-colors"
-            >
-              <option v-for="p in pathwaysByCategory[form.category]" :key="p" :value="p">{{ p }}</option>
-            </select>
+              :options="pathwaysByCategory[form.category] || []"
+              placeholder="Pilih Jalur Masuk"
+            />
           </div>
 
           <div class="sm:col-span-2">

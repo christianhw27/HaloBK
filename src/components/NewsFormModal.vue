@@ -4,6 +4,7 @@ import { useNewsStore } from '@/stores/news'
 import { NEWS_CATEGORIES } from '@/lib/starterNews'
 import { compressImage } from '@/lib/imageHelper'
 import { processAndUploadPhoto, isCloudinaryConfigured } from '@/lib/cloudinary'
+import AppSelect from '@/components/AppSelect.vue'
 
 const props = defineProps({
   isOpen: {
@@ -159,7 +160,7 @@ async function handleSubmit() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="news-form-title"
-      class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+      class="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
       @click.self="emit('close')"
     >
       <div class="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
@@ -217,15 +218,12 @@ async function handleSubmit() {
               <label for="news-category-select" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Kategori <span class="text-rose-600">*</span>
               </label>
-              <select
+              <AppSelect
                 id="news-category-select"
                 v-model="form.category"
-                class="w-full px-3.5 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm sm:text-base text-slate-900 dark:text-white"
-              >
-                <option v-for="cat in NEWS_CATEGORIES" :key="cat" :value="cat">
-                  {{ cat }}
-                </option>
-              </select>
+                :options="NEWS_CATEGORIES"
+                placeholder="Pilih Kategori"
+              />
             </div>
 
             <div>

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import AdminOnlyGuard from '@/components/AdminOnlyGuard.vue'
 import Toast from '@/components/Toast.vue'
+import AppSelect from '@/components/AppSelect.vue'
 import * as XLSX from 'xlsx'
 
 const route = useRoute()
@@ -659,23 +660,29 @@ function downloadAccountTemplate() {
         </div>
 
         <div class="flex items-center gap-2">
-          <select
-            v-model="userRoleFilter"
-            class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-[#4F46E5] focus:outline-none"
-          >
-            <option value="all">Semua Peran</option>
-            <option value="siswa">Siswa Aktif</option>
-            <option value="admin">Guru BK (Admin)</option>
-            <option value="user">Alumni / Umum</option>
-          </select>
+          <div class="w-40">
+            <AppSelect
+              v-model="userRoleFilter"
+              :options="[
+                { value: 'all', label: 'Semua Peran' },
+                { value: 'siswa', label: 'Siswa Aktif' },
+                { value: 'admin', label: 'Guru BK (Admin)' },
+                { value: 'user', label: 'Alumni / Umum' }
+              ]"
+              :active-highlight="userRoleFilter !== 'all'"
+            />
+          </div>
 
-          <select
-            v-model="userClassFilter"
-            class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-[#4F46E5] focus:outline-none"
-          >
-            <option value="all">Semua Kelas</option>
-            <option v-for="cls in availableUserClasses" :key="cls" :value="cls">Kelas {{ cls }}</option>
-          </select>
+          <div class="w-40">
+            <AppSelect
+              v-model="userClassFilter"
+              :options="[
+                { value: 'all', label: 'Semua Kelas' },
+                ...availableUserClasses.map(cls => ({ value: cls, label: `Kelas ${cls}` }))
+              ]"
+              :active-highlight="userClassFilter !== 'all'"
+            />
+          </div>
         </div>
       </div>
 
@@ -998,11 +1005,15 @@ function downloadAccountTemplate() {
           </div>
           <div>
             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Peran (Role)</label>
-            <select v-model="editUserForm.role" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-              <option value="siswa">Siswa Aktif</option>
-              <option value="user">Alumni / Umum</option>
-              <option value="admin">Guru BK (Admin)</option>
-            </select>
+            <AppSelect
+              v-model="editUserForm.role"
+              :options="[
+                { value: 'siswa', label: 'Siswa Aktif' },
+                { value: 'user', label: 'Alumni / Umum' },
+                { value: 'admin', label: 'Guru BK (Admin)' }
+              ]"
+              placeholder="Pilih Peran"
+            />
           </div>
           <div>
             <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Angkatan</label>

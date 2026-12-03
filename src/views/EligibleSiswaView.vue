@@ -9,6 +9,8 @@ import ConfirmModal from '@/components/ConfirmModal.vue'
 import Toast from '@/components/Toast.vue'
 import CampusCombobox from '@/components/CampusCombobox.vue'
 import ProdiCombobox from '@/components/ProdiCombobox.vue'
+import SubjectCombobox from '@/components/SubjectCombobox.vue'
+import EligibleArchivePanel from '@/components/EligibleArchivePanel.vue'
 import { findSnpmbPtn, getProdiListForCampus } from '@/lib/snpmbService'
 
 const router = useRouter()
@@ -645,19 +647,23 @@ async function handleDeleteCert(id) {
               <div class="text-slate-400 text-[11px] font-semibold uppercase">Status Pilihan:</div>
               <span
                 class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold"
-                :class="eligibleStore.myEligibleData?.choice_status === 'approved'
-                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300/60'
-                  : (eligibleStore.myEligibleData?.choice_status === 'rejected'
-                    ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-300/80 dark:border-rose-800'
-                    : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300/60')"
+                :class="eligibleStore.myEligibleData?.is_withdrawn
+                  ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-300/80 dark:border-rose-800'
+                  : eligibleStore.myEligibleData?.choice_status === 'approved'
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300/60'
+                    : (eligibleStore.myEligibleData?.choice_status === 'rejected'
+                      ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-300/80 dark:border-rose-800'
+                      : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300/60')"
               >
-                <span v-if="eligibleStore.myEligibleData?.choice_status === 'rejected'" class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
-                <i v-else :class="eligibleStore.myEligibleData?.choice_status === 'approved' ? 'fa-solid fa-check-double' : 'fa-solid fa-clock'"></i>
+                <span v-if="!eligibleStore.myEligibleData?.is_withdrawn && eligibleStore.myEligibleData?.choice_status === 'rejected'" class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+                <i v-else :class="eligibleStore.myEligibleData?.is_withdrawn ? 'fa-solid fa-user-xmark' : (eligibleStore.myEligibleData?.choice_status === 'approved' ? 'fa-solid fa-check-double' : 'fa-solid fa-clock')"></i>
                 <span>
                   {{
-                    eligibleStore.myEligibleData?.choice_status === 'approved'
-                      ? 'ACC Guru BK'
-                      : (eligibleStore.myEligibleData?.choice_status === 'rejected' ? 'Perlu Revisi' : 'Belum ACC')
+                    eligibleStore.myEligibleData?.is_withdrawn
+                      ? 'Mengundurkan Diri (Dikunci)'
+                      : eligibleStore.myEligibleData?.choice_status === 'approved'
+                        ? 'ACC Guru BK'
+                        : (eligibleStore.myEligibleData?.choice_status === 'rejected' ? 'Perlu Revisi' : 'Belum ACC')
                   }}
                 </span>
               </span>
@@ -696,6 +702,40 @@ async function handleDeleteCert(id) {
               </span>
             </div>
           </div>
+        </div>
+
+        <!-- BANNER STATUS MENGUNDURKAN DIRI -->
+        <div
+          v-if="eligibleStore.myEligibleData?.is_withdrawn"
+          class="mt-4 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          role="alert"
+        >
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-xs mt-0.5 sm:mt-0">
+              <i class="fa-solid fa-user-xmark text-sm"></i>
+            </div>
+            <div class="text-xs sm:text-sm text-rose-900 dark:text-rose-200 space-y-0.5">
+              <p class="font-bold">
+                Status: Mengundurkan Diri dari Seleksi SNBP
+              </p>
+              <p class="text-rose-800/90 dark:text-rose-300/90 leading-relaxed">
+                Pilihan PTN &amp; Prodi Anda <strong>dikunci</strong> oleh Guru BK
+                <template v-if="eligibleStore.myEligibleData?.withdrawn_reason">
+                  (Alasan: <strong>{{ eligibleStore.myEligibleData.withdrawn_reason }}</strong>)
+                </template>.
+                Namun Anda <strong>tetap wajib mengisi Nilai Rapor S1–S5</strong> untuk keperluan arsip dan data BK.
+              </p>
+            </div>
+          </div>
+
+          <button
+            v-if="activeTab !== 'nilai'"
+            type="button"
+            @click="activeTab = 'nilai'"
+            class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors shadow-xs shrink-0 cursor-pointer"
+          >
+            Isi Nilai Rapor
+          </button>
         </div>
 
         <!-- BANNER PERINGATAN REVISI DARI GURU BK -->
@@ -931,21 +971,14 @@ async function handleDeleteCert(id) {
                 </span>
 
                 <div class="relative flex-1 min-w-0">
-                  <select
+                  <SubjectCombobox
                     v-model="row.subject_id"
+                    :subjects="eligibleStore.masterSubjects"
+                    :disabled-ids="selectedSubjectIds"
                     :disabled="!eligibleStore.canEditGrades"
-                    class="w-full pl-2.5 pr-7 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0284C7] disabled:opacity-75 transition-colors truncate"
-                  >
-                    <option value="">-- Pilih Mata Pelajaran --</option>
-                    <option
-                      v-for="s in eligibleStore.masterSubjects"
-                      :key="s.id"
-                      :value="s.id"
-                      :disabled="selectedSubjectIds.has(s.id) && row.subject_id !== s.id"
-                    >
-                      {{ s.name }}
-                    </option>
-                  </select>
+                    size="sm"
+                    placeholder="-- Pilih Mata Pelajaran --"
+                  />
                 </div>
 
                 <button
@@ -1037,21 +1070,14 @@ async function handleDeleteCert(id) {
               <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                 <tr v-for="(row, idx) in gradesRows" :key="'desk-row-' + idx" class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                   <td class="p-2.5">
-                    <select
+                    <SubjectCombobox
                       v-model="row.subject_id"
+                      :subjects="eligibleStore.masterSubjects"
+                      :disabled-ids="selectedSubjectIds"
                       :disabled="!eligibleStore.canEditGrades"
-                      class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium focus:ring-1 focus:ring-[#0284C7] disabled:opacity-75"
-                    >
-                      <option value="">-- Pilih Mata Pelajaran --</option>
-                      <option
-                        v-for="s in eligibleStore.masterSubjects"
-                        :key="s.id"
-                        :value="s.id"
-                        :disabled="selectedSubjectIds.has(s.id) && row.subject_id !== s.id"
-                      >
-                        {{ s.name }}
-                      </option>
-                    </select>
+                      size="sm"
+                      placeholder="-- Pilih Mata Pelajaran --"
+                    />
                   </td>
 
                   <td class="p-2 text-center" v-for="sNum in [1, 2, 3, 4, 5]" :key="sNum">
@@ -1143,55 +1169,81 @@ async function handleDeleteCert(id) {
 
         <!-- FORM UPLOAD SERTIFIKAT -->
         <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
-          <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-            Unggah Sertifikat Prestasi Pendukung
-          </h2>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Judul Sertifikat / Nama Kejuaraan
-              </label>
-              <input
-                type="text"
-                v-model="certTitle"
-                placeholder="Contoh: Juara 1 OSN Matematika Tingkat Provinsi"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
-              />
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                Unggah Sertifikat Prestasi Pendukung
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                Maksimal <strong>3 sertifikat</strong> terbaik. Setiap sertifikat akan divalidasi (ACC) oleh Guru BK.
+              </p>
             </div>
-
-            <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Berkas Foto Sertifikat (JPG / PNG / WebP, Maks. 5MB)
-              </label>
-              <input
-                ref="certFileInput"
-                type="file"
-                accept="image/png, image/jpeg, image/jpg, image/webp"
-                @change="handleFileSelect"
-                class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-sky-50 dark:file:bg-sky-950/60 file:text-[#0284C7] dark:file:text-sky-300 hover:file:bg-sky-100 cursor-pointer"
-              />
-            </div>
+            <span
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shrink-0 self-start sm:self-auto"
+              :class="eligibleStore.myCertificates.length >= 3
+                ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
+                : 'bg-sky-50 text-[#0369A1] border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800'"
+            >
+              <i class="fa-solid fa-award text-[11px]"></i>
+              <span>{{ eligibleStore.myCertificates.length }} / 3 Sertifikat</span>
+            </span>
           </div>
 
-          <div class="flex justify-end">
-            <button
-              type="button"
-              @click="submitCertificate"
-              :disabled="isUploadingCert || !certTitle || !certFile"
-              class="px-5 py-2.5 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white font-bold text-sm shadow-sm transition-all flex items-center gap-2 disabled:opacity-50"
-            >
-              <i v-if="isUploadingCert" class="fa-solid fa-spinner fa-spin"></i>
-              <i v-else class="fa-solid fa-cloud-arrow-up"></i>
-              <span>{{ isUploadingCert ? 'Mengunggah ke Cloud...' : 'Unggah Sertifikat' }}</span>
-            </button>
+          <div
+            v-if="eligibleStore.myCertificates.length >= 3"
+            class="p-3.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 text-xs sm:text-sm text-amber-900 dark:text-amber-200 flex items-center gap-2.5"
+          >
+            <i class="fa-solid fa-circle-info text-amber-600 shrink-0"></i>
+            <span>Kuota unggah sudah penuh (maksimal 3 sertifikat). Hapus salah satu sertifikat yang belum di-ACC jika ingin mengganti.</span>
+          </div>
+
+          <div v-else class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Judul Sertifikat / Nama Kejuaraan
+                </label>
+                <input
+                  type="text"
+                  v-model="certTitle"
+                  placeholder="Contoh: Juara 1 OSN Matematika Tingkat Provinsi"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+                />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Berkas Foto Sertifikat (JPG / PNG / WebP, Maks. 5MB)
+                </label>
+                <input
+                  ref="certFileInput"
+                  type="file"
+                  accept="image/png, image/jpeg, image/jpg, image/webp"
+                  @change="handleFileSelect"
+                  class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-sky-50 dark:file:bg-sky-950/60 file:text-[#0284C7] dark:file:text-sky-300 hover:file:bg-sky-100 cursor-pointer"
+                />
+              </div>
+            </div>
+
+            <div class="flex justify-end">
+              <button
+                type="button"
+                @click="submitCertificate"
+                :disabled="isUploadingCert || !certTitle || !certFile || eligibleStore.myCertificates.length >= 3"
+                class="px-5 py-2.5 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white font-bold text-sm shadow-sm transition-all flex items-center gap-2 disabled:opacity-50"
+              >
+                <i v-if="isUploadingCert" class="fa-solid fa-spinner fa-spin"></i>
+                <i v-else class="fa-solid fa-cloud-arrow-up"></i>
+                <span>{{ isUploadingCert ? 'Mengunggah ke Cloud...' : 'Unggah Sertifikat' }}</span>
+              </button>
+            </div>
           </div>
         </div>
 
         <!-- DAFTAR SERTIFIKAT TERSIMPAN -->
         <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
           <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
-            Daftar Sertifikat Terunggah ({{ eligibleStore.myCertificates.length }})
+            Daftar Sertifikat Terunggah ({{ eligibleStore.myCertificates.length }} / 3)
           </h3>
 
           <div v-if="eligibleStore.myCertificates.length === 0" class="text-center py-8 text-slate-400 text-sm">
@@ -1202,28 +1254,63 @@ async function handleDeleteCert(id) {
             <div
               v-for="cert in eligibleStore.myCertificates"
               :key="cert.id"
-              class="p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-2.5 bg-slate-50/50 dark:bg-slate-800/40"
+              class="p-3.5 rounded-2xl border space-y-2.5 bg-slate-50/50 dark:bg-slate-800/40"
+              :class="cert.status === 'approved'
+                ? 'border-emerald-200 dark:border-emerald-800/70'
+                : cert.status === 'rejected'
+                  ? 'border-rose-200 dark:border-rose-800/70'
+                  : 'border-slate-200/80 dark:border-slate-800'"
             >
-              <div class="h-36 rounded-xl overflow-hidden bg-slate-900 border border-slate-200 dark:border-slate-700">
+              <div class="relative h-36 rounded-xl overflow-hidden bg-slate-900 border border-slate-200 dark:border-slate-700">
                 <img :src="cert.image_url" :alt="cert.title" class="w-full h-full object-cover" />
+                <span
+                  class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold border shadow-xs backdrop-blur-xs"
+                  :class="cert.status === 'approved'
+                    ? 'bg-emerald-600/95 text-white border-emerald-500'
+                    : cert.status === 'rejected'
+                      ? 'bg-rose-600/95 text-white border-rose-500'
+                      : 'bg-amber-500/95 text-white border-amber-400'"
+                >
+                  {{
+                    cert.status === 'approved'
+                      ? 'ACC Guru BK'
+                      : cert.status === 'rejected'
+                        ? 'Perlu Revisi'
+                        : 'Menunggu ACC'
+                  }}
+                </span>
               </div>
               <div class="flex items-start justify-between gap-2">
                 <span class="text-xs font-bold text-slate-800 dark:text-slate-200 line-clamp-2">
                   {{ cert.title }}
                 </span>
                 <button
+                  v-if="cert.status !== 'approved'"
                   type="button"
                   @click="handleDeleteCert(cert.id)"
-                  class="text-slate-400 hover:text-rose-600 transition-colors p-1"
+                  class="text-slate-400 hover:text-rose-600 transition-colors p-1 shrink-0"
                   title="Hapus sertifikat"
                 >
                   <i class="fa-solid fa-trash-can text-xs"></i>
                 </button>
+                <span
+                  v-else
+                  class="text-emerald-600 dark:text-emerald-400 p-1 shrink-0"
+                  title="Sudah di-ACC Guru BK (Terkunci)"
+                >
+                  <i class="fa-solid fa-lock text-xs"></i>
+                </span>
               </div>
             </div>
           </div>
         </div>
       </section>
+
+      <!-- TAB 4: ARSIP ELIGIBLE TAHUNAN (NILAI & SERTIFIKAT DISEMBUNYIKAN) -->
+      <EligibleArchivePanel
+        v-if="activeTab === 'arsip'"
+        :is-admin="false"
+      />
 
     </main>
     </div>

@@ -4,6 +4,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useAlumniStore } from '@/stores/alumni'
 import PublicNavbar from '@/components/PublicNavbar.vue'
 import { processAndUploadPhoto, isCloudinaryConfigured } from '@/lib/cloudinary'
+import AppSelect from '@/components/AppSelect.vue'
 
 const authStore = useAuthStore()
 const alumniStore = useAlumniStore()
@@ -654,15 +655,12 @@ onMounted(async () => {
               <label for="jenis_tinggal" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                 Jenis Tinggal <span class="text-rose-500">*</span>
               </label>
-              <select
+              <AppSelect
                 id="jenis_tinggal"
                 v-model="form.jenis_tinggal"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#0284C7] focus:ring-4 focus:ring-sky-600/20 transition-all"
-              >
-                <option v-for="opt in JENIS_TINGGAL_OPTIONS" :key="opt" :value="opt">
-                  {{ opt }}
-                </option>
-              </select>
+                :options="JENIS_TINGGAL_OPTIONS"
+                placeholder="Pilih Jenis Tinggal"
+              />
             </div>
 
             <!-- ALAT TRANSPORTASI -->
@@ -670,15 +668,12 @@ onMounted(async () => {
               <label for="transportasi" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                 Alat Transportasi ke Sekolah <span class="text-rose-500">*</span>
               </label>
-              <select
+              <AppSelect
                 id="transportasi"
                 v-model="form.alat_transportasi"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#0284C7] focus:ring-4 focus:ring-sky-600/20 transition-all"
-              >
-                <option v-for="opt in TRANSPORT_OPTIONS" :key="opt" :value="opt">
-                  {{ opt }}
-                </option>
-              </select>
+                :options="TRANSPORT_OPTIONS"
+                placeholder="Pilih Alat Transportasi"
+              />
             </div>
 
             <!-- NOMOR WA SISWA -->

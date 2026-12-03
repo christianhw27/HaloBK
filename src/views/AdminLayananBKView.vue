@@ -1042,8 +1042,48 @@ const destroyCharts = () => {
   }
 }
 
+const createSliceLabelsPlugin = (id) => ({
+  id,
+  afterDatasetsDraw(chart) {
+    try {
+      const { ctx, data } = chart
+      const dataset = data.datasets[0]
+      const meta = chart.getDatasetMeta(0)
+      if (!meta || !meta.data || !dataset) return
+
+      const total = dataset.data.reduce((sum, v) => sum + (Number(v) || 0), 0)
+      if (total === 0) return
+
+      ctx.save()
+      ctx.font = 'bold 11px Poppins, sans-serif'
+      ctx.fillStyle = '#ffffff'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+
+      meta.data.forEach((element, i) => {
+        const val = Number(dataset.data[i]) || 0
+        const pct = (val / total) * 100
+        if (pct >= 5 && element && typeof element.tooltipPosition === 'function') {
+          const pos = element.tooltipPosition()
+          if (pos && typeof pos.x === 'number' && !isNaN(pos.x)) {
+            ctx.save()
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.55)'
+            ctx.shadowBlur = 4
+            ctx.fillText(`${pct.toFixed(1)}%`, pos.x, pos.y)
+            ctx.restore()
+          }
+        }
+      })
+      ctx.restore()
+    } catch (e) {
+      console.warn(`${id} error:`, e)
+    }
+  }
+})
+
 const renderCharts = () => {
   destroyCharts()
+  const isDark = document.documentElement.classList.contains('dark')
 
   if (monthlyChartCanvas.value) {
     const slots = getMonthSlots()
@@ -1077,9 +1117,43 @@ const renderCharts = () => {
           }
         ]
       },
+      plugins: [
+        {
+          id: 'monthlyBarLabelsPlugin',
+          afterDatasetsDraw(chart) {
+            try {
+              const { ctx, data } = chart
+              ctx.save()
+              ctx.textAlign = 'center'
+              ctx.textBaseline = 'bottom'
+              ctx.font = 'bold 11px Poppins, sans-serif'
+              ctx.fillStyle = isDark ? '#f1f5f9' : '#0f172a'
+
+              data.datasets.forEach((dataset, datasetIndex) => {
+                if (!chart.isDatasetVisible(datasetIndex)) return
+                const meta = chart.getDatasetMeta(datasetIndex)
+                if (!meta || !meta.data) return
+
+                meta.data.forEach((bar, index) => {
+                  const val = Number(dataset.data[index]) || 0
+                  if (val > 0 && bar && typeof bar.x === 'number' && typeof bar.y === 'number') {
+                    ctx.fillText(String(val), bar.x, bar.y - 4)
+                  }
+                })
+              })
+              ctx.restore()
+            } catch (e) {
+              console.warn('monthlyBarLabelsPlugin error:', e)
+            }
+          }
+        }
+      ],
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        layout: {
+          padding: { top: 20 }
+        },
         plugins: {
           legend: {
             position: 'top',
@@ -1089,7 +1163,8 @@ const renderCharts = () => {
         scales: {
           y: {
             beginAtZero: true,
-            ticks: { precision: 0 },
+            grace: '18%',
+            ticks: { precision: 0, font: { size: 11, family: 'Poppins' } },
             grid: { color: 'rgba(148, 163, 184, 0.15)' }
           },
           x: {
@@ -1111,11 +1186,12 @@ const renderCharts = () => {
             data: activeServices.map((c) => c.count),
             backgroundColor: activeServices.map((c) => c.color),
             borderWidth: 2,
-            borderColor: '#ffffff',
+            borderColor: isDark ? '#0f172a' : '#ffffff',
             hoverOffset: 6
           }
         ]
       },
+      plugins: [createSliceLabelsPlugin('categorySliceLabelsPlugin')],
       options: {
         responsive: true,
         maintainAspectRatio: false,
@@ -1141,11 +1217,12 @@ const renderCharts = () => {
             data: activeViols.map((v) => v.count),
             backgroundColor: activeViols.map((v) => v.color),
             borderWidth: 2,
-            borderColor: '#ffffff',
+            borderColor: isDark ? '#0f172a' : '#ffffff',
             hoverOffset: 6
           }
         ]
       },
+      plugins: [createSliceLabelsPlugin('violationSliceLabelsPlugin')],
       options: {
         responsive: true,
         maintainAspectRatio: false,

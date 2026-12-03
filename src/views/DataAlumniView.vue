@@ -1,10 +1,11 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useAlumniStore } from '@/stores/alumni'
 import DetailModal from '@/components/DetailModal.vue'
 import EditModal from '@/components/EditModal.vue'
+import AppSelect from '@/components/AppSelect.vue'
 import { CATEGORY_COLORS } from '@/lib/initialData'
 import { getInstitutionLogo } from '@/lib/campusList'
 
@@ -29,6 +30,28 @@ const isEditModalOpen = ref(false)
 const currentPage = ref(1)
 const itemsPerPage = 12
 const viewMode = ref('grid') // 'grid' | 'table'
+
+// Input pencarian lokal dengan debounce 150ms agar pengetikan tetap mulus pada ribuan data
+const searchInput = ref(alumniStore.searchQuery || '')
+let searchDebounceTimer = null
+
+watch(searchInput, (val) => {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+  searchDebounceTimer = setTimeout(() => {
+    alumniStore.searchQuery = val
+    currentPage.value = 1
+  }, 150)
+})
+
+watch(() => alumniStore.searchQuery, (val) => {
+  if (val !== searchInput.value) {
+    searchInput.value = val || ''
+  }
+})
+
+onUnmounted(() => {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+})
 
 const cohorts = ['ALL', '2027', '2026', '2025', '2024', '2023', '2022', '2021', '2020']
 const categories = ['ALL', 'Siswa Aktif', 'PTN', 'PTS', 'Kedinasan', 'TNI/Polri', 'Bekerja', 'Wirausaha', 'Pelatihan / LPK', 'Belum Lapor Diri']
@@ -74,8 +97,17 @@ function setCategory(cat) {
 }
 
 function clearFilters() {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+  searchInput.value = ''
   alumniStore.selectedCohort = 'ALL'
   alumniStore.selectedCategory = 'ALL'
+  alumniStore.searchQuery = ''
+  currentPage.value = 1
+}
+
+function clearSearch() {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+  searchInput.value = ''
   alumniStore.searchQuery = ''
   currentPage.value = 1
 }
@@ -175,15 +207,14 @@ function openWhatsApp(phone, name, inst) {
             <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 text-sm" aria-hidden="true"></i>
             <input
               id="alumni-search"
-              v-model="alumniStore.searchQuery"
-              @input="currentPage = 1"
+              v-model="searchInput"
               type="text"
               placeholder="Cari nama alumni, kampus, posisi, prodi..."
               class="w-full pl-9 pr-8 py-2.5 sm:py-2 rounded-xl bg-white dark:bg-slate-800 border border-[#CBD5E1] dark:border-slate-700 text-sm text-[#0F172A] dark:text-white placeholder:text-[#64748B] focus:outline-none focus:border-[#0284C7] focus:ring-4 focus:ring-sky-600/20 transition-all"
             />
             <button
-              v-if="alumniStore.searchQuery"
-              @click="alumniStore.searchQuery = ''; currentPage = 1"
+              v-if="searchInput"
+              @click="clearSearch"
               type="button"
               class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm p-1"
               aria-label="Bersihkan pencarian"
@@ -193,19 +224,17 @@ function openWhatsApp(phone, name, inst) {
           </div>
 
           <!-- Dropdown Filter Angkatan -->
-          <div class="relative w-full sm:w-52 shrink-0">
-            <i class="fa-regular fa-calendar text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 text-sm pointer-events-none" aria-hidden="true"></i>
-            <select
+          <div class="w-full sm:w-52 shrink-0">
+            <AppSelect
               v-model="alumniStore.selectedCohort"
               @change="currentPage = 1"
-              class="w-full appearance-none pl-9 pr-8 py-2.5 sm:py-2 rounded-xl bg-white dark:bg-slate-800 border border-[#CBD5E1] dark:border-slate-700 text-sm font-medium text-[#334155] dark:text-slate-200 focus:outline-none focus:border-[#0284C7] focus:ring-4 focus:ring-sky-600/20 cursor-pointer"
-            >
-              <option value="ALL">Semua Angkatan</option>
-              <option v-for="c in cohorts.filter(x => x !== 'ALL')" :key="c" :value="c">
-                Angkatan {{ c }}
-              </option>
-            </select>
-            <i class="fa-solid fa-chevron-down text-xs text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+              icon="fa-regular fa-calendar"
+              :options="[
+                { value: 'ALL', label: 'Semua Angkatan' },
+                ...cohorts.filter(x => x !== 'ALL').map(c => ({ value: c, label: `Angkatan ${c}` }))
+              ]"
+              :active-highlight="alumniStore.selectedCohort !== 'ALL'"
+            />
           </div>
         </div>
 

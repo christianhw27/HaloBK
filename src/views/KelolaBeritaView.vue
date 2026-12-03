@@ -8,6 +8,7 @@ import AdminOnlyGuard from '@/components/AdminOnlyGuard.vue'
 import NewsFormModal from '@/components/NewsFormModal.vue'
 import NewsReaderModal from '@/components/NewsReaderModal.vue'
 import TickerEditModal from '@/components/TickerEditModal.vue'
+import AppSelect from '@/components/AppSelect.vue'
 
 const newsStore = useNewsStore()
 const authStore = useAuthStore()
@@ -496,30 +497,30 @@ onUnmounted(() => {
 
           <div class="md:col-span-3">
             <label for="admin-news-category" class="sr-only">Filter kategori</label>
-            <select
+            <AppSelect
               id="admin-news-category"
               v-model="categoryFilter"
-              class="w-full min-h-[42px] px-3 py-2 text-sm sm:text-base bg-slate-50 dark:bg-slate-800/80 border border-[#CBD5E1] dark:border-slate-700 rounded-[10px] text-[#0F172A] dark:text-white focus:outline-none focus:border-[#0284C7] focus:ring-4 focus:ring-sky-600/20"
-            >
-              <option value="ALL">Semua Kategori</option>
-              <option v-for="cat in NEWS_CATEGORIES" :key="cat" :value="cat">
-                {{ cat }}
-              </option>
-            </select>
+              :options="[
+                { value: 'ALL', label: 'Semua Kategori' },
+                ...NEWS_CATEGORIES.map(cat => ({ value: cat, label: cat }))
+              ]"
+              :active-highlight="categoryFilter !== 'ALL'"
+            />
           </div>
 
           <div class="md:col-span-2">
             <label for="admin-news-status" class="sr-only">Filter status</label>
-            <select
+            <AppSelect
               id="admin-news-status"
               v-model="statusFilter"
-              class="w-full min-h-[42px] px-3 py-2 text-sm sm:text-base bg-slate-50 dark:bg-slate-800/80 border border-[#CBD5E1] dark:border-slate-700 rounded-[10px] text-[#0F172A] dark:text-white focus:outline-none focus:border-[#0284C7] focus:ring-4 focus:ring-sky-600/20"
-            >
-              <option value="ALL">Semua Status</option>
-              <option value="published">Tayang Publik</option>
-              <option value="draft">Draft</option>
-              <option value="featured">Headline Utama</option>
-            </select>
+              :options="[
+                { value: 'ALL', label: 'Semua Status' },
+                { value: 'published', label: 'Tayang Publik' },
+                { value: 'draft', label: 'Draft' },
+                { value: 'featured', label: 'Headline Utama' }
+              ]"
+              :active-highlight="statusFilter !== 'ALL'"
+            />
           </div>
 
           <div class="md:col-span-2 flex items-center justify-end gap-2">

@@ -269,14 +269,11 @@
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                       Guru BK Pencatat
                     </label>
-                    <select
+                    <AppSelect
                       v-model="form.counselor_name"
-                      class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
-                    >
-                      <option v-for="c in COUNSELORS" :key="c" :value="c">
-                        {{ c }}
-                      </option>
-                    </select>
+                      :options="COUNSELORS"
+                      placeholder="Pilih Guru BK"
+                    />
                   </div>
                 </div>
 
@@ -289,12 +286,18 @@
                   <!-- Foto Bukti Pelanggaran -->
                   <div class="space-y-2">
                     <p class="text-xs font-semibold text-slate-600 dark:text-slate-400">Foto Bukti / Dokumentasi</p>
-                    <div v-if="form.photo_evidence_url" class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
-                      <img :src="getOptimizedImageUrl(form.photo_evidence_url, 600)" alt="Foto Bukti" class="w-full h-36 object-cover" />
+                    <div v-if="form.photo_evidence_url" class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 group">
+                      <img
+                        :src="getOptimizedImageUrl(form.photo_evidence_url, 600)"
+                        alt="Foto Bukti"
+                        class="w-full h-36 object-cover cursor-pointer"
+                        @click="lightboxUrl = form.photo_evidence_url"
+                      />
                       <button
                         type="button"
                         @click="form.photo_evidence_url = ''"
                         class="absolute top-2 right-2 w-7 h-7 rounded-full bg-rose-600 text-white text-xs flex items-center justify-center shadow cursor-pointer"
+                        title="Hapus foto bukti"
                       >
                         <i class="fa-solid fa-xmark"></i>
                       </button>
@@ -310,12 +313,18 @@
                   <!-- Foto Surat Pernyataan -->
                   <div class="space-y-2">
                     <p class="text-xs font-semibold text-slate-600 dark:text-slate-400">Foto Surat Pernyataan (jika ada)</p>
-                    <div v-if="form.photo_statement_url" class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
-                      <img :src="getOptimizedImageUrl(form.photo_statement_url, 600)" alt="Surat Pernyataan" class="w-full h-36 object-cover" />
+                    <div v-if="form.photo_statement_url" class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 group">
+                      <img
+                        :src="getOptimizedImageUrl(form.photo_statement_url, 600)"
+                        alt="Surat Pernyataan"
+                        class="w-full h-36 object-cover cursor-pointer"
+                        @click="lightboxUrl = form.photo_statement_url"
+                      />
                       <button
                         type="button"
                         @click="form.photo_statement_url = ''"
                         class="absolute top-2 right-2 w-7 h-7 rounded-full bg-rose-600 text-white text-xs flex items-center justify-center shadow cursor-pointer"
+                        title="Hapus foto surat pernyataan"
                       >
                         <i class="fa-solid fa-xmark"></i>
                       </button>
@@ -679,6 +688,7 @@ import PublicNavbar from '@/components/PublicNavbar.vue'
 import AdminOnlyGuard from '@/components/AdminOnlyGuard.vue'
 import Toast from '@/components/Toast.vue'
 import VoiceInputButton from '@/components/VoiceInputButton.vue'
+import AppSelect from '@/components/AppSelect.vue'
 import { useAuthStore } from '@/stores/auth'
 import { COUNSELORS } from '@/stores/chat'
 import { useViolationsStore } from '@/stores/violations'
@@ -915,12 +925,14 @@ async function handlePhotoUpload(event, target) {
   else isUploadingStatement.value = true
 
   try {
-    const res = await uploadToCloudinary(file, 'halobk_violations')
-    if (res?.secure_url || res?.url) {
-      const url = res.secure_url || res.url
+    const res = await uploadToCloudinary(file, { folder: 'halobk_violations' })
+    const url = typeof res === 'string' ? res : (res?.secure_url || res?.url || '')
+    if (url) {
       if (target === 'evidence') form.value.photo_evidence_url = url
       else form.value.photo_statement_url = url
       toast.value?.show('Foto berhasil diunggah', 'success')
+    } else {
+      toast.value?.show('Gagal mendapatkan URL foto dari server upload', 'error')
     }
   } catch (err) {
     toast.value?.show('Gagal mengunggah foto: ' + (err.message || ''), 'error')

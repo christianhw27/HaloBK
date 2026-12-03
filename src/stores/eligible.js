@@ -70,6 +70,7 @@ export const useEligibleStore = defineStore('eligible', () => {
   const myChoices = ref([])
   const myGrades = ref([])
   const myCertificates = ref([])
+  const allCertificates = ref([])
   const isCheckingEligible = ref(true)
 
   // Master Data (langsung terisi dari katalog resmi SNPMB yang sama dengan Tracer Study)
@@ -81,13 +82,24 @@ export const useEligibleStore = defineStore('eligible', () => {
   const allEligibleStudents = ref([])
   const adminMatrixData = ref([])
 
+  // State Arsip Eligible Tahunan
+  const archiveYears = ref([])
+  const archiveStudents = ref([])
+  const archiveCertificates = ref([])
+  const isArchiveLoading = ref(false)
+  const archiveError = ref('')
+
   // Computed
   const isEligible = computed(() => Boolean(myEligibleData.value))
   const canEditGrades = computed(() => {
     return myEligibleData.value && myEligibleData.value.grade_status !== 'approved'
   })
   const canEditChoices = computed(() => {
-    return myEligibleData.value && myEligibleData.value.choice_status !== 'approved'
+    return (
+      myEligibleData.value &&
+      !myEligibleData.value.is_withdrawn &&
+      myEligibleData.value.choice_status !== 'approved'
+    )
   })
 
   // ----------------------------------------------------
@@ -131,6 +143,9 @@ export const useEligibleStore = defineStore('eligible', () => {
           choice_status,
           grade_status,
           overall_average,
+          is_withdrawn,
+          withdrawn_reason,
+          withdrawn_at,
           created_at
         `)
         .eq('student_id', authStore.currentUser.id)
@@ -267,7 +282,7 @@ export const useEligibleStore = defineStore('eligible', () => {
     try {
       const { data } = await supabase
         .from('student_certificates')
-        .select('id, student_id, title, image_url, created_at')
+        .select('id, student_id, title, image_url, status, created_at')
         .eq('student_id', studentId)
         .order('created_at', { ascending: false })
 
@@ -275,6 +290,25 @@ export const useEligibleStore = defineStore('eligible', () => {
       return myCertificates.value
     } catch (e) {
       console.warn('Error fetching certificates:', e)
+      return []
+    }
+  }
+
+  /**
+   * Ambil seluruh sertifikat prestasi siswa (khusus Admin Guru BK)
+   */
+  async function fetchAllCertificates() {
+    if (!isSupabaseConfigured || !supabase) return []
+    try {
+      const { data, error } = await supabase
+        .from('student_certificates')
+        .select('id, student_id, title, image_url, status, created_at')
+        .order('created_at', { ascending: false })
+      if (error) throw error
+      allCertificates.value = data || []
+      return allCertificates.value
+    } catch (e) {
+      console.warn('Error fetching all certificates:', e)
       return []
     }
   }
@@ -314,6 +348,10 @@ export const useEligibleStore = defineStore('eligible', () => {
   async function saveChoices(p1, p2) {
     if (!myEligibleData.value?.id || !isSupabaseConfigured || !supabase) {
       return { success: false, message: 'Data eligible tidak ditemukan.' }
+    }
+
+    if (myEligibleData.value.is_withdrawn) {
+      return { success: false, message: 'Pilihan PTN/Prodi dikunci karena Anda tercatat Mengundurkan Diri dari SNBP. Anda tetap wajib mengisi nilai rapor.' }
     }
 
     if (myEligibleData.value.choice_status === 'approved') {
@@ -542,6 +580,10 @@ export const useEligibleStore = defineStore('eligible', () => {
       return { success: false, message: 'Sesi pengguna tidak valid.' }
     }
 
+    if ((myCertificates.value || []).length >= 3) {
+      return { success: false, message: 'Maksimal 3 sertifikat prestasi yang dapat diunggah.' }
+    }
+
     try {
       isLoading.value = true
       let imageUrl = ''
@@ -557,7 +599,8 @@ export const useEligibleStore = defineStore('eligible', () => {
         .insert({
           student_id: myEligibleData.value?.student_id || authStore.currentUser.id,
           title: title.trim(),
-          image_url: imageUrl
+          image_url: imageUrl,
+          status: 'pending'
         })
         .select()
         .single()
@@ -589,6 +632,39 @@ export const useEligibleStore = defineStore('eligible', () => {
       return { success: true, message: 'Sertifikat berhasil dihapus.' }
     } catch (e) {
       return { success: false, message: 'Gagal menghapus sertifikat: ' + e.message }
+    }
+  }
+
+  /**
+   * Validasi / ACC Sertifikat Prestasi oleh Guru BK (Admin Only)
+   */
+  async function updateCertificateStatus(certId, newStatus) {
+    if (!isSupabaseConfigured || !supabase) return { success: false, message: 'Koneksi Supabase belum terkonfigurasi.' }
+    try {
+      const normalized = ['approved', 'rejected', 'pending'].includes(newStatus) ? newStatus : 'pending'
+      const { error } = await supabase
+        .from('student_certificates')
+        .update({ status: normalized })
+        .eq('id', certId)
+
+      if (error) throw error
+
+      const applyLocal = (list) => {
+        const item = list.find(c => c.id === certId)
+        if (item) item.status = normalized
+      }
+      applyLocal(allCertificates.value)
+      applyLocal(archiveCertificates.value)
+      applyLocal(myCertificates.value)
+
+      const messages = {
+        approved: 'Sertifikat prestasi berhasil di-ACC.',
+        rejected: 'Sertifikat ditolak untuk diperbaiki siswa.',
+        pending: 'Status ACC sertifikat dikembalikan ke Menunggu.'
+      }
+      return { success: true, message: messages[normalized] }
+    } catch (e) {
+      return { success: false, message: 'Gagal memperbarui status sertifikat: ' + e.message }
     }
   }
 
@@ -842,6 +918,11 @@ export const useEligibleStore = defineStore('eligible', () => {
           choice_status,
           grade_status,
           overall_average,
+          is_withdrawn,
+          withdrawn_reason,
+          withdrawn_at,
+          snbp_result,
+          snbp_passed_choice,
           created_at,
           users:student_id (id, nama, nis, nisn, kelas, angkatan, foto_url),
           eligible_choices (
@@ -1004,6 +1085,312 @@ export const useEligibleStore = defineStore('eligible', () => {
   }
 
   /**
+   * Tandai atau batalkan status Mengundurkan Diri siswa eligible (Admin Only)
+   */
+  async function toggleStudentWithdrawal(eligibleId, isWithdrawn, reason = '') {
+    if (!isSupabaseConfigured || !supabase) return { success: false, message: 'Koneksi Supabase belum terkonfigurasi.' }
+    try {
+      const payload = {
+        is_withdrawn: Boolean(isWithdrawn),
+        withdrawn_reason: isWithdrawn ? (reason || '').trim() || null : null,
+        withdrawn_at: isWithdrawn ? new Date().toISOString() : null,
+        updated_at: new Date().toISOString()
+      }
+
+      const { error } = await supabase
+        .from('eligible_students')
+        .update(payload)
+        .eq('id', eligibleId)
+
+      if (error) throw error
+
+      const applyLocal = (list) => {
+        const item = list.find(s => s.id === eligibleId)
+        if (item) {
+          item.is_withdrawn = payload.is_withdrawn
+          item.withdrawn_reason = payload.withdrawn_reason
+          item.withdrawn_at = payload.withdrawn_at
+        }
+      }
+      applyLocal(allEligibleStudents.value)
+      applyLocal(archiveStudents.value)
+
+      return {
+        success: true,
+        message: isWithdrawn
+          ? 'Siswa ditandai Mengundurkan Diri dari SNBP (Pilihan PTN dikunci, nilai tetap wajib diisi).'
+          : 'Status Mengundurkan Diri siswa berhasil dibatalkan.'
+      }
+    } catch (e) {
+      return { success: false, message: 'Gagal memperbarui status pengunduran diri: ' + e.message }
+    }
+  }
+
+  /**
+   * Tandai hasil seleksi SNBP siswa (Lolos Pilihan 1 / Lolos Pilihan 2 / Tidak Lolos / Belum Diumumkan) - Admin Only
+   */
+  async function updateSnbpResult(eligibleId, snbpResult, passedChoice = null) {
+    if (!isSupabaseConfigured || !supabase) return { success: false, message: 'Koneksi Supabase belum terkonfigurasi.' }
+    try {
+      const normalizedResult = ['passed', 'failed', 'pending'].includes(snbpResult) ? snbpResult : 'pending'
+      const normalizedChoice = normalizedResult === 'passed' && [1, 2].includes(Number(passedChoice))
+        ? Number(passedChoice)
+        : null
+
+      const payload = {
+        snbp_result: normalizedResult,
+        snbp_passed_choice: normalizedChoice,
+        updated_at: new Date().toISOString()
+      }
+
+      const { error } = await supabase
+        .from('eligible_students')
+        .update(payload)
+        .eq('id', eligibleId)
+
+      if (error) throw error
+
+      const applyLocal = (list) => {
+        const item = list.find(s => s.id === eligibleId)
+        if (item) {
+          item.snbp_result = payload.snbp_result
+          item.snbp_passed_choice = payload.snbp_passed_choice
+        }
+      }
+      applyLocal(allEligibleStudents.value)
+      applyLocal(archiveStudents.value)
+
+      const labelMap = {
+        passed: `Lolos SNBP (Pilihan ${normalizedChoice || 1})`,
+        failed: 'Tidak Lolos SNBP',
+        pending: 'Belum Diumumkan'
+      }
+
+      return {
+        success: true,
+        message: `Hasil SNBP siswa diperbarui: ${labelMap[normalizedResult]}.`
+      }
+    } catch (e) {
+      return { success: false, message: 'Gagal memperbarui hasil SNBP: ' + e.message }
+    }
+  }
+
+  /**
+   * Ubah tahun ajaran aktif yang dikelola Admin
+   */
+  function setCurrentAcademicYear(year) {
+    if (year) currentAcademicYear.value = String(year)
+  }
+
+  /**
+   * Ambil daftar folder tahun ajaran Arsip Eligible
+   */
+  async function fetchArchiveYears() {
+    if (!isSupabaseConfigured || !supabase) return []
+    isArchiveLoading.value = true
+    archiveError.value = ''
+    try {
+      const { data, error } = await supabase.rpc('get_eligible_archive_years')
+      if (!error && Array.isArray(data)) {
+        archiveYears.value = data.map(row => ({
+          academic_year: row.academic_year,
+          total_count: Number(row.total_count) || 0,
+          active_count: Number(row.active_count) || 0,
+          withdrawn_count: Number(row.withdrawn_count) || 0
+        }))
+        return archiveYears.value
+      }
+
+      if (error) {
+        console.warn('RPC get_eligible_archive_years error:', error)
+      }
+
+      // Fallback untuk admin jika RPC belum dijalankan di Supabase
+      const authStore = useAuthStore()
+      if (authStore.userRole === 'admin') {
+        const { data: rows, error: qErr } = await supabase
+          .from('eligible_students')
+          .select('academic_year, is_withdrawn')
+        if (!qErr && Array.isArray(rows)) {
+          const map = new Map()
+          for (const r of rows) {
+            const yr = r.academic_year || '2025/2026'
+            if (!map.has(yr)) map.set(yr, { academic_year: yr, total_count: 0, active_count: 0, withdrawn_count: 0 })
+            const entry = map.get(yr)
+            entry.total_count++
+            if (r.is_withdrawn) entry.withdrawn_count++
+            else entry.active_count++
+          }
+          archiveYears.value = Array.from(map.values()).sort((a, b) => b.academic_year.localeCompare(a.academic_year))
+          return archiveYears.value
+        }
+      }
+
+      if (error) {
+        archiveError.value = error.message || 'Gagal memuat folder arsip.'
+      }
+      archiveYears.value = []
+      return []
+    } catch (e) {
+      console.warn('Error fetching archive years:', e)
+      archiveError.value = e?.message || 'Gagal memuat folder arsip.'
+      archiveYears.value = []
+      return []
+    } finally {
+      isArchiveLoading.value = false
+    }
+  }
+
+  /**
+   * Ambil isi arsip eligible untuk satu tahun ajaran tertentu.
+   * - Admin: lengkap seperti matriks (nilai, sertifikat, pilihan, status mengundurkan diri)
+   * - Siswa: hanya daftar siswa, kelas, status, dan pilihan PTN/Prodi (tanpa nilai & sertifikat)
+   */
+  async function fetchArchiveByYear(academicYear, isAdminView = false) {
+    if (!isSupabaseConfigured || !supabase || !academicYear) return []
+    isArchiveLoading.value = true
+    archiveError.value = ''
+    archiveStudents.value = []
+    archiveCertificates.value = []
+    try {
+      if (isAdminView) {
+        const { data, error } = await supabase
+          .from('eligible_students')
+          .select(`
+            id,
+            student_id,
+            academic_year,
+            has_seen_popup,
+            choice_status,
+            grade_status,
+            overall_average,
+            is_withdrawn,
+            withdrawn_reason,
+            withdrawn_at,
+            snbp_result,
+            snbp_passed_choice,
+            created_at,
+            users:student_id (id, nama, nis, nisn, kelas, angkatan, foto_url),
+            eligible_choices (
+              id,
+              priority,
+              university_id,
+              major_id,
+              universities:university_id (id, name),
+              majors:major_id (id, name, degree, quota)
+            ),
+            eligible_grades (
+              id,
+              subject_id,
+              sem_1,
+              sem_2,
+              sem_3,
+              sem_4,
+              sem_5,
+              subject_average,
+              subjects:subject_id (id, name, category)
+            )
+          `)
+          .eq('academic_year', academicYear)
+          .order('overall_average', { ascending: false })
+
+        if (error) throw error
+
+        const mapped = (data || []).map(item => ({
+          ...item,
+          eligible_choices: [...(item.eligible_choices || [])]
+            .sort((a, b) => (a.priority || 0) - (b.priority || 0))
+            .map(c => {
+              const localUni = LOCAL_PTN_BY_ID.get(String(c.university_id))
+              const localMaj = localUni?.prodi?.find(m => String(m.id) === String(c.major_id))
+              return {
+                ...c,
+                universities: c.universities || (localUni ? { id: localUni.id, name: localUni.name } : null),
+                majors: c.majors || (localMaj ? { id: localMaj.id, name: localMaj.name, degree: localMaj.degree, quota: localMaj.quota } : null)
+              }
+            }),
+          eligible_grades: (item.eligible_grades || []).map(g => {
+            const filled = [g.sem_1, g.sem_2, g.sem_3, g.sem_4, g.sem_5]
+              .filter(v => v !== null && v !== undefined && v !== '' && !isNaN(Number(v)))
+              .map(Number)
+            const calcAvg = filled.length > 0 ? Number((filled.reduce((a, b) => a + b, 0) / filled.length).toFixed(2)) : 0
+            return { ...g, subject_average: calcAvg }
+          })
+        }))
+
+        archiveStudents.value = mapped
+
+        const studentIds = mapped.map(s => s.student_id).filter(Boolean)
+        if (studentIds.length > 0) {
+          const { data: certData } = await supabase
+            .from('student_certificates')
+            .select('id, student_id, title, image_url, status, created_at')
+            .in('student_id', studentIds)
+            .order('created_at', { ascending: false })
+          archiveCertificates.value = certData || []
+        }
+
+        return archiveStudents.value
+      }
+
+      // Mode Siswa: panggil RPC aman tanpa nilai & sertifikat
+      const { data, error } = await supabase.rpc('get_eligible_archive_students', {
+        p_academic_year: academicYear
+      })
+      if (error) throw error
+      archiveStudents.value = (data || []).map(row => {
+        const u1 = row.choice_1_uni_id ? LOCAL_PTN_BY_ID.get(String(row.choice_1_uni_id)) : null
+        const m1 = u1?.prodi?.find(m => String(m.id) === String(row.choice_1_major_id))
+        const u2 = row.choice_2_uni_id ? LOCAL_PTN_BY_ID.get(String(row.choice_2_uni_id)) : null
+        const m2 = u2?.prodi?.find(m => String(m.id) === String(row.choice_2_major_id))
+        return {
+          ...row,
+          choice_1_uni: row.choice_1_uni || u1?.name || null,
+          choice_1_major: row.choice_1_major || m1?.fullName || m1?.name || null,
+          choice_2_uni: row.choice_2_uni || u2?.name || null,
+          choice_2_major: row.choice_2_major || m2?.fullName || m2?.name || null
+        }
+      })
+      return archiveStudents.value
+    } catch (e) {
+      console.warn('Error fetching archive by year:', e)
+      archiveError.value = e?.message || 'Gagal memuat daftar siswa arsip.'
+      archiveStudents.value = []
+      return []
+    } finally {
+      isArchiveLoading.value = false
+    }
+  }
+
+  /**
+   * Ekspor Arsip Eligible per tahun ke Excel (Admin Only)
+   */
+  function exportArchiveExcel(academicYear) {
+    const authStore = useAuthStore()
+    if (authStore.userRole !== 'admin') {
+      return { success: false, message: 'Akses Ditolak: Fitur Ekspor Data hanya untuk Guru BK.' }
+    }
+    if (!archiveStudents.value || archiveStudents.value.length === 0) {
+      return { success: false, message: `Tidak ada data arsip pada tahun ${academicYear}.` }
+    }
+    try {
+      const fileName = exportEligibleToExcel({
+        students: archiveStudents.value,
+        certificates: archiveCertificates.value,
+        masterSubjects: masterSubjects.value,
+        academicYear
+      })
+      return {
+        success: true,
+        fileName,
+        message: `Berhasil mengekspor arsip ${academicYear} (${archiveStudents.value.length} siswa) ke ${fileName}!`
+      }
+    } catch (e) {
+      return { success: false, message: 'Gagal mengekspor arsip: ' + (e?.message || 'Error') }
+    }
+  }
+
+  /**
    * Tambah / Edit Master Mata Pelajaran (Admin Only)
    */
   async function saveSubject(subject) {
@@ -1073,7 +1460,7 @@ export const useEligibleStore = defineStore('eligible', () => {
       if (studentIds.length > 0 && isSupabaseConfigured && supabase) {
         const { data, error } = await supabase
           .from('student_certificates')
-          .select('id, student_id, title, image_url, created_at')
+          .select('id, student_id, title, image_url, status, created_at')
           .in('student_id', studentIds)
           .order('created_at', { ascending: false })
 
@@ -1111,10 +1498,16 @@ export const useEligibleStore = defineStore('eligible', () => {
     myChoices,
     myGrades,
     myCertificates,
+    allCertificates,
     masterSubjects,
     universitiesList,
     snpmbDbStats,
     allEligibleStudents,
+    archiveYears,
+    archiveStudents,
+    archiveCertificates,
+    isArchiveLoading,
+    archiveError,
     isEligible,
     canEditGrades,
     canEditChoices,
@@ -1124,11 +1517,13 @@ export const useEligibleStore = defineStore('eligible', () => {
     fetchMyChoices,
     fetchMyGrades,
     fetchMyCertificates,
+    fetchAllCertificates,
     checkChoiceClash,
     saveChoices,
     saveGrades,
     uploadCertificate,
     deleteCertificate,
+    updateCertificateStatus,
     fetchMasterSubjects,
     syncDefaultSubjects,
     fetchSnpmbDbStats,
@@ -1140,6 +1535,12 @@ export const useEligibleStore = defineStore('eligible', () => {
     removeEligibleStudent,
     updateChoiceStatus,
     updateGradeStatus,
+    toggleStudentWithdrawal,
+    updateSnbpResult,
+    setCurrentAcademicYear,
+    fetchArchiveYears,
+    fetchArchiveByYear,
+    exportArchiveExcel,
     saveSubject,
     deleteSubject,
     exportEligibleExcel

@@ -63,7 +63,7 @@ onUnmounted(() => {
     >
       <div
         v-if="authStore.showLogoutNotice"
-        class="fixed inset-0 z-[120] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6"
+        class="fixed inset-0 z-[120] bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4 sm:p-6"
         @click.self="handleClose"
         role="dialog"
         aria-modal="true"

@@ -99,7 +99,7 @@ function openParentWhatsApp() {
     >
       <div
         v-if="isOpen && alumni"
-        class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-6 overflow-y-auto"
+        class="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-6 overflow-y-auto"
         @click.self="emit('close')"
         role="dialog"
         aria-modal="true"

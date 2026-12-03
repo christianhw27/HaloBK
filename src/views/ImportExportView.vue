@@ -9,9 +9,10 @@ import DetailModal from '@/components/DetailModal.vue'
 import { CATEGORY_COLORS } from '@/lib/initialData'
 import { compressImage } from '@/lib/imageHelper'
 import { processAndUploadPhoto, isCloudinaryConfigured } from '@/lib/cloudinary'
-import { getInstitutionLogo, findCampus } from '@/lib/campusList'
+import { getInstitutionLogo, findCampus, normalizeCampusName } from '@/lib/campusList'
 import CampusCombobox from '@/components/CampusCombobox.vue'
 import ProdiCombobox from '@/components/ProdiCombobox.vue'
+import AppSelect from '@/components/AppSelect.vue'
 import * as XLSX from 'xlsx'
 
 const router = useRouter()
@@ -239,14 +240,12 @@ function handleFileSelect(e) {
             rawMajor = temp
           }
 
-          // Cocokkan nama kampus resmi bila dikenali
+          // Normalisasi kategori 4-pilar lebih dulu agar perusahaan/kerja tidak ikut diubah jadi nama kampus
           const matchedCampus = findCampus(rawInst)
-          if (matchedCampus) {
-            rawInst = matchedCampus.name
-            if (!rawCategory) rawCategory = matchedCampus.category
+          if (matchedCampus && !rawCategory) {
+            rawCategory = matchedCampus.category
           }
 
-          // Normalisasi kategori 4-pilar
           const upperCat = rawCategory.toUpperCase()
           let finalCat = 'PTN'
           if (upperCat.includes('PTN')) finalCat = 'PTN'
@@ -257,6 +256,8 @@ function handleFileSelect(e) {
           else if (upperCat.includes('WIRAUSAHA') || upperCat.includes('BISNIS') || upperCat.includes('USAHA')) finalCat = 'Wirausaha'
           else if (upperCat.includes('PELATIHAN') || upperCat.includes('LPK') || upperCat.includes('KURSUS')) finalCat = 'Pelatihan / LPK'
           else if (upperCat.includes('GAP') || upperCat.includes('TUNGGU') || upperCat.includes('BELUM') || !rawInst) finalCat = 'Belum Lapor Diri'
+
+          rawInst = normalizeCampusName(rawInst, finalCat)
 
           if (!rawInst) {
             rawInst = (finalCat === 'Belum Lapor Diri' || finalCat === 'Masa Tunggu') ? 'Belum Menentukan Kampus' : '-'
@@ -981,62 +982,54 @@ async function handleQuickResetPassword(user) {
             <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Kelas Terakhir
             </label>
-            <select
+            <AppSelect
               v-model="manualForm.classRoom"
-              class="w-full px-3.5 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm sm:text-base text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900"
-            >
-              <option v-for="i in 10" :key="i" :value="`XII-${i}`">XII-{{ i }}</option>
-            </select>
+              :options="Array.from({ length: 10 }, (_, i) => ({ value: `XII-${i + 1}`, label: `XII-${i + 1}` }))"
+              placeholder="Pilih Kelas"
+            />
           </div>
 
           <div>
             <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Tahun Angkatan Lulus <span class="text-rose-500">*</span>
             </label>
-            <select
+            <AppSelect
               v-model="manualForm.cohort"
-              class="w-full px-3.5 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm sm:text-base text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900"
-            >
-              <option value="2026">2026</option>
-              <option value="2025">2025</option>
-              <option value="2024">2024</option>
-              <option value="2023">2023</option>
-              <option value="2022">2022</option>
-              <option value="2021">2021</option>
-              <option value="2020">2020</option>
-            </select>
+              :options="['2026', '2025', '2024', '2023', '2022', '2021', '2020']"
+              placeholder="Pilih Angkatan"
+            />
           </div>
 
           <div>
             <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Kategori Karir / Pendidikan <span class="text-rose-500">*</span>
             </label>
-            <select
+            <AppSelect
               v-model="manualForm.category"
               @change="onManualCategoryChange"
-              class="w-full px-3.5 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm sm:text-base text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900"
-            >
-              <option value="PTN">PTN (Perguruan Tinggi Negeri)</option>
-              <option value="PTS">PTS (Perguruan Tinggi Swasta)</option>
-              <option value="Kedinasan">Sekolah Kedinasan</option>
-              <option value="TNI/Polri">TNI / Polri</option>
-              <option value="Bekerja">Dunia Kerja / Karyawan</option>
-              <option value="Wirausaha">Wirausaha / UMKM / Bisnis</option>
-              <option value="Pelatihan / LPK">Pelatihan / LPK / Luar Negeri</option>
-              <option value="Belum Lapor Diri">Belum Lapor Diri / Persiapan Ulang</option>
-            </select>
+              :options="[
+                { value: 'PTN', label: 'PTN (Perguruan Tinggi Negeri)' },
+                { value: 'PTS', label: 'PTS (Perguruan Tinggi Swasta)' },
+                { value: 'Kedinasan', label: 'Sekolah Kedinasan' },
+                { value: 'TNI/Polri', label: 'TNI / Polri' },
+                { value: 'Bekerja', label: 'Dunia Kerja / Karyawan' },
+                { value: 'Wirausaha', label: 'Wirausaha / UMKM / Bisnis' },
+                { value: 'Pelatihan / LPK', label: 'Pelatihan / LPK / Luar Negeri' },
+                { value: 'Belum Lapor Diri', label: 'Belum Lapor Diri / Persiapan Ulang' }
+              ]"
+              placeholder="Pilih Kategori"
+            />
           </div>
 
           <div>
             <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Jalur Masuk / Seleksi <span class="text-rose-500">*</span>
             </label>
-            <select
+            <AppSelect
               v-model="manualForm.pathway"
-              class="w-full px-3.5 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm sm:text-base text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900"
-            >
-              <option v-for="p in pathwaysByCategory[manualForm.category]" :key="p" :value="p">{{ p }}</option>
-            </select>
+              :options="pathwaysByCategory[manualForm.category] || []"
+              placeholder="Pilih Jalur Masuk"
+            />
           </div>
 
           <div class="sm:col-span-2">
@@ -1237,20 +1230,24 @@ async function handleQuickResetPassword(user) {
           </div>
 
           <div class="flex flex-wrap items-center gap-2.5">
-            <div class="flex items-center gap-1.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700">
-              <label for="import-cohort-select" class="font-semibold text-slate-700 dark:text-slate-300">Target Angkatan:</label>
-              <select
-                id="import-cohort-select"
-                :value="importCohort"
-                @change="updateImportCohort($event.target.value)"
-                class="px-2 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 font-bold text-[#0369A1] dark:text-sky-300 text-xs sm:text-sm"
-              >
-                <option value="2025">2025 (Smada 60)</option>
-                <option value="2026">2026 (Smada 61)</option>
-                <option value="2024">2024 (Smada 59)</option>
-                <option value="2023">2023</option>
-                <option value="2022">2022</option>
-              </select>
+            <div class="flex items-center gap-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+              <label for="import-cohort-select" class="font-semibold text-slate-700 dark:text-slate-300 shrink-0">Target Angkatan:</label>
+              <div class="w-40">
+                <AppSelect
+                  id="import-cohort-select"
+                  :model-value="importCohort"
+                  @change="updateImportCohort($event)"
+                  size="sm"
+                  :active-highlight="true"
+                  :options="[
+                    { value: '2025', label: '2025 (Smada 60)' },
+                    { value: '2026', label: '2026 (Smada 61)' },
+                    { value: '2024', label: '2024 (Smada 59)' },
+                    { value: '2023', label: '2023' },
+                    { value: '2022', label: '2022' }
+                  ]"
+                />
+              </div>
             </div>
 
             <button
@@ -1498,14 +1495,15 @@ async function handleQuickResetPassword(user) {
             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Peran Hak Akses (Role)
             </label>
-            <select
+            <AppSelect
               v-model="editUserForm.role"
-              class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-[#4F46E5] focus:outline-none"
-            >
-              <option value="siswa">Siswa Aktif</option>
-              <option value="admin">Guru BK (Administrator Penuh)</option>
-              <option value="user">Pengunjung / Tamu</option>
-            </select>
+              :options="[
+                { value: 'siswa', label: 'Siswa Aktif' },
+                { value: 'admin', label: 'Guru BK (Administrator Penuh)' },
+                { value: 'user', label: 'Pengunjung / Tamu' }
+              ]"
+              placeholder="Pilih Peran"
+            />
           </div>
 
           <!-- Kata Sandi Akun -->

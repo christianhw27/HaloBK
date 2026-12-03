@@ -47,21 +47,22 @@ function handleClose() {
 </script>
 
 <template>
-  <Transition
-    enter-active-class="transition duration-200 ease-out"
-    enter-from-class="opacity-0 scale-95"
-    enter-to-class="opacity-100 scale-100"
-    leave-active-class="transition duration-150 ease-in"
-    leave-from-class="opacity-100 scale-100"
-    leave-to-class="opacity-0 scale-95"
-  >
-    <div
-      v-if="isOpen"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
+  <Teleport to="body">
+    <Transition
+      enter-active-class="transition-opacity duration-200 ease-out"
+      enter-from-class="opacity-0"
+      enter-to-class="opacity-100"
+      leave-active-class="transition-opacity duration-150 ease-in"
+      leave-from-class="opacity-100"
+      leave-to-class="opacity-0"
     >
-      <div class="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl border border-amber-300 dark:border-amber-700/60 shadow-2xl overflow-hidden p-6 sm:p-8 text-center space-y-5 animate-in">
+      <div
+        v-if="isOpen"
+        class="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-[2px]"
+        role="dialog"
+        aria-modal="true"
+      >
+        <div class="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl border border-amber-300 dark:border-amber-700/60 shadow-2xl overflow-hidden p-6 sm:p-8 text-center space-y-5">
         
         <!-- Ornamen Banner Selamat -->
         <div class="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-tr from-amber-400 via-amber-300 to-yellow-200 text-amber-950 flex items-center justify-center shadow-lg shadow-amber-500/30 text-3xl">
@@ -114,7 +115,8 @@ function handleClose() {
           </button>
         </div>
 
+        </div>
       </div>
-    </div>
-  </Transition>
+    </Transition>
+  </Teleport>
 </template>

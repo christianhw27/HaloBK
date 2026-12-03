@@ -4,6 +4,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuthStore } from './auth'
 import { getOptimizedImageUrl } from '@/lib/imageOptimizer'
 import { normalizeMajorName } from '@/lib/snpmbService'
+import { normalizeCampusName, matchesCampusSearch, normalizeText } from '@/lib/campusList'
 import { STUDENT_NISN_MAP } from '@/lib/studentNisnMap'
 import * as XLSX from 'xlsx'
 
@@ -32,10 +33,13 @@ export const useAlumniStore = defineStore('alumni', () => {
     const isAdmin = authStore.userRole === 'admin'
     const rawInst = item.instansi || item.institution || ''
     const rawMajor = item.jurusan_posisi || item.major || '-'
-    const finalMajor = normalizeMajorName(rawInst, rawMajor)
-
     const finalCategory = item.kategori || item.category || 'PTN'
-    const finalPathway = (finalCategory === 'Masa Tunggu' || finalCategory === 'Belum Lapor Diri')
+    const isUnreported = finalCategory === 'Masa Tunggu' || finalCategory === 'Belum Lapor Diri'
+    const finalInstitution = isUnreported
+      ? (rawInst && rawInst !== '-' ? rawInst : 'Persiapan Ulang (Gap Year)')
+      : normalizeCampusName(rawInst, finalCategory)
+    const finalMajor = isUnreported ? '-' : normalizeMajorName(finalInstitution, rawMajor)
+    const finalPathway = isUnreported
       ? '-'
       : (item.jalur_masuk || item.pathway || '-')
 
@@ -53,7 +57,7 @@ export const useAlumniStore = defineStore('alumni', () => {
       alamat_lengkap: isAdmin ? (item.alamat_lengkap || item.alamat || item.address || '-') : '-',
       category: finalCategory,
       pathway: finalPathway,
-      institution: rawInst,
+      institution: finalInstitution,
       major: finalMajor,
       message: item.pesan || item.message || '',
       photo: getOptimizedImageUrl(item.foto_url || item.photo || null),
@@ -348,11 +352,12 @@ export const useAlumniStore = defineStore('alumni', () => {
 
     if (searchQuery.value.trim() !== '') {
       const q = searchQuery.value.toLowerCase().trim()
-      result = result.filter(item => 
+      const normQ = normalizeText(q)
+      result = result.filter(item =>
         (item.name && item.name.toLowerCase().includes(q)) ||
         (item.nis && item.nis.toLowerCase().includes(q)) ||
         (item.nisn && item.nisn !== '-' && item.nisn.toLowerCase().includes(q)) ||
-        (item.institution && item.institution.toLowerCase().includes(q)) ||
+        (item.institution && matchesCampusSearch(item.institution, q, normQ)) ||
         (item.major && item.major !== '-' && item.major.toLowerCase().includes(q)) ||
         (item.classRoom && item.classRoom.toLowerCase().includes(q)) ||
         (item.category !== 'Masa Tunggu' && item.category !== 'Belum Lapor Diri' && item.pathway && item.pathway !== '-' && item.pathway.toLowerCase().includes(q))
@@ -403,7 +408,7 @@ export const useAlumniStore = defineStore('alumni', () => {
     const authStore = useAuthStore()
 
     const cleanName = (form.name || '').trim().slice(0, 150)
-    const cleanInst = (form.institution || '').trim().slice(0, 150)
+    const cleanInst = normalizeCampusName((form.institution || '').trim().slice(0, 150), form.category || 'PTN')
     const cleanMajor = (form.major || '').trim().slice(0, 150)
     const cleanMessage = (form.message || '').trim().slice(0, 1000)
     const cleanPhone = (form.phone || '').trim().replace(/[^0-9+]/g, '').slice(0, 20)
@@ -476,7 +481,7 @@ export const useAlumniStore = defineStore('alumni', () => {
         phone: form.phone,
         category: form.category,
         pathway: form.pathway,
-        institution: form.institution,
+        institution: cleanInst,
         major: form.major,
         message: form.message,
         photo: form.photo || null,
@@ -887,19 +892,22 @@ export const useAlumniStore = defineStore('alumni', () => {
         console.warn('RPC admin_bulk_import_alumni fallback:', e)
       }
 
-      const records = rows.map(r => ({
-        nama_lengkap: r.name,
-        nis: r.nis || null,
-        kelas_terakhir: r.classRoom || 'XII-1',
-        tahun_lulus: parseInt(r.cohort) || 2026,
-        no_wa: r.phone || null,
-        kategori: r.category || 'PTN',
-        jalur_masuk: (r.category === 'Masa Tunggu' || r.category === 'Belum Lapor Diri') ? '-' : (r.pathway || 'SNBP'),
-        instansi: r.institution,
-        jurusan_posisi: r.major || null,
-        pesan: r.message || null,
-        is_verified: true
-      }))
+      const records = rows.map(r => {
+        const cat = r.category || 'PTN'
+        return {
+          nama_lengkap: r.name,
+          nis: r.nis || null,
+          kelas_terakhir: r.classRoom || 'XII-1',
+          tahun_lulus: parseInt(r.cohort) || 2026,
+          no_wa: r.phone || null,
+          kategori: cat,
+          jalur_masuk: (cat === 'Masa Tunggu' || cat === 'Belum Lapor Diri') ? '-' : (r.pathway || 'SNBP'),
+          instansi: normalizeCampusName(r.institution || '', cat),
+          jurusan_posisi: r.major || null,
+          pesan: r.message || null,
+          is_verified: true
+        }
+      })
 
       try {
         const CHUNK_SIZE = 100
@@ -927,6 +935,7 @@ export const useAlumniStore = defineStore('alumni', () => {
       let count = 0
       rows.forEach((r, i) => {
         if (r.name && r.institution) {
+          const cat = r.category || 'PTN'
           alumniList.value.unshift({
             id: 'IMPORT-' + (Date.now() + i).toString().slice(-4),
             name: r.name,
@@ -934,9 +943,9 @@ export const useAlumniStore = defineStore('alumni', () => {
             classRoom: r.classRoom || 'XII-1',
             cohort: String(r.cohort || '2026'),
             phone: r.phone || '-',
-            category: r.category || 'PTN',
+            category: cat,
             pathway: r.pathway || 'SNBP',
-            institution: r.institution,
+            institution: normalizeCampusName(r.institution, cat),
             major: r.major || '-',
             message: r.message || '',
             timestamp: 'Baru saja diimport'
@@ -956,6 +965,8 @@ export const useAlumniStore = defineStore('alumni', () => {
       return { success: false, message: 'Akses ditolak: Hanya Guru BK (Admin) yang dapat menambahkan data alumni secara langsung.' }
     }
 
+    const normalizedInst = normalizeCampusName((form.institution || '').trim(), form.category || 'PTN')
+
     if (isSupabaseConfigured && supabase) {
       try {
         const payload = {
@@ -966,7 +977,7 @@ export const useAlumniStore = defineStore('alumni', () => {
           no_wa: form.phone || null,
           kategori: form.category,
           jalur_masuk: form.pathway,
-          instansi: form.institution,
+          instansi: normalizedInst,
           jurusan_posisi: form.major,
           pesan: form.message || null,
           foto_url: form.photo || null,
@@ -1005,7 +1016,7 @@ export const useAlumniStore = defineStore('alumni', () => {
         phone: form.phone || '-',
         category: form.category,
         pathway: form.pathway,
-        institution: form.institution,
+        institution: normalizedInst,
         major: form.major,
         message: form.message || '',
         photo: form.photo || null,
@@ -1096,6 +1107,10 @@ export const useAlumniStore = defineStore('alumni', () => {
         const targetNis = form.nis && form.nis !== '-' ? form.nis.trim() : null
         const normFormName = (form.name || '').toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim()
 
+        const normalizedFormInst = form.institution && form.institution !== '-'
+          ? normalizeCampusName(form.institution.trim(), form.category || 'PTN')
+          : null
+
         const alumniPayload = {
           nama_lengkap: form.name.trim(),
           nis: targetNis,
@@ -1106,7 +1121,7 @@ export const useAlumniStore = defineStore('alumni', () => {
           no_wa: form.phone && form.phone !== '-' ? form.phone.trim() : null,
           kategori: form.category || 'PTN',
           jalur_masuk: (form.category === 'Masa Tunggu' || form.category === 'Belum Lapor Diri') ? '-' : (form.pathway && form.pathway !== '-' ? form.pathway : null),
-          instansi: form.institution && form.institution !== '-' ? form.institution.trim() : null,
+          instansi: normalizedFormInst,
           jurusan_posisi: form.major && form.major !== '-' ? form.major.trim() : null,
           pesan: form.message || null,
           foto_url: form.photo !== undefined ? (form.photo || null) : null,
@@ -1173,7 +1188,7 @@ export const useAlumniStore = defineStore('alumni', () => {
                 no_wa: form.phone && form.phone !== '-' ? form.phone.trim() : null,
                 kategori: form.category,
                 jalur_masuk: (form.category === 'Masa Tunggu' || form.category === 'Belum Lapor Diri') ? '-' : (form.pathway || 'SNBP'),
-                instansi: form.institution.trim(),
+                instansi: normalizeCampusName(form.institution.trim(), form.category),
                 jurusan_posisi: form.major || null,
                 pesan: form.message || null,
                 foto_url: form.photo || null,
@@ -1218,7 +1233,7 @@ export const useAlumniStore = defineStore('alumni', () => {
           asal_smp: form.asal_smp || alumniList.value[idx].asal_smp || '-',
           category: form.category || alumniList.value[idx].category || 'PTN',
           pathway: form.pathway || alumniList.value[idx].pathway || 'SNBP',
-          institution: form.institution || alumniList.value[idx].institution || '-',
+          institution: normalizeCampusName(form.institution || '', form.category || alumniList.value[idx].category || 'PTN') || alumniList.value[idx].institution || '-',
           major: form.major || alumniList.value[idx].major || '-',
           message: form.message || alumniList.value[idx].message || '',
           photo: form.photo !== undefined ? form.photo : alumniList.value[idx].photo

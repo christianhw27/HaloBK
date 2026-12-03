@@ -58,15 +58,24 @@ export const CAMPUS_LIST = [
     name: 'IAIN Ponorogo',
     shortName: 'IAIN Ponorogo',
     aliases: ['iain ponorogo', 'stain ponorogo'],
+    exactAliases: ['iain'],
     domain: 'iainponorogo.ac.id',
     category: 'PTN',
     city: 'Ponorogo'
   },
   {
     name: 'Universitas Soerjo Ngawi',
-    shortName: 'UNSOERJO',
-    aliases: ['unsoerjo', 'universitas soerjo', 'univ soerjo ngawi', 'soerjo ngawi'],
+    shortName: 'UNSOER',
+    aliases: ['unsoerjo', 'unsoer', 'universitas soerjo', 'univ soerjo ngawi', 'soerjo ngawi'],
     domain: 'unsoerjo.ac.id',
+    category: 'PTS',
+    city: 'Ngawi'
+  },
+  {
+    name: 'STKIP Modern Ngawi',
+    shortName: 'STKIP Modern',
+    aliases: ['stkip modern', 'stikip modern', 'stkip modern ngawi', 'stikip modern ngawi'],
+    domain: 'stkipmodernngawi.ac.id',
     category: 'PTS',
     city: 'Ngawi'
   },
@@ -81,7 +90,7 @@ export const CAMPUS_LIST = [
   {
     name: 'STIKES Bhakti Husada Mulia Madiun',
     shortName: 'STIKES BHM',
-    aliases: ['stikes bhm', 'stikes madiun', 'bhakti husada mulia madiun'],
+    aliases: ['stikes bhm', 'stikes madiun', 'bhakti husada mulia madiun', 'stikes bhakti husada'],
     domain: 'stikes-bhm.ac.id',
     category: 'PTS',
     city: 'Madiun'
@@ -98,6 +107,7 @@ export const CAMPUS_LIST = [
     name: 'Akademi Keperawatan Pemkab Ngawi',
     shortName: 'Akper Ngawi',
     aliases: ['akper ngawi', 'akper pemkab ngawi', 'akademi keperawatan ngawi', 'akademi keperawatan pemkab ngawi', 'akper pemda ngawi'],
+    exactAliases: ['akper'],
     domain: 'akperngawi.ac.id',
     logoUrl: '/logos/akper-ngawi.jpg',
     category: 'PTS',
@@ -174,10 +184,26 @@ export const CAMPUS_LIST = [
   {
     name: 'Universitas Setia Budi',
     shortName: 'USB',
-    aliases: ['usb', 'usb solo', 'setia budi'],
+    aliases: ['usb', 'usb solo', 'setia budi', 'universitas setia budi surakarta', 'usb surakarta'],
     domain: 'setiabudi.ac.id',
     category: 'PTS',
     city: 'Surakarta'
+  },
+  {
+    name: 'Universitas Kusuma Husada Surakarta',
+    shortName: 'UKH',
+    aliases: ['ukh', 'ukh solo', 'kusuma husada', 'kusuma husada surakarta', 'universitas kusuma husada'],
+    domain: 'ukh.ac.id',
+    category: 'PTS',
+    city: 'Surakarta'
+  },
+  {
+    name: 'STIKES Mitra Husada Karanganyar',
+    shortName: 'STIKES MHK',
+    aliases: ['stikes mitra husada', 'stikes mitra husada karanganyar', 'mitra husada karanganyar'],
+    domain: 'stikesmhk.ac.id',
+    category: 'PTS',
+    city: 'Karanganyar'
   },
   {
     name: 'Universitas Sahid Surakarta',
@@ -282,7 +308,7 @@ export const CAMPUS_LIST = [
   {
     name: 'Politeknik Elektronika Negeri Surabaya',
     shortName: 'PENS',
-    aliases: ['pens', 'pens its', 'politeknik elektronika negeri surabaya'],
+    aliases: ['pens', 'pens its', 'politeknik elektronika negeri surabaya', 'politeknik elektronika negeri surabaya pens'],
     domain: 'pens.ac.id',
     category: 'PTN',
     city: 'Surabaya'
@@ -443,9 +469,50 @@ export const CAMPUS_LIST = [
     name: 'Universitas 17 Agustus 1945 Surabaya',
     shortName: 'UNTAG Surabaya',
     aliases: ['untag sby', 'untag surabaya', '17 agustus surabaya'],
+    exactAliases: ['untag'],
     domain: 'untag-sby.ac.id',
     category: 'PTS',
     city: 'Surabaya'
+  },
+  {
+    name: 'Universitas Wijaya Kusuma Surabaya',
+    shortName: 'UWKS',
+    aliases: ['uwks', 'wijaya kusuma surabaya', 'univ wijaya kusuma surabaya'],
+    domain: 'uwks.ac.id',
+    category: 'PTS',
+    city: 'Surabaya'
+  },
+  {
+    name: 'Universitas PGRI Kanjuruhan Malang',
+    shortName: 'UNIKAMA',
+    aliases: ['unikama', 'unikma', 'kanjuruhan malang', 'universitas kanjuruhan malang'],
+    domain: 'unikama.ac.id',
+    category: 'PTS',
+    city: 'Malang'
+  },
+  {
+    name: 'Institut Teknologi Telkom Surabaya',
+    shortName: 'ITTS',
+    aliases: ['itts', 'it telkom surabaya', 'institut teknologi telkom surabaya'],
+    domain: 'ittelkom-sby.ac.id',
+    category: 'PTS',
+    city: 'Surabaya'
+  },
+  {
+    name: 'ITSK RS dr. Soepraoen Malang',
+    shortName: 'ITSK Soepraoen',
+    aliases: ['itsk rs dr soepraoen malang', 'itsk rs dr soepraoen', 'itsk soepraoen', 'poltekkes soepraoen'],
+    domain: 'itsk-soepraoen.ac.id',
+    category: 'PTS',
+    city: 'Malang'
+  },
+  {
+    name: 'Universitas Madura',
+    shortName: 'UNIRA',
+    aliases: ['unira', 'unira madura', 'unira pamekasan', 'universitas madura'],
+    domain: 'unira.ac.id',
+    category: 'PTS',
+    city: 'Pamekasan'
   },
   {
     name: 'Universitas Narotama Surabaya',
@@ -574,7 +641,7 @@ export const CAMPUS_LIST = [
   {
     name: 'UPN "Veteran" Yogyakarta',
     shortName: 'UPN Jogja',
-    aliases: ['upn jogja', 'upn yk', 'upn veteran yogyakarta'],
+    aliases: ['upn jogja', 'upn yk', 'upnvyk', 'upnv yk', 'upn yogyakarta', 'upnv yogyakarta', 'upn veteran yogyakarta'],
     domain: 'upnyk.ac.id',
     category: 'PTN',
     city: 'Yogyakarta'
@@ -677,11 +744,51 @@ export const CAMPUS_LIST = [
     city: 'Yogyakarta'
   },
   {
+    name: 'Politeknik Pembangunan Pertanian Malang',
+    shortName: 'Polbangtan Malang',
+    aliases: ['polbangtan malang', 'politeknik pembangunan pertanian malang', 'stpp malang'],
+    domain: 'polbangtanmalang.ac.id',
+    category: 'Kedinasan',
+    city: 'Malang'
+  },
+  {
     name: 'Politeknik Pembangunan Pertanian Yogyakarta-Magelang',
     shortName: 'Polbangtan Yoma',
-    aliases: ['polbangtan yogyakarta', 'polbangtan', 'polbangtan yoma', 'politeknik pembangunan pertanian yogyakarta', 'polbangtan magelang'],
+    aliases: ['polbangtan yogyakarta', 'polbangtan yoma', 'politeknik pembangunan pertanian yogyakarta', 'politeknik pembangunan pertanian yogyakarta magelang', 'polbangtan magelang'],
     domain: 'polbangtanyoma.ac.id',
     category: 'Kedinasan',
+    city: 'Yogyakarta'
+  },
+  {
+    name: 'Universitas Amikom Yogyakarta',
+    shortName: 'AMIKOM',
+    aliases: ['amikom', 'amikom jogja', 'amikom yogyakarta', 'stmik amikom'],
+    domain: 'amikom.ac.id',
+    category: 'PTS',
+    city: 'Yogyakarta'
+  },
+  {
+    name: 'Universitas Jenderal Achmad Yani Yogyakarta',
+    shortName: 'UNJAYA',
+    aliases: ['unjaya', 'unjani yogyakarta', 'unjani psdku yogyakarta', 'unjani jogja'],
+    domain: 'unjaya.ac.id',
+    category: 'PTS',
+    city: 'Yogyakarta'
+  },
+  {
+    name: 'STPMD "APMD" Yogyakarta',
+    shortName: 'APMD',
+    aliases: ['stpmd apmd', 'apmd', 'apmd yogyakarta', 'stpmd'],
+    domain: 'apmd.ac.id',
+    category: 'PTS',
+    city: 'Yogyakarta'
+  },
+  {
+    name: 'ASMI Yogyakarta',
+    shortName: 'ASMI Yogyakarta',
+    aliases: ['asmi yogyakarta', 'asmi jogja', 'asmi santa maria yogyakarta'],
+    domain: 'asmisantamaria.ac.id',
+    category: 'PTS',
     city: 'Yogyakarta'
   },
   {
@@ -718,8 +825,8 @@ export const CAMPUS_LIST = [
   },
   {
     name: 'Sekolah Tinggi Multi Media MMTC Yogyakarta',
-    shortName: 'MMTC',
-    aliases: ['mmtc', 'mmtc jogja', 'stmm mmtc'],
+    shortName: 'STMM MMTC',
+    aliases: ['mmtc', 'mmtc jogja', 'stmm', 'stmm mmtc', 'stmm yogyakarta', 'stmm jogja'],
     domain: 'mmtc.ac.id',
     category: 'Kedinasan',
     city: 'Yogyakarta'
@@ -809,6 +916,14 @@ export const CAMPUS_LIST = [
     city: 'Semarang'
   },
   {
+    name: 'Universitas Muhammadiyah Semarang',
+    shortName: 'UNIMUS',
+    aliases: ['unimus', 'muhammadiyah semarang', 'univ muhammadiyah semarang'],
+    domain: 'unimus.ac.id',
+    category: 'PTS',
+    city: 'Semarang'
+  },
+  {
     name: 'Universitas Jenderal Soedirman',
     shortName: 'UNSOED',
     aliases: ['unsoed', 'jenderal soedirman', 'unsoed purwokerto'],
@@ -819,7 +934,7 @@ export const CAMPUS_LIST = [
   {
     name: 'UIN Prof. K.H. Saifuddin Zuhri Purwokerto',
     shortName: 'UIN Saizu',
-    aliases: ['uin saizu', 'iain purwokerto', 'uin purwokerto'],
+    aliases: ['uin saizu', 'iain purwokerto', 'uin purwokerto', 'uin profesor kiai haji saifuddin zuhri purwokerto'],
     domain: 'uinsaizu.ac.id',
     category: 'PTN',
     city: 'Purwokerto'
@@ -849,9 +964,9 @@ export const CAMPUS_LIST = [
     city: 'Salatiga'
   },
   {
-    name: 'Universitas Tidar Magelang',
+    name: 'Universitas Tidar',
     shortName: 'UNTIDAR',
-    aliases: ['untidar', 'univ tidar', 'tidar magelang'],
+    aliases: ['untidar', 'univ tidar', 'tidar magelang', 'universitas tidar magelang'],
     domain: 'untidar.ac.id',
     category: 'PTN',
     city: 'Magelang'
@@ -1015,7 +1130,8 @@ export const CAMPUS_LIST = [
   {
     name: 'Telkom University',
     shortName: 'Tel-U',
-    aliases: ['telkom university', 'tel-u', 'telkom bandung', 'universitas telkom'],
+    aliases: ['telkom university', 'tel-u', 'telkom bandung', 'universitas telkom', 'universitas telkom bandung'],
+    exactAliases: ['telkom'],
     domain: 'telkomuniversity.ac.id',
     category: 'PTS',
     city: 'Bandung'
@@ -1087,7 +1203,7 @@ export const CAMPUS_LIST = [
   {
     name: 'Universitas Mercu Buana',
     shortName: 'UMB',
-    aliases: ['mercu buana', 'umb jakarta'],
+    aliases: ['mercu buana', 'mercubuana', 'mercu buana jakarta barat', 'mercubuana jakarta barat', 'umb jakarta'],
     domain: 'mercubuana.ac.id',
     category: 'PTS',
     city: 'Jakarta'
@@ -1257,12 +1373,44 @@ export const CAMPUS_LIST = [
     city: 'Yogyakarta'
   },
   {
-    name: 'TNI Angkatan Darat (Akmil)',
+    name: 'TNI Angkatan Darat (TNI AD)',
     shortName: 'TNI AD',
-    aliases: ['tni ad', 'ad', 'angkatan darat', 'tni angkatan darat', 'akmil', 'akademi militer'],
-    domain: 'akmil.ac.id',
+    aliases: ['tni ad', 'angkatan darat', 'tni angkatan darat'],
+    domain: 'tniad.mil.id',
     category: 'TNI/Polri',
-    city: 'Magelang'
+    city: 'Indonesia'
+  },
+  {
+    name: 'TNI Angkatan Udara (TNI AU)',
+    shortName: 'TNI AU',
+    aliases: ['tni au', 'angkatan udara', 'tni angkatan udara'],
+    domain: 'tni-au.mil.id',
+    category: 'TNI/Polri',
+    city: 'Indonesia'
+  },
+  {
+    name: 'TNI Angkatan Laut (TNI AL)',
+    shortName: 'TNI AL',
+    aliases: ['tni al', 'angkatan laut', 'tni angkatan laut'],
+    domain: 'tnial.mil.id',
+    category: 'TNI/Polri',
+    city: 'Indonesia'
+  },
+  {
+    name: 'Kepolisian Negara Republik Indonesia (Polri)',
+    shortName: 'POLRI',
+    aliases: ['polri', 'kepolisian negara republik indonesia', 'bintara polri'],
+    domain: 'polri.go.id',
+    category: 'TNI/Polri',
+    city: 'Indonesia'
+  },
+  {
+    name: 'Universitas Internasional Batam',
+    shortName: 'UIB',
+    aliases: ['uib', 'uib batam', 'internasional batam'],
+    domain: 'uib.ac.id',
+    category: 'PTS',
+    city: 'Batam'
   },
 
   // ========================================================
@@ -1439,7 +1587,7 @@ export const CAMPUS_LIST = [
   {
     name: 'Universitas Halu Oleo',
     shortName: 'UHO',
-    aliases: ['uho', 'univ haluoleo', 'universitas halu oleo', 'unhalu', 'halu oleo', 'uho kendari'],
+    aliases: ['uho', 'univ haluoleo', 'universitas halu oleo', 'universitas haluoleo', 'unhalu', 'halu oleo', 'uho kendari'],
     domain: 'uho.ac.id',
     category: 'PTN',
     city: 'Kendari'
@@ -1461,15 +1609,28 @@ function normalizeText(str) {
   if (!str || typeof str !== 'string') return ''
   return str
     .toLowerCase()
-    .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()"]/g, ' ')
+    .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()"“”'’]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
+    .replace(/\bpoltekes\b/g, 'poltekkes')
+    .replace(/\bstikip\b/g, 'stkip')
+    .replace(/\buniv\b/g, 'universitas')
+    .replace(/\bmercubuana\b/g, 'mercu buana')
+    .replace(/\bhaluoleo\b/g, 'halu oleo')
 }
 
-function hasWordBoundaryMatch(source, target) {
-  if (!source || !target) return false
+function toTitleCase(str) {
+  return String(str || '')
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ')
+}
+
+function buildWordRegex(target) {
   const escaped = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`(^|\\s)${escaped}(\\s|$)`, 'i').test(source)
+  return new RegExp(`(^|\\s)${escaped}(\\s|$)`, 'i')
 }
 
 // Lengkapi seluruh 145 PTN resmi SNPMB (Kemendikbud) ke dalam basis data kampus
@@ -1495,6 +1656,59 @@ snpmbData.forEach(p => {
   }
 })
 
+// Precompute indeks lookup O(1) dan regex satu kali saat inisialisasi agar pencarian anti-lag
+const EXACT_CAMPUS_MAP = new Map()
+const PARTIAL_CAMPUS_INDEX = []
+const FIND_CAMPUS_CACHE = new Map()
+
+for (const c of CAMPUS_LIST) {
+  const normName = normalizeText(c.name)
+  const normShort = normalizeText(c.shortName)
+  const normCity = normalizeText(c.city)
+
+  if (normName && !EXACT_CAMPUS_MAP.has(normName)) EXACT_CAMPUS_MAP.set(normName, c)
+  if (normShort && !EXACT_CAMPUS_MAP.has(normShort)) EXACT_CAMPUS_MAP.set(normShort, c)
+
+  const normAliases = []
+  const searchTerms = new Set()
+
+  for (const alias of c.aliases || []) {
+    const na = normalizeText(alias)
+    if (!na) continue
+    if (!EXACT_CAMPUS_MAP.has(na)) EXACT_CAMPUS_MAP.set(na, c)
+    searchTerms.add(na)
+    if (na.length >= 2) {
+      normAliases.push({ text: na, regex: buildWordRegex(na) })
+    }
+  }
+
+  for (const alias of c.exactAliases || []) {
+    const na = normalizeText(alias)
+    if (!na) continue
+    if (!EXACT_CAMPUS_MAP.has(na)) EXACT_CAMPUS_MAP.set(na, c)
+    searchTerms.add(na)
+  }
+
+  c._normName = normName
+  c._normShort = normShort
+  c._normCity = normCity
+  c._searchTerms = Array.from(searchTerms)
+
+  PARTIAL_CAMPUS_INDEX.push({
+    campus: c,
+    normName,
+    nameRegex: normName.length >= 6 ? buildWordRegex(normName) : null,
+    normShort,
+    shortRegex: normShort.length >= 3 ? buildWordRegex(normShort) : null,
+    normAliases
+  })
+}
+
+function findCampusExact(cleanQuery) {
+  if (!cleanQuery) return null
+  return EXACT_CAMPUS_MAP.get(cleanQuery) || null
+}
+
 /**
  * Mencari data kampus berdasarkan nama, singkatan, atau alias
  * @param {string} query 
@@ -1505,68 +1719,139 @@ export function findCampus(query) {
   const cleanQuery = normalizeText(query)
   if (!cleanQuery) return null
 
-  // 1. Cek kecocokan persis pada nama resmi atau shortName
-  for (const c of CAMPUS_LIST) {
-    if (normalizeText(c.name) === cleanQuery || normalizeText(c.shortName) === cleanQuery) {
-      return c
-    }
+  if (FIND_CAMPUS_CACHE.has(cleanQuery)) {
+    return FIND_CAMPUS_CACHE.get(cleanQuery)
   }
 
-  // 2. Cek kecocokan persis pada array aliases
-  for (const c of CAMPUS_LIST) {
-    if (c.aliases.some(alias => normalizeText(alias) === cleanQuery)) {
-      return c
-    }
+  const exact = EXACT_CAMPUS_MAP.get(cleanQuery)
+  if (exact) {
+    if (FIND_CAMPUS_CACHE.size < 2000) FIND_CAMPUS_CACHE.set(cleanQuery, exact)
+    return exact
   }
 
-  // 3. Pencocokan cerdas parsial berbasis skor dan batas kata (word boundaries)
+  // 3. Pencocokan cerdas parsial berbasis skor dan batas kata (menggunakan regex precompiled)
   let bestMatch = null
   let bestScore = 0
 
-  for (const c of CAMPUS_LIST) {
-    const normName = normalizeText(c.name)
-    const normShort = normalizeText(c.shortName)
-
-    // Cek kecocokan alias (alias lebih panjang/spesifik bernilai lebih tinggi)
-    for (const alias of c.aliases) {
-      const normAlias = normalizeText(alias)
-      if (normAlias.length >= 2 && hasWordBoundaryMatch(cleanQuery, normAlias)) {
-        const score = normAlias.length * 10
+  for (const item of PARTIAL_CAMPUS_INDEX) {
+    for (const a of item.normAliases) {
+      if (a.regex.test(cleanQuery)) {
+        const score = a.text.length * 10
         if (score > bestScore) {
           bestScore = score
-          bestMatch = c
+          bestMatch = item.campus
         }
       }
     }
 
-    // Cek kecocokan shortName
-    if (normShort.length >= 3 && hasWordBoundaryMatch(cleanQuery, normShort)) {
-      const score = normShort.length * 8
+    if (item.shortRegex && item.shortRegex.test(cleanQuery)) {
+      const score = item.normShort.length * 8
       if (score > bestScore) {
         bestScore = score
-        bestMatch = c
+        bestMatch = item.campus
       }
     }
 
-    // Cek kecocokan nama resmi lengkap (untuk query panjang)
     if (cleanQuery.length >= 6) {
-      if (hasWordBoundaryMatch(cleanQuery, normName)) {
-        const score = normName.length * 12
+      if (item.nameRegex && item.nameRegex.test(cleanQuery)) {
+        const score = item.normName.length * 12
         if (score > bestScore) {
           bestScore = score
-          bestMatch = c
+          bestMatch = item.campus
         }
-      } else if (hasWordBoundaryMatch(normName, cleanQuery)) {
+      } else if (item.normName && buildWordRegex(cleanQuery).test(item.normName)) {
         const score = cleanQuery.length * 10
         if (score > bestScore) {
           bestScore = score
-          bestMatch = c
+          bestMatch = item.campus
         }
       }
     }
   }
 
+  if (FIND_CAMPUS_CACHE.size < 2000) {
+    FIND_CAMPUS_CACHE.set(cleanQuery, bestMatch)
+  }
   return bestMatch
+}
+
+const CAMPUS_CATEGORIES = new Set(['PTN', 'PTS', 'Kedinasan', 'TNI/Polri'])
+
+/**
+ * Menyeragamkan nama kampus/institusi pendidikan (singkatan, kapitalisasi, ejaan)
+ * ke nama resmi kanonik agar tidak terpecah di direktori maupun statistik.
+ * Mempertahankan keterangan cabang PSDKU (misal: "UNESA (PSDKU MAGETAN)" -> "Universitas Negeri Surabaya (PSDKU Magetan)").
+ * @param {string} institutionName
+ * @param {string} category
+ * @returns {string}
+ */
+export function normalizeCampusName(institutionName, category = '') {
+  if (!institutionName || typeof institutionName !== 'string') return ''
+  const clean = institutionName.trim()
+  if (!clean || clean === '-' || clean.includes('?')) return clean
+
+  // Jangan ubah nama perusahaan/usaha/status tunggu menjadi nama kampus
+  if (category && !CAMPUS_CATEGORIES.has(category)) {
+    return clean
+  }
+
+  // 1. Cek kecocokan persis penuh terlebih dahulu (misal "UNJANI (PSDKU YOGYAKARTA)" -> UNJAYA)
+  const exactFull = findCampusExact(normalizeText(clean))
+  if (exactFull) return exactFull.name
+
+  // 2. Pertahankan cabang PSDKU dalam kurung, misal "UNESA (PSDKU MAGETAN)"
+  const psdkuParenMatch = clean.match(/^(.+?)\s*\(\s*psdku\s+([^)]+)\s*\)\s*$/i)
+  if (psdkuParenMatch) {
+    const baseCampus = findCampus(psdkuParenMatch[1].trim())
+    if (baseCampus) {
+      return `${baseCampus.name} (PSDKU ${toTitleCase(psdkuParenMatch[2])})`
+    }
+  }
+
+  // 3. Tangani penulisan PSDKU tanpa tanda kurung (misal "POLIJE NGAWI", "POLIJE NGANJUK")
+  const psdkuSpaceMatch = clean.match(/^(polije|politeknik negeri jember|unesa|universitas negeri surabaya|ub|universitas brawijaya)\s+(?:psdku\s+)?(ngawi|nganjuk|magetan|kediri)$/i)
+  if (psdkuSpaceMatch) {
+    const baseCampus = findCampus(psdkuSpaceMatch[1].trim())
+    if (baseCampus) {
+      return `${baseCampus.name} (PSDKU ${toTitleCase(psdkuSpaceMatch[2])})`
+    }
+  }
+
+  // 4. Pencocokan umum via database kampus (singkatan, alias, ejaan)
+  const matched = findCampus(clean)
+  if (matched) return matched.name
+
+  return clean
+}
+
+export { normalizeText }
+
+/**
+ * Cek kecocokan pencarian teks termasuk singkatan dan alias kampus
+ * (agar mencari "UB" tetap menemukan "Universitas Brawijaya", dst.)
+ * @param {string} institutionName
+ * @param {string} query
+ * @param {string|null} precomputedNormQ
+ * @returns {boolean}
+ */
+export function matchesCampusSearch(institutionName, query, precomputedNormQ = null) {
+  if (!institutionName || !query) return false
+  const q = query.toLowerCase().trim()
+  if (!q) return true
+  if (institutionName.toLowerCase().includes(q)) return true
+
+  const normQ = precomputedNormQ !== null ? precomputedNormQ : normalizeText(q)
+  if (!normQ) return false
+
+  const campus = findCampus(institutionName)
+  if (!campus) return false
+
+  const normShort = campus._normShort
+  if (normShort && (normShort === normQ || (normQ.length >= 3 && normShort.includes(normQ)))) {
+    return true
+  }
+
+  return campus._searchTerms.some(term => term === normQ || (normQ.length >= 4 && term.includes(normQ)))
 }
 
 /**
@@ -1608,10 +1893,10 @@ export function searchCampuses(query = '', limit = 12) {
   const q = normalizeText(query)
   const results = CAMPUS_LIST.filter(c => {
     return (
-      normalizeText(c.name).includes(q) ||
-      normalizeText(c.shortName).includes(q) ||
-      c.aliases.some(a => normalizeText(a).includes(q)) ||
-      normalizeText(c.city).includes(q)
+      c._normName.includes(q) ||
+      c._normShort.includes(q) ||
+      c._searchTerms.some(term => term.includes(q)) ||
+      c._normCity.includes(q)
     )
   })
 

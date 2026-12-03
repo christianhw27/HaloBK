@@ -294,6 +294,26 @@ function selectTab(tabKey) {
             </span>
             <span>Sinkronisasi SNPMB</span>
           </button>
+
+          <!-- 6. Arsip Eligible Tahunan -->
+          <button
+            type="button"
+            @click="selectTab('arsip')"
+            class="w-full px-3 py-2.5 rounded-2xl text-sm font-semibold flex items-center gap-3 transition-all border text-left"
+            :class="props.activeTab === 'arsip'
+              ? 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-800 shadow-2xs font-bold'
+              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-amber-50/70 dark:hover:bg-slate-800/80 hover:text-amber-800 dark:hover:text-amber-300'"
+          >
+            <span
+              class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+              :class="props.activeTab === 'arsip'
+                ? 'bg-amber-600 text-white'
+                : 'bg-amber-100/80 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'"
+            >
+              <i class="fa-solid fa-folder-open text-sm" aria-hidden="true"></i>
+            </span>
+            <span>Arsip Eligible</span>
+          </button>
         </template>
 
         <!-- JIKA USER ADALAH SISWA ELIGIBLE -->
@@ -360,20 +380,49 @@ function selectTab(tabKey) {
           <button
             type="button"
             @click="selectTab('sertifikat')"
-            class="w-full px-3 py-2.5 rounded-2xl text-sm font-semibold flex items-center gap-3 transition-all border text-left"
+            class="w-full px-3 py-2.5 rounded-2xl text-sm font-semibold flex items-center justify-between gap-2 transition-all border text-left"
             :class="props.activeTab === 'sertifikat'
               ? 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-800 shadow-2xs font-bold'
               : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-amber-50/70 dark:hover:bg-slate-800/80 hover:text-amber-700 dark:hover:text-amber-300'"
           >
+            <div class="flex items-center gap-3 min-w-0">
+              <span
+                class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+                :class="props.activeTab === 'sertifikat'
+                  ? 'bg-amber-600 text-white'
+                  : 'bg-amber-100/80 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'"
+              >
+                <i class="fa-solid fa-certificate text-sm" aria-hidden="true"></i>
+              </span>
+              <span class="truncate">3. Portofolio Sertifikat</span>
+            </div>
+            <span
+              v-if="eligibleStore.myCertificates.some(c => c.status === 'rejected')"
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0"
+            >
+              <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+              Revisi
+            </span>
+          </button>
+
+          <!-- 4. Arsip Eligible Tahunan -->
+          <button
+            type="button"
+            @click="selectTab('arsip')"
+            class="w-full px-3 py-2.5 rounded-2xl text-sm font-semibold flex items-center gap-3 transition-all border text-left"
+            :class="props.activeTab === 'arsip'
+              ? 'bg-sky-100 text-sky-900 border-sky-300 dark:bg-sky-950/70 dark:text-sky-200 dark:border-sky-800 shadow-2xs font-bold'
+              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-sky-50/70 dark:hover:bg-slate-800/80 hover:text-sky-700 dark:hover:text-sky-300'"
+          >
             <span
               class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors"
-              :class="props.activeTab === 'sertifikat'
-                ? 'bg-amber-600 text-white'
-                : 'bg-amber-100/80 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'"
+              :class="props.activeTab === 'arsip'
+                ? 'bg-sky-700 text-white'
+                : 'bg-sky-100/80 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300'"
             >
-              <i class="fa-solid fa-certificate text-sm" aria-hidden="true"></i>
+              <i class="fa-solid fa-folder-open text-sm" aria-hidden="true"></i>
             </span>
-            <span>3. Portofolio Sertifikat</span>
+            <span>4. Arsip Eligible</span>
           </button>
         </template>
       </nav>

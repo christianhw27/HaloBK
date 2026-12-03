@@ -9,6 +9,9 @@ import PublicNavbar from '@/components/PublicNavbar.vue'
 import EligibleSidebar from '@/components/EligibleSidebar.vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
 import Toast from '@/components/Toast.vue'
+import SubjectCombobox from '@/components/SubjectCombobox.vue'
+import AppSelect from '@/components/AppSelect.vue'
+import EligibleArchivePanel from '@/components/EligibleArchivePanel.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -25,10 +28,10 @@ const studentSearchResults = ref([])
 const isSearchingStudents = ref(false)
 const hasSearched = ref(false)
 
-// Tab 2: Filter, Pencarian & Mode Tampilan Panel Validasi
+// Tab 2: Filter, Pencarian & Mode Tampilan Panel Validasi (default: tabel agar mudah dibaca)
 const validasiSearch = ref('')
-const validasiFilter = ref('all') // 'all' | 'has_choice' | 'pending' | 'choice_approved' | 'grade_locked'
-const validasiViewMode = ref('cards') // 'cards' | 'table'
+const validasiFilter = ref('all') // 'all' | 'has_choice' | 'pending' | 'cert_pending' | 'choice_approved' | 'grade_locked'
+const validasiViewMode = ref('table') // 'cards' | 'table'
 const updatingIds = ref({})
 
 // Tab 3: Filter & Pengurutan Matriks Auto-Ranking
@@ -36,7 +39,19 @@ const rankingSearch = ref('')
 const rankingClassFilter = ref('ALL')
 const rankingCampusFilter = ref('ALL') // 'ALL' | 'NONE' | university_id
 const rankingSubjectFilter = ref('ALL') // 'ALL' | subject_id
+const rankingStatusFilter = ref('ALL') // 'ALL' | 'active' | 'withdrawn'
 const rankingSortBy = ref('score_desc') // 'score_desc' | 'score_asc' | 'class_asc' | 'name_asc' | 'campus_asc'
+
+// Modal Tandai Mengundurkan Diri
+const withdrawModalStudent = ref(null)
+const withdrawReasonInput = ref('')
+const isSubmittingWithdraw = ref(false)
+
+// Modal Tandai Hasil Seleksi SNBP
+const snbpModalStudent = ref(null)
+const snbpResultInput = ref('pending') // 'pending' | 'passed' | 'failed'
+const snbpChoiceInput = ref(1) // 1 | 2
+const isSubmittingSnbp = ref(false)
 
 // Tab 4: Form Mapel
 const subjectForm = ref({ id: null, name: '', category: 'Wajib' })
@@ -54,8 +69,95 @@ const isGradeDetailModalOpen = ref(false)
 
 const selectedEligibleDetail = computed(() => {
   if (!selectedEligibleId.value) return null
-  return eligibleStore.allEligibleStudents.find(s => s.id === selectedEligibleId.value) || null
+  return (
+    eligibleStore.allEligibleStudents.find(s => s.id === selectedEligibleId.value) ||
+    eligibleStore.archiveStudents.find(s => s.id === selectedEligibleId.value) ||
+    null
+  )
 })
+
+function openWithdrawModal(item) {
+  withdrawModalStudent.value = item
+  withdrawReasonInput.value = item?.withdrawn_reason || ''
+}
+
+async function submitWithdrawal() {
+  if (!withdrawModalStudent.value) return
+  isSubmittingWithdraw.value = true
+  const res = await eligibleStore.toggleStudentWithdrawal(
+    withdrawModalStudent.value.id,
+    true,
+    withdrawReasonInput.value
+  )
+  isSubmittingWithdraw.value = false
+  toast.value?.show(res.message, res.success ? 'success' : 'error')
+  if (res.success) {
+    withdrawModalStudent.value = null
+    withdrawReasonInput.value = ''
+  }
+}
+
+async function cancelWithdrawal(item) {
+  const ok = await confirmModal.value?.open({
+    title: 'Batalkan Status Mengundurkan Diri',
+    message: `Aktifkan kembali kepesertaan SNBP untuk "${item.users?.nama}"? Pilihan PTN/Prodi siswa akan dibuka kembali.`,
+    confirmText: 'Ya, Aktifkan Kembali',
+    variant: 'warning'
+  })
+  if (!ok) return
+  const res = await eligibleStore.toggleStudentWithdrawal(item.id, false, '')
+  toast.value?.show(res.message, res.success ? 'success' : 'error')
+}
+
+function openArchiveDetail(item) {
+  selectedEligibleId.value = item.id
+  isGradeDetailModalOpen.value = true
+}
+
+function showArchiveToast(payload) {
+  toast.value?.show(payload.text, payload.type || 'info')
+}
+
+function openSnbpModal(item) {
+  snbpModalStudent.value = item
+  snbpResultInput.value = item?.snbp_result || 'pending'
+  snbpChoiceInput.value = item?.snbp_passed_choice || 1
+}
+
+function getSnbpChoiceInfo(item, priority) {
+  const choices = item?.eligible_choices || []
+  const found = choices.find(c => c.priority === priority) || (priority === 1 ? choices[0] : choices[1])
+  if (!found) return 'Belum memilih'
+  const uni = found.universities?.name || '-'
+  const maj = found.majors?.name ? `${found.majors.degree || 'S1'} ${found.majors.name}` : '-'
+  return `${uni} — ${maj}`
+}
+
+async function submitSnbpResult() {
+  if (!snbpModalStudent.value) return
+  isSubmittingSnbp.value = true
+  const res = await eligibleStore.updateSnbpResult(
+    snbpModalStudent.value.id,
+    snbpResultInput.value,
+    snbpResultInput.value === 'passed' ? snbpChoiceInput.value : null
+  )
+  isSubmittingSnbp.value = false
+  toast.value?.show(res.message, res.success ? 'success' : 'error')
+  if (res.success) {
+    snbpModalStudent.value = null
+  }
+}
+
+async function resetSnbpResult() {
+  if (!snbpModalStudent.value) return
+  isSubmittingSnbp.value = true
+  const res = await eligibleStore.updateSnbpResult(snbpModalStudent.value.id, 'pending', null)
+  isSubmittingSnbp.value = false
+  toast.value?.show(res.message, res.success ? 'success' : 'error')
+  if (res.success) {
+    snbpModalStudent.value = null
+  }
+}
 
 const isSnpmbSynced = computed(() => {
   const s = eligibleStore.snpmbDbStats
@@ -70,7 +172,11 @@ const validasiCounts = computed(() => {
     has_choice: list.filter(s => (s.eligible_choices || []).length > 0).length,
     pending: list.filter(
       s => ((s.eligible_choices || []).length > 0 && s.choice_status === 'pending') ||
-        ((s.eligible_grades || []).length > 0 && s.grade_status === 'pending')
+        ((s.eligible_grades || []).length > 0 && s.grade_status === 'pending') ||
+        (certificatesByStudent.value[s.student_id] || []).some(c => (c.status || 'pending') === 'pending')
+    ).length,
+    cert_pending: list.filter(
+      s => (certificatesByStudent.value[s.student_id] || []).some(c => (c.status || 'pending') === 'pending')
     ).length,
     choice_approved: list.filter(s => s.choice_status === 'approved').length,
     grade_locked: list.filter(s => s.grade_status === 'approved').length
@@ -79,8 +185,9 @@ const validasiCounts = computed(() => {
 
 const validasiFilterTabs = computed(() => [
   { key: 'all', label: 'Semua', count: validasiCounts.value.all },
-  { key: 'has_choice', label: 'Sudah Pilih Prodi', count: validasiCounts.value.has_choice },
   { key: 'pending', label: 'Perlu Validasi', count: validasiCounts.value.pending },
+  { key: 'cert_pending', label: 'Sertifikat Menunggu ACC', count: validasiCounts.value.cert_pending },
+  { key: 'has_choice', label: 'Sudah Pilih Prodi', count: validasiCounts.value.has_choice },
   { key: 'choice_approved', label: 'Pilihan ACC', count: validasiCounts.value.choice_approved },
   { key: 'grade_locked', label: 'Nilai Terkunci', count: validasiCounts.value.grade_locked }
 ])
@@ -94,7 +201,12 @@ const filteredValidasiList = computed(() => {
   } else if (validasiFilter.value === 'pending') {
     list = list.filter(
       s => ((s.eligible_choices || []).length > 0 && s.choice_status === 'pending') ||
-        ((s.eligible_grades || []).length > 0 && s.grade_status === 'pending')
+        ((s.eligible_grades || []).length > 0 && s.grade_status === 'pending') ||
+        (certificatesByStudent.value[s.student_id] || []).some(c => (c.status || 'pending') === 'pending')
+    )
+  } else if (validasiFilter.value === 'cert_pending') {
+    list = list.filter(
+      s => (certificatesByStudent.value[s.student_id] || []).some(c => (c.status || 'pending') === 'pending')
     )
   } else if (validasiFilter.value === 'choice_approved') {
     list = list.filter(s => s.choice_status === 'approved')
@@ -131,6 +243,45 @@ function handleGlobalKeydown(e) {
   }
 }
 
+// Map sertifikat prestasi per student_id (gabungan aktif + arsip)
+const certificatesByStudent = computed(() => {
+  const map = {}
+  const seen = new Set()
+  const all = [...(eligibleStore.allCertificates || []), ...(eligibleStore.archiveCertificates || [])]
+  for (const cert of all) {
+    if (!cert.student_id || (cert.id && seen.has(cert.id))) continue
+    if (cert.id) seen.add(cert.id)
+    if (!map[cert.student_id]) map[cert.student_id] = []
+    map[cert.student_id].push(cert)
+  }
+  return map
+})
+
+const certModalStudent = ref(null)
+function openCertModal(item) {
+  certModalStudent.value = item
+}
+function closeCertModal() {
+  certModalStudent.value = null
+}
+
+function getCertSummary(studentId) {
+  const certs = certificatesByStudent.value[studentId] || []
+  const total = certs.length
+  const approved = certs.filter(c => c.status === 'approved').length
+  const rejected = certs.filter(c => c.status === 'rejected').length
+  const pending = total - approved - rejected
+  return { total, approved, rejected, pending }
+}
+
+async function handleSetCertStatus(cert, newStatus) {
+  if (!cert?.id) return
+  updatingIds.value[`cert-${cert.id}`] = true
+  const res = await eligibleStore.updateCertificateStatus(cert.id, newStatus)
+  updatingIds.value[`cert-${cert.id}`] = false
+  toast.value?.show(res.message, res.success ? 'success' : 'error')
+}
+
 onMounted(async () => {
   if (authStore.userRole !== 'admin') {
     router.replace('/')
@@ -142,7 +293,8 @@ onMounted(async () => {
   await Promise.all([
     eligibleStore.fetchAdminEligibleList(),
     eligibleStore.fetchMasterSubjects(),
-    eligibleStore.fetchUniversities()
+    eligibleStore.fetchUniversities(),
+    eligibleStore.fetchAllCertificates()
   ])
 
   // Auto-sinkronisasi 23 mata pelajaran standar SMADA bila database masih memuat daftar mapel lama
@@ -633,6 +785,7 @@ const hasActiveRankingFilters = computed(() => {
     rankingClassFilter.value !== 'ALL' ||
     rankingCampusFilter.value !== 'ALL' ||
     rankingSubjectFilter.value !== 'ALL' ||
+    rankingStatusFilter.value !== 'ALL' ||
     rankingSortBy.value !== 'score_desc'
   )
 })
@@ -642,6 +795,7 @@ function resetRankingFilters() {
   rankingClassFilter.value = 'ALL'
   rankingCampusFilter.value = 'ALL'
   rankingSubjectFilter.value = 'ALL'
+  rankingStatusFilter.value = 'ALL'
   rankingSortBy.value = 'score_desc'
 }
 
@@ -677,6 +831,13 @@ const filteredRankingList = computed(() => {
       primaryCampusName: p1?.universities?.name || ''
     }
   })
+
+  // Filter Status Kepesertaan (Aktif / Mengundurkan Diri)
+  if (rankingStatusFilter.value === 'active') {
+    list = list.filter(item => !item.is_withdrawn)
+  } else if (rankingStatusFilter.value === 'withdrawn') {
+    list = list.filter(item => Boolean(item.is_withdrawn))
+  }
 
   // Filter Kelas
   if (rankingClassFilter.value !== 'ALL') {
@@ -925,7 +1086,13 @@ const filteredRankingList = computed(() => {
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                <tr v-for="item in eligibleStore.allEligibleStudents" :key="item.id" class="hover:bg-sky-50/35 dark:hover:bg-slate-800/40 transition-colors">
+                <tr
+                  v-for="item in eligibleStore.allEligibleStudents"
+                  :key="item.id"
+                  :class="item.is_withdrawn
+                    ? 'bg-rose-50/80 dark:bg-rose-950/25 hover:bg-rose-100/75 dark:hover:bg-rose-950/40 transition-colors'
+                    : 'hover:bg-sky-50/35 dark:hover:bg-slate-800/40 transition-colors'"
+                >
                   <td class="px-6 py-4">
                     <div class="flex items-center gap-3.5">
                       <img
@@ -943,7 +1110,31 @@ const filteredRankingList = computed(() => {
                       >
                         {{ getInitials(item.users?.nama) }}
                       </div>
-                      <span class="font-semibold text-base text-slate-900 dark:text-white">{{ item.users?.nama }}</span>
+                      <div class="min-w-0">
+                        <span class="font-semibold text-base text-slate-900 dark:text-white block">{{ item.users?.nama }}</span>
+                        <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                          <span
+                            v-if="item.is_withdrawn"
+                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800"
+                          >
+                            <i class="fa-solid fa-user-xmark text-[10px]" aria-hidden="true"></i>
+                            Mengundurkan Diri
+                          </span>
+                          <span
+                            v-else-if="item.snbp_result === 'passed'"
+                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+                          >
+                            <i class="fa-solid fa-trophy text-[10px]" aria-hidden="true"></i>
+                            Lolos Pilihan {{ item.snbp_passed_choice || 1 }}
+                          </span>
+                          <span
+                            v-else-if="item.snbp_result === 'failed'"
+                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+                          >
+                            Tidak Lolos SNBP
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </td>
                   <td class="px-4 py-4 text-sm text-slate-600 dark:text-slate-300">
@@ -966,15 +1157,47 @@ const filteredRankingList = computed(() => {
                     {{ hasGrades(item) || Number(item.overall_average) > 0 ? formatAverage(getStudentAverage(item)) : '-' }}
                   </td>
                   <td class="px-6 py-4 text-right">
-                    <button
-                      type="button"
-                      @click="handleRemoveEligible(item)"
-                      class="px-3.5 py-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-sm font-semibold transition-colors cursor-pointer"
-                      title="Keluarkan dari daftar eligible"
-                    >
-                      <i class="fa-solid fa-trash-can mr-1.5" aria-hidden="true"></i>
-                      <span>Hapus</span>
-                    </button>
+                    <div class="inline-flex items-center justify-end gap-1.5 flex-wrap">
+                      <button
+                        v-if="!item.is_withdrawn"
+                        type="button"
+                        @click="openSnbpModal(item)"
+                        class="px-3 py-2 rounded-xl text-emerald-700 dark:text-emerald-300 bg-emerald-50/80 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/60 border border-emerald-200/80 dark:border-emerald-800 text-xs font-semibold transition-colors cursor-pointer"
+                        title="Tandai hasil seleksi SNBP (Lolos / Tidak Lolos)"
+                      >
+                        <i class="fa-solid fa-trophy mr-1" aria-hidden="true"></i>
+                        <span>Hasil SNBP</span>
+                      </button>
+                      <button
+                        v-if="!item.is_withdrawn"
+                        type="button"
+                        @click="openWithdrawModal(item)"
+                        class="px-3 py-2 rounded-xl text-rose-700 dark:text-rose-300 bg-rose-50/80 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 border border-rose-200/80 dark:border-rose-800 text-xs font-semibold transition-colors cursor-pointer"
+                        title="Tandai siswa mengundurkan diri dari SNBP"
+                      >
+                        <i class="fa-solid fa-user-xmark mr-1" aria-hidden="true"></i>
+                        <span>Mundur</span>
+                      </button>
+                      <button
+                        v-else
+                        type="button"
+                        @click="cancelWithdrawal(item)"
+                        class="px-3 py-2 rounded-xl text-emerald-700 dark:text-emerald-300 bg-emerald-50/80 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/60 border border-emerald-200/80 dark:border-emerald-800 text-xs font-semibold transition-colors cursor-pointer"
+                        title="Batalkan status mengundurkan diri"
+                      >
+                        <i class="fa-solid fa-rotate-left mr-1" aria-hidden="true"></i>
+                        <span>Aktifkan</span>
+                      </button>
+                      <button
+                        type="button"
+                        @click="handleRemoveEligible(item)"
+                        class="px-3 py-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                        title="Keluarkan dari daftar eligible"
+                      >
+                        <i class="fa-solid fa-trash-can mr-1" aria-hidden="true"></i>
+                        <span>Hapus</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               </tbody>
@@ -1343,73 +1566,101 @@ const filteredRankingList = computed(() => {
           </article>
         </div>
 
-        <!-- MODE 2: TAMPILAN TABEL DENGAN TIPOGRAFI & TOMBOL PROPORSIONAL -->
+        <!-- MODE 2 (DEFAULT): TAMPILAN TABEL RAMAH BACA (PEMBATAS KOLOM & BARIS JELAS) -->
         <div
           v-else
           class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-[var(--shadow-sm)] overflow-hidden"
         >
           <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <thead class="bg-sky-50/70 dark:bg-slate-800/80 text-[#0369A1] dark:text-sky-200 font-semibold text-sm border-b border-sky-100 dark:border-slate-700">
-                <tr>
-                  <th class="px-6 py-4">Siswa</th>
-                  <th class="px-4 py-4">Pilihan PTN &amp; Prodi</th>
-                  <th class="px-4 py-4">Verifikasi Pilihan</th>
-                  <th class="px-6 py-4">Nilai Rapor &amp; Kunci</th>
+            <table class="w-full text-left text-sm border-collapse">
+              <thead class="bg-sky-50/90 dark:bg-slate-800/95 text-[#0369A1] dark:text-sky-200 font-bold text-xs sm:text-sm border-b-2 border-sky-200/80 dark:border-slate-700">
+                <tr class="divide-x divide-sky-200/70 dark:divide-slate-700">
+                  <th class="px-5 py-4 min-w-[210px]">1. Nama &amp; Kelas Siswa</th>
+                  <th class="px-5 py-4 min-w-[240px]">2. Pilihan PTN &amp; Prodi</th>
+                  <th class="px-5 py-4 min-w-[195px]">3. Validasi Pilihan</th>
+                  <th class="px-5 py-4 min-w-[220px]">4. Validasi Nilai Rapor</th>
+                  <th class="px-5 py-4 min-w-[210px]">5. Validasi Sertifikat (Maks. 3)</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
                 <tr
                   v-for="item in filteredValidasiList"
                   :key="item.id"
-                  class="align-middle hover:bg-sky-50/35 dark:hover:bg-slate-800/40 transition-colors"
+                  class="align-top divide-x divide-slate-200/80 dark:divide-slate-800 transition-colors"
+                  :class="item.is_withdrawn
+                    ? 'bg-rose-50/80 dark:bg-rose-950/25 hover:bg-rose-100/70 dark:hover:bg-rose-950/40'
+                    : 'odd:bg-white even:bg-slate-50/60 dark:odd:bg-slate-900 dark:even:bg-slate-800/25 hover:bg-sky-50/45 dark:hover:bg-slate-800/50'"
                 >
-                  <td class="px-6 py-4">
-                    <div class="flex items-center gap-3.5">
-                      <div class="w-10 h-10 rounded-xl bg-sky-50 dark:bg-slate-800 text-[#0369A1] dark:text-sky-300 border border-sky-200/80 dark:border-slate-700 font-bold text-sm flex items-center justify-center shrink-0">
+                  <!-- 1. SISWA -->
+                  <td class="px-5 py-5">
+                    <div class="flex items-start gap-3">
+                      <div class="w-11 h-11 rounded-xl bg-sky-50 dark:bg-slate-800 text-[#0369A1] dark:text-sky-300 border border-sky-200/80 dark:border-slate-700 font-bold text-sm flex items-center justify-center shrink-0">
                         {{ getInitials(item.users?.nama) }}
                       </div>
-                      <div>
-                        <div class="font-bold text-base text-slate-900 dark:text-white">{{ item.users?.nama }}</div>
-                        <div class="text-xs sm:text-sm text-slate-500">
-                          Kelas {{ item.users?.kelas || '-' }} &bull; <span class="font-mono">{{ item.users?.nisn || '-' }}</span>
+                      <div class="min-w-0">
+                        <div class="font-bold text-base text-slate-900 dark:text-white leading-snug">{{ item.users?.nama }}</div>
+                        <div class="text-sm text-slate-600 dark:text-slate-300 mt-0.5">
+                          Kelas <strong>{{ item.users?.kelas || '-' }}</strong>
                         </div>
+                        <div class="text-xs font-mono text-slate-400 mt-0.5">
+                          NISN: {{ item.users?.nisn || '-' }}
+                        </div>
+                        <span
+                          v-if="item.is_withdrawn"
+                          class="inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800"
+                        >
+                          <i class="fa-solid fa-user-xmark text-[10px]"></i>
+                          Mengundurkan Diri
+                        </span>
                       </div>
                     </div>
                   </td>
 
-                  <td class="px-4 py-4">
-                    <div v-if="hasChoices(item)" class="space-y-2">
+                  <!-- 2. PILIHAN PTN & PRODI -->
+                  <td class="px-5 py-5">
+                    <div v-if="item.is_withdrawn" class="text-xs italic text-rose-700 dark:text-rose-300 bg-rose-100/60 dark:bg-rose-950/40 px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-800">
+                      Pilihan PTN dikunci karena siswa mengundurkan diri.
+                    </div>
+                    <div v-else-if="hasChoices(item)" class="space-y-2.5">
                       <div v-for="c in item.eligible_choices" :key="c.id" class="flex items-start gap-2.5">
                         <span
-                          class="text-xs font-bold px-2 py-0.5 rounded shrink-0 mt-0.5"
-                          :class="c.priority === 1 ? 'bg-[#0369A1] text-white' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'"
+                          class="text-xs font-extrabold px-2 py-0.5 rounded-md shrink-0 mt-0.5"
+                          :class="c.priority === 1 ? 'bg-[#0369A1] text-white' : 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200'"
                         >
                           P{{ c.priority }}
                         </span>
                         <div class="leading-snug">
-                          <div class="text-sm font-semibold text-slate-900 dark:text-white">
+                          <div class="text-sm font-bold text-slate-900 dark:text-white">
                             {{ c.majors?.degree ? `${c.majors.degree} ` : '' }}{{ c.majors?.name || '-' }}
                           </div>
-                          <div class="text-xs text-slate-500">{{ c.universities?.name || '-' }}</div>
+                          <div class="text-xs font-medium text-slate-600 dark:text-slate-400">{{ c.universities?.name || '-' }}</div>
                         </div>
                       </div>
                     </div>
-                    <span v-else class="text-sm text-slate-400">Belum memilih</span>
+                    <span v-else class="text-sm text-slate-400 italic">Belum memilih PTN</span>
                   </td>
 
-                  <td class="px-4 py-4">
-                    <div v-if="hasChoices(item)" class="space-y-2">
-                      <div class="inline-flex items-center gap-1.5 text-sm font-semibold" :class="getChoiceStatusMeta(item.choice_status).text">
+                  <!-- 3. VALIDASI PILIHAN -->
+                  <td class="px-5 py-5">
+                    <div v-if="item.is_withdrawn" class="text-xs text-slate-400 italic">-</div>
+                    <div v-else-if="hasChoices(item)" class="space-y-2.5">
+                      <span
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border"
+                        :class="item.choice_status === 'approved'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                          : item.choice_status === 'rejected'
+                            ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'
+                            : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'"
+                      >
                         <span class="w-2 h-2 rounded-full" :class="getChoiceStatusMeta(item.choice_status).dot" aria-hidden="true"></span>
                         <span>{{ getChoiceStatusMeta(item.choice_status).label }}</span>
-                      </div>
-                      <div class="flex items-center gap-2">
+                      </span>
+                      <div class="flex flex-wrap items-center gap-2">
                         <button
                           v-if="item.choice_status === 'approved'"
                           type="button"
                           @click="handleSetChoiceStatus(item, 'pending')"
-                          class="px-3.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-600 text-amber-800 hover:text-white border border-amber-200 text-sm font-semibold transition-colors cursor-pointer"
+                          class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-600 text-amber-900 hover:text-white border border-amber-300 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
                         >
                           Batalkan ACC
                         </button>
@@ -1417,48 +1668,58 @@ const filteredRankingList = computed(() => {
                           <button
                             type="button"
                             @click="handleSetChoiceStatus(item, 'approved')"
-                            class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors cursor-pointer"
+                            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                           >
-                            ACC
+                            <i class="fa-solid fa-check text-xs"></i>
+                            <span>ACC Pilihan</span>
                           </button>
                           <button
                             v-if="item.choice_status !== 'rejected'"
                             type="button"
                             @click="handleSetChoiceStatus(item, 'rejected')"
-                            class="px-3.5 py-1.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-sm font-semibold transition-colors cursor-pointer"
+                            class="px-3.5 py-2 rounded-xl border border-rose-300 bg-white hover:bg-rose-50 text-rose-700 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
                           >
                             Tolak
                           </button>
                         </template>
                       </div>
                     </div>
-                    <span v-else class="text-sm text-slate-400">Menunggu siswa</span>
+                    <span v-else class="text-sm text-slate-400 italic">Menunggu siswa</span>
                   </td>
 
-                  <td class="px-6 py-4">
-                    <div class="space-y-2">
-                      <div class="flex items-center gap-2.5 text-sm">
-                        <span class="font-mono font-bold text-base text-slate-900 dark:text-white tabular-nums">
+                  <!-- 4. VALIDASI NILAI RAPOR -->
+                  <td class="px-5 py-5">
+                    <div class="space-y-2.5">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-mono font-extrabold text-base text-slate-900 dark:text-white tabular-nums">
                           {{ hasGrades(item) || Number(item.overall_average) > 0 ? formatAverage(getStudentAverage(item)) : 'Belum diisi' }}
                         </span>
-                        <span class="inline-flex items-center gap-1.5 font-semibold" :class="getGradeStatusMeta(item.grade_status).text">
+                        <span
+                          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border"
+                          :class="item.grade_status === 'approved'
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                            : item.grade_status === 'rejected'
+                              ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'
+                              : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'"
+                        >
                           <span class="w-2 h-2 rounded-full" :class="getGradeStatusMeta(item.grade_status).dot" aria-hidden="true"></span>
                           <span>{{ getGradeStatusMeta(item.grade_status).label }}</span>
                         </span>
                       </div>
-                      <div class="flex items-center gap-2">
+                      <div class="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           @click="openGradeDetail(item)"
-                          class="px-3.5 py-1.5 rounded-xl bg-sky-50 hover:bg-[#0369A1] text-[#0369A1] hover:text-white border border-sky-200 text-sm font-semibold transition-colors cursor-pointer"
+                          class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-[#0369A1] text-[#0369A1] hover:text-white border border-sky-300 text-xs sm:text-sm font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                         >
-                          Cek Nilai
+                          <i class="fa-solid fa-eye text-xs"></i>
+                          <span>Cek Nilai</span>
                         </button>
                         <button
                           v-if="item.grade_status === 'approved'"
                           type="button"
                           @click="handleSetGradeStatus(item, 'pending')"
-                          class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                          class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <i class="fa-solid fa-lock-open text-xs" aria-hidden="true"></i>
                           <span>Buka Kunci</span>
@@ -1467,13 +1728,51 @@ const filteredRankingList = computed(() => {
                           v-else-if="hasGrades(item)"
                           type="button"
                           @click="handleSetGradeStatus(item, 'approved')"
-                          class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                          class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <i class="fa-solid fa-lock text-xs" aria-hidden="true"></i>
                           <span>Kunci Nilai</span>
                         </button>
                       </div>
                     </div>
+                  </td>
+
+                  <!-- 5. VALIDASI SERTIFIKAT PRESTASI (MAKS 3) -->
+                  <td class="px-5 py-5">
+                    <div v-if="getCertSummary(item.student_id).total > 0" class="space-y-2.5">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-sm font-bold text-slate-900 dark:text-white">
+                          {{ getCertSummary(item.student_id).total }} / 3 Sertifikat
+                        </span>
+                        <span
+                          v-if="getCertSummary(item.student_id).pending > 0"
+                          class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800"
+                        >
+                          {{ getCertSummary(item.student_id).pending }} Menunggu ACC
+                        </span>
+                        <span
+                          v-else-if="getCertSummary(item.student_id).rejected > 0"
+                          class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800"
+                        >
+                          {{ getCertSummary(item.student_id).rejected }} Ditolak
+                        </span>
+                        <span
+                          v-else
+                          class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800"
+                        >
+                          Semua ACC
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        @click="openCertModal(item)"
+                        class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-600 text-amber-900 hover:text-white border border-amber-300 text-xs sm:text-sm font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <i class="fa-solid fa-award text-xs"></i>
+                        <span>Cek &amp; ACC Sertifikat</span>
+                      </button>
+                    </div>
+                    <span v-else class="text-sm text-slate-400 italic">Belum ada sertifikat</span>
                   </td>
                 </tr>
               </tbody>
@@ -1557,23 +1856,38 @@ const filteredRankingList = computed(() => {
               </div>
             </div>
 
-            <!-- Baris 2: 4 Kontrol Filter & Urutkan (Kelas, PTN, Mata Pelajaran, Urutkan) -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+            <!-- Baris 2: 5 Kontrol Filter & Urutkan -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
+              <!-- Filter Status Kepesertaan -->
+              <div>
+                <label for="ranking-filter-status" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  Status Kepesertaan
+                </label>
+                <AppSelect
+                  id="ranking-filter-status"
+                  v-model="rankingStatusFilter"
+                  :options="[
+                    { value: 'ALL', label: 'Semua Status' },
+                    { value: 'active', label: 'Aktif SNBP' },
+                    { value: 'withdrawn', label: 'Mengundurkan Diri' }
+                  ]"
+                  :active-highlight="rankingStatusFilter !== 'ALL'"
+                />
+              </div>
               <!-- Filter Kelas -->
               <div>
                 <label for="ranking-filter-class" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                   Filter Kelas
                 </label>
-                <select
+                <AppSelect
                   id="ranking-filter-class"
                   v-model="rankingClassFilter"
-                  class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-[#CBD5E1] dark:border-slate-700 text-sm font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#0284C7] focus:ring-4 focus:ring-sky-600/15 cursor-pointer"
-                >
-                  <option value="ALL">Semua Kelas</option>
-                  <option v-for="cls in rankingAvailableClasses" :key="cls" :value="cls">
-                    Kelas {{ cls }}
-                  </option>
-                </select>
+                  :options="[
+                    { value: 'ALL', label: 'Semua Kelas' },
+                    ...rankingAvailableClasses.map(cls => ({ value: cls, label: `Kelas ${cls}` }))
+                  ]"
+                  :active-highlight="rankingClassFilter !== 'ALL'"
+                />
               </div>
 
               <!-- Filter Pilihan Kampus / PTN -->
@@ -1581,17 +1895,16 @@ const filteredRankingList = computed(() => {
                 <label for="ranking-filter-campus" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                   Pilihan Kampus (PTN)
                 </label>
-                <select
+                <AppSelect
                   id="ranking-filter-campus"
                   v-model="rankingCampusFilter"
-                  class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-[#CBD5E1] dark:border-slate-700 text-sm font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#0284C7] focus:ring-4 focus:ring-sky-600/15 cursor-pointer"
-                >
-                  <option value="ALL">Semua Kampus</option>
-                  <option v-for="u in rankingAvailableCampuses" :key="u.id" :value="u.id">
-                    {{ u.name }} ({{ u.count }})
-                  </option>
-                  <option value="NONE">Belum Memilih PTN</option>
-                </select>
+                  :options="[
+                    { value: 'ALL', label: 'Semua Kampus' },
+                    ...rankingAvailableCampuses.map(u => ({ value: u.id, label: `${u.name} (${u.count})` })),
+                    { value: 'NONE', label: 'Belum Memilih PTN' }
+                  ]"
+                  :active-highlight="rankingCampusFilter !== 'ALL'"
+                />
               </div>
 
               <!-- Filter / Fokus Mata Pelajaran -->
@@ -1599,19 +1912,15 @@ const filteredRankingList = computed(() => {
                 <label for="ranking-filter-subject" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                   Fokus Nilai Mata Pelajaran
                 </label>
-                <select
+                <SubjectCombobox
                   id="ranking-filter-subject"
                   v-model="rankingSubjectFilter"
-                  class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800 border text-sm font-medium focus:outline-none focus:border-[#0284C7] focus:ring-4 focus:ring-sky-600/15 cursor-pointer"
-                  :class="rankingSubjectFilter !== 'ALL'
-                    ? 'border-[#0284C7] text-[#0369A1] dark:text-sky-300 font-semibold'
-                    : 'border-[#CBD5E1] dark:border-slate-700 text-slate-800 dark:text-slate-200'"
-                >
-                  <option value="ALL">Semua Mapel (Rata-Rata Total)</option>
-                  <option v-for="s in eligibleStore.masterSubjects" :key="s.id" :value="s.id">
-                    {{ s.name }}
-                  </option>
-                </select>
+                  :subjects="eligibleStore.masterSubjects"
+                  :allow-all="true"
+                  all-label="Semua Mapel (Rata-Rata Total)"
+                  :active-highlight="rankingSubjectFilter !== 'ALL'"
+                  size="md"
+                />
               </div>
 
               <!-- Urutkan Berdasarkan -->
@@ -1619,21 +1928,17 @@ const filteredRankingList = computed(() => {
                 <label for="ranking-sort-by" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                   Urutkan Berdasarkan
                 </label>
-                <select
+                <AppSelect
                   id="ranking-sort-by"
                   v-model="rankingSortBy"
-                  class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-[#CBD5E1] dark:border-slate-700 text-sm font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#0284C7] focus:ring-4 focus:ring-sky-600/15 cursor-pointer"
-                >
-                  <option value="score_desc">
-                    {{ selectedRankingSubjectObj ? `Nilai ${selectedRankingSubjectObj.name} Tertinggi` : 'Nilai Rapor Tertinggi' }}
-                  </option>
-                  <option value="score_asc">
-                    {{ selectedRankingSubjectObj ? `Nilai ${selectedRankingSubjectObj.name} Terendah` : 'Nilai Rapor Terendah' }}
-                  </option>
-                  <option value="class_asc">Kelas (XII 1 → XII 12)</option>
-                  <option value="campus_asc">Kampus Pilihan 1 (A–Z)</option>
-                  <option value="name_asc">Nama Siswa (A–Z)</option>
-                </select>
+                  :options="[
+                    { value: 'score_desc', label: selectedRankingSubjectObj ? `Nilai ${selectedRankingSubjectObj.name} Tertinggi` : 'Nilai Rapor Tertinggi' },
+                    { value: 'score_asc', label: selectedRankingSubjectObj ? `Nilai ${selectedRankingSubjectObj.name} Terendah` : 'Nilai Rapor Terendah' },
+                    { value: 'class_asc', label: 'Kelas (XII 1 → XII 12)' },
+                    { value: 'campus_asc', label: 'Kampus Pilihan 1 (A–Z)' },
+                    { value: 'name_asc', label: 'Nama Siswa (A–Z)' }
+                  ]"
+                />
               </div>
             </div>
           </div>
@@ -1656,24 +1961,28 @@ const filteredRankingList = computed(() => {
           <!-- TAMPILAN DESKTOP: TABEL MATRIKS LEGA -->
           <div v-else>
             <div class="hidden lg:block overflow-x-auto">
-              <table class="w-full text-left text-sm">
-                <thead class="bg-sky-50/70 dark:bg-slate-800/80 text-[#0369A1] dark:text-sky-200 font-semibold text-sm border-b border-sky-100 dark:border-slate-700">
-                  <tr>
-                    <th class="px-5 py-4 text-center w-20">Rank</th>
-                    <th class="px-4 py-4">Siswa</th>
-                    <th class="px-4 py-4">Pilihan PTN &amp; Prodi (SNBP)</th>
+              <table class="w-full text-left text-sm border-collapse">
+                <thead class="bg-sky-50/90 dark:bg-slate-800/95 text-[#0369A1] dark:text-sky-200 font-bold text-xs sm:text-sm border-b-2 border-sky-200/80 dark:border-slate-700">
+                  <tr class="divide-x divide-sky-200/70 dark:divide-slate-700">
+                    <th class="px-4 py-4 text-center w-20">Rank</th>
+                    <th class="px-5 py-4">Siswa</th>
+                    <th class="px-5 py-4">Pilihan PTN &amp; Prodi (SNBP)</th>
                     <th class="px-4 py-4">Status Nilai</th>
+                    <th class="px-4 py-4 text-center">Sertifikat</th>
                     <th class="px-4 py-4 text-right">
                       {{ selectedRankingSubjectObj ? `Nilai ${selectedRankingSubjectObj.name}` : 'Rata-Rata Rapor' }}
                     </th>
-                    <th class="px-6 py-4 text-right">Rincian</th>
+                    <th class="px-5 py-4 text-right">Rincian</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
                   <tr
                     v-for="(item, idx) in filteredRankingList"
                     :key="item.id"
-                    class="align-middle hover:bg-sky-50/35 dark:hover:bg-slate-800/40 transition-colors"
+                    class="align-middle divide-x divide-slate-200/80 dark:divide-slate-800 transition-colors"
+                    :class="item.is_withdrawn
+                      ? 'bg-rose-50/80 dark:bg-rose-950/25 hover:bg-rose-100/75 dark:hover:bg-rose-950/40'
+                      : 'odd:bg-white even:bg-slate-50/60 dark:odd:bg-slate-900 dark:even:bg-slate-800/25 hover:bg-sky-50/45 dark:hover:bg-slate-800/50'"
                   >
                     <!-- RANK (MEDALI HANYA UNTUK SISWA YANG SUDAH PUNYA NILAI > 0) -->
                     <td class="px-5 py-4 text-center font-mono font-bold text-sm">
@@ -1712,8 +2021,34 @@ const filteredRankingList = computed(() => {
                           {{ getInitials(item.users?.nama) }}
                         </div>
                         <div>
-                          <div class="font-bold text-base text-slate-900 dark:text-white leading-snug">
-                            {{ item.users?.nama }}
+                          <div class="font-bold text-base text-slate-900 dark:text-white leading-snug flex items-center gap-2 flex-wrap">
+                            <span>{{ item.users?.nama }}</span>
+                            <span
+                              v-if="item.is_withdrawn"
+                              class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800"
+                            >
+                              Mengundurkan Diri
+                            </span>
+                            <button
+                              v-else
+                              type="button"
+                              @click="openSnbpModal(item)"
+                              class="px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors cursor-pointer"
+                              :class="item.snbp_result === 'passed'
+                                ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800'
+                                : item.snbp_result === 'failed'
+                                  ? 'bg-slate-200 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
+                                  : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'"
+                              title="Klik untuk tandai hasil seleksi SNBP"
+                            >
+                              {{
+                                item.snbp_result === 'passed'
+                                  ? `Lolos P${item.snbp_passed_choice || 1}`
+                                  : item.snbp_result === 'failed'
+                                    ? 'Tidak Lolos'
+                                    : 'Set Hasil SNBP'
+                              }}
+                            </button>
                           </div>
                           <div class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
                             Kelas {{ item.users?.kelas || '-' }}
@@ -1778,6 +2113,21 @@ const filteredRankingList = computed(() => {
                         <span class="w-1.5 h-1.5 rounded-full" :class="getGradeStatusMeta(item.grade_status).dot" aria-hidden="true"></span>
                         <span>{{ getGradeStatusMeta(item.grade_status).label }}</span>
                       </span>
+                    </td>
+
+                    <!-- SERTIFIKAT PRESTASI -->
+                    <td class="px-4 py-4 text-center">
+                      <button
+                        v-if="(certificatesByStudent[item.student_id] || []).length > 0"
+                        type="button"
+                        @click="openCertModal(item)"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 cursor-pointer transition-colors"
+                        title="Lihat daftar sertifikat prestasi siswa"
+                      >
+                        <i class="fa-solid fa-award text-[11px]"></i>
+                        <span>{{ certificatesByStudent[item.student_id].length }} Sertifikat</span>
+                      </button>
+                      <span v-else class="text-xs text-slate-400 dark:text-slate-600">-</span>
                     </td>
 
                     <!-- NILAI RATA-RATA (TOTAL ATAU PER MAPEL + S1-S5) -->
@@ -2090,6 +2440,16 @@ const filteredRankingList = computed(() => {
         </div>
       </section>
 
+      <!-- TAB 6: ARSIP ELIGIBLE TAHUNAN -->
+      <EligibleArchivePanel
+        v-if="activeTab === 'arsip'"
+        :is-admin="true"
+        @open-detail="openArchiveDetail"
+        @open-certs="openCertModal"
+        @open-snbp="openSnbpModal"
+        @toast="showArchiveToast"
+      />
+
     </main>
 
     <!-- MODAL RINCIAN NILAI SISWA (DENGAN FITUR KUNCI & BATALKAN KUNCI NILAI) -->
@@ -2098,7 +2458,7 @@ const filteredRankingList = computed(() => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="grade-modal-title"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-[2px]"
       @click.self="isGradeDetailModalOpen = false"
     >
       <div class="w-full max-w-3xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
@@ -2248,6 +2608,316 @@ const filteredRankingList = computed(() => {
       </div>
     </div>
 
+    </div>
+
+    <!-- Modal Preview Sertifikat Prestasi Siswa -->
+    <div
+      v-if="certModalStudent"
+      @click.self="closeCertModal"
+      class="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4"
+    >
+      <div class="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+        <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h3 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white truncate">
+              Sertifikat Prestasi &bull; {{ certModalStudent.users?.nama }}
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Kelas {{ certModalStudent.users?.kelas || '-' }} &bull; {{ (certificatesByStudent[certModalStudent.student_id] || []).length }} Sertifikat diunggah
+            </p>
+          </div>
+          <button
+            type="button"
+            @click="closeCertModal"
+            class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="p-5 overflow-y-auto space-y-4">
+          <div
+            v-for="cert in (certificatesByStudent[certModalStudent.student_id] || [])"
+            :key="cert.id"
+            class="p-4 rounded-2xl border space-y-3"
+            :class="cert.status === 'approved'
+              ? 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/20'
+              : cert.status === 'rejected'
+                ? 'border-rose-200 dark:border-rose-800/70 bg-rose-50/40 dark:bg-rose-950/20'
+                : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40'"
+          >
+            <div class="flex items-start justify-between gap-3 flex-wrap">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <p class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">{{ cert.title || 'Sertifikat Prestasi' }}</p>
+                  <span
+                    class="px-2.5 py-0.5 rounded-full text-xs font-bold border"
+                    :class="cert.status === 'approved'
+                      ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800'
+                      : cert.status === 'rejected'
+                        ? 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800'
+                        : 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800'"
+                  >
+                    {{
+                      cert.status === 'approved'
+                        ? 'Sudah ACC'
+                        : cert.status === 'rejected'
+                          ? 'Ditolak / Revisi'
+                          : 'Menunggu ACC'
+                    }}
+                  </span>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Diunggah: {{ new Date(cert.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) }}
+                </p>
+              </div>
+              <a
+                v-if="cert.image_url"
+                :href="cert.image_url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+              >
+                <i class="fa-solid fa-up-right-from-square text-[10px]"></i>
+                <span>Buka Penuh</span>
+              </a>
+            </div>
+            <img
+              v-if="cert.image_url"
+              :src="cert.image_url"
+              :alt="cert.title || 'Sertifikat'"
+              class="w-full max-h-72 object-contain rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+            />
+            <!-- Tombol ACC / Tolak Sertifikat (jelas & mudah dibaca) -->
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+              <button
+                v-if="cert.status === 'approved'"
+                type="button"
+                @click="handleSetCertStatus(cert, 'pending')"
+                :disabled="updatingIds[`cert-${cert.id}`]"
+                class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <i class="fa-solid fa-rotate-left text-xs"></i>
+                <span>Batalkan ACC</span>
+              </button>
+              <template v-else>
+                <button
+                  v-if="cert.status !== 'rejected'"
+                  type="button"
+                  @click="handleSetCertStatus(cert, 'rejected')"
+                  :disabled="updatingIds[`cert-${cert.id}`]"
+                  class="px-3.5 py-2 rounded-xl border border-rose-300 bg-white hover:bg-rose-50 text-rose-700 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <i class="fa-solid fa-xmark text-xs"></i>
+                  <span>Tolak / Minta Revisi</span>
+                </button>
+                <button
+                  type="button"
+                  @click="handleSetCertStatus(cert, 'approved')"
+                  :disabled="updatingIds[`cert-${cert.id}`]"
+                  class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <i class="fa-solid fa-check text-xs"></i>
+                  <span>ACC Sertifikat</span>
+                </button>
+              </template>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Tandai Hasil Seleksi SNBP -->
+    <div
+      v-if="snbpModalStudent"
+      @click.self="snbpModalStudent = null"
+      class="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4"
+    >
+      <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-emerald-50/60 dark:bg-emerald-950/30 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-trophy text-sm"></i>
+            </span>
+            <div>
+              <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">
+                Hasil Seleksi SNBP
+              </h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                {{ snbpModalStudent.users?.nama }} ({{ snbpModalStudent.users?.kelas || '-' }})
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            @click="snbpModalStudent = null"
+            class="w-8 h-8 rounded-xl bg-white dark:bg-slate-800 text-slate-500 flex items-center justify-center cursor-pointer"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="p-5 space-y-3">
+          <label
+            class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors"
+            :class="snbpResultInput === 'passed' && snbpChoiceInput === 1
+              ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40'
+              : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50'"
+            @click="snbpResultInput = 'passed'; snbpChoiceInput = 1"
+          >
+            <input type="radio" :checked="snbpResultInput === 'passed' && snbpChoiceInput === 1" class="mt-1 accent-emerald-600" />
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-emerald-800 dark:text-emerald-300">Lolos Pilihan 1</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ getSnbpChoiceInfo(snbpModalStudent, 1) }}</p>
+            </div>
+          </label>
+
+          <label
+            class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors"
+            :class="snbpResultInput === 'passed' && snbpChoiceInput === 2
+              ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40'
+              : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50'"
+            @click="snbpResultInput = 'passed'; snbpChoiceInput = 2"
+          >
+            <input type="radio" :checked="snbpResultInput === 'passed' && snbpChoiceInput === 2" class="mt-1 accent-emerald-600" />
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-emerald-800 dark:text-emerald-300">Lolos Pilihan 2</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ getSnbpChoiceInfo(snbpModalStudent, 2) }}</p>
+            </div>
+          </label>
+
+          <label
+            class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors"
+            :class="snbpResultInput === 'failed'
+              ? 'border-slate-500 bg-slate-100 dark:bg-slate-800'
+              : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50'"
+            @click="snbpResultInput = 'failed'"
+          >
+            <input type="radio" :checked="snbpResultInput === 'failed'" class="mt-1 accent-slate-600" />
+            <div>
+              <p class="text-sm font-bold text-slate-800 dark:text-slate-200">Tidak Lolos SNBP</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Siswa belum berhasil lolos pada seleksi SNBP</p>
+            </div>
+          </label>
+
+          <label
+            class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors"
+            :class="snbpResultInput === 'pending'
+              ? 'border-amber-400 bg-amber-50/70 dark:bg-amber-950/30'
+              : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50'"
+            @click="snbpResultInput = 'pending'"
+          >
+            <input type="radio" :checked="snbpResultInput === 'pending'" class="mt-1 accent-amber-600" />
+            <div>
+              <p class="text-sm font-bold text-amber-800 dark:text-amber-300">Belum Diumumkan</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Reset status hasil seleksi SNBP</p>
+            </div>
+          </label>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-3">
+            <button
+              v-if="snbpModalStudent.snbp_result && snbpModalStudent.snbp_result !== 'pending'"
+              type="button"
+              @click="resetSnbpResult"
+              :disabled="isSubmittingSnbp"
+              class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-600 text-amber-900 hover:text-white border border-amber-300 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+              title="Batalkan status lolos/tidak lolos bila salah pencet"
+            >
+              <i class="fa-solid fa-rotate-left text-xs"></i>
+              <span>Batalkan Status</span>
+            </button>
+            <div v-else></div>
+
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                @click="snbpModalStudent = null"
+                class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                Tutup
+              </button>
+              <button
+                type="button"
+                @click="submitSnbpResult"
+                :disabled="isSubmittingSnbp"
+                class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+              >
+                <i v-if="isSubmittingSnbp" class="fa-solid fa-spinner fa-spin"></i>
+                <span>Simpan Hasil SNBP</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Tandai Mengundurkan Diri -->
+    <div
+      v-if="withdrawModalStudent"
+      @click.self="withdrawModalStudent = null"
+      class="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4"
+    >
+      <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-rose-200 dark:border-rose-900/70 shadow-2xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-rose-100 dark:border-slate-800 bg-rose-50/70 dark:bg-rose-950/30 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-user-xmark text-sm"></i>
+            </span>
+            <div>
+              <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">
+                Tandai Mengundurkan Diri
+              </h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                {{ withdrawModalStudent.users?.nama }} ({{ withdrawModalStudent.users?.kelas || '-' }})
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            @click="withdrawModalStudent = null"
+            class="w-8 h-8 rounded-xl bg-white dark:bg-slate-800 text-slate-500 flex items-center justify-center"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="p-5 space-y-4">
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Siswa yang ditandai <strong>Mengundurkan Diri</strong> akan dikunci pilihan PTN/Prodinya, namun <strong>tetap wajib mengisi nilai rapor</strong> untuk keperluan arsip BK.
+          </p>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              Alasan Mengundurkan Diri (Opsional)
+            </label>
+            <input
+              v-model="withdrawReasonInput"
+              type="text"
+              placeholder="Contoh: Memilih Sekolah Kedinasan / PTS / Gap Year"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
+            />
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button
+              type="button"
+              @click="withdrawModalStudent = null"
+              class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              @click="submitWithdrawal"
+              :disabled="isSubmittingWithdraw"
+              class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold flex items-center gap-2 disabled:opacity-50"
+            >
+              <i v-if="isSubmittingWithdraw" class="fa-solid fa-spinner fa-spin"></i>
+              <span>Simpan Status Mundur</span>
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Custom UI Confirm Modal & Toast -->

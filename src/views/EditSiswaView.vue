@@ -9,6 +9,7 @@ import { compressImage } from '@/lib/imageHelper'
 import PublicNavbar from '@/components/PublicNavbar.vue'
 import CampusCombobox from '@/components/CampusCombobox.vue'
 import ProdiCombobox from '@/components/ProdiCombobox.vue'
+import AppSelect from '@/components/AppSelect.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -668,36 +669,38 @@ onMounted(() => {
                   <label for="edit-jenis-tinggal" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                     Jenis Tinggal
                   </label>
-                  <select
+                  <AppSelect
                     id="edit-jenis-tinggal"
                     v-model="form.jenis_tinggal"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-[#0284C7] focus:outline-none"
-                  >
-                    <option value="Bersama Orang Tua">Bersama Orang Tua</option>
-                    <option value="Anggota Keluarga Lainnya">Anggota Keluarga Lainnya</option>
-                    <option value="Sendiri / Kost">Sendiri / Kost</option>
-                    <option value="Asrama / Pondok">Asrama / Pondok</option>
-                    <option value="Lainnya">Lainnya</option>
-                  </select>
+                    :options="[
+                      'Bersama Orang Tua',
+                      'Anggota Keluarga Lainnya',
+                      'Sendiri / Kost',
+                      'Asrama / Pondok',
+                      'Lainnya'
+                    ]"
+                    placeholder="Pilih Jenis Tinggal"
+                  />
                 </div>
 
                 <div>
                   <label for="edit-transport" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                     Alat Transportasi ke Sekolah
                   </label>
-                  <select
+                  <AppSelect
                     id="edit-transport"
                     v-model="form.alat_transportasi"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-[#0284C7] focus:outline-none"
-                  >
-                    <option value="Sepeda Motor">Sepeda Motor</option>
-                    <option value="Mobil Pribadi">Mobil Pribadi</option>
-                    <option value="Sepeda Onthel">Sepeda Onthel</option>
-                    <option value="Jalan Kaki">Jalan Kaki</option>
-                    <option value="Angkutan Umum">Angkutan Umum</option>
-                    <option value="Antar Jemput">Antar Jemput</option>
-                    <option value="Lainnya">Lainnya</option>
-                  </select>
+                    :options="[
+                      'Sepeda Motor',
+                      'Mobil Pribadi',
+                      'Sepeda Onthel',
+                      'Jalan Kaki',
+                      'Angkutan Umum',
+                      'Antar Jemput',
+                      'Lainnya'
+                    ]"
+                    placeholder="Pilih Alat Transportasi"
+                  />
                 </div>
               </div>
             </div>
@@ -814,23 +817,24 @@ onMounted(() => {
                 <label for="edit-category" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                   Status / Kategori Utama
                 </label>
-                <select
+                <AppSelect
                   id="edit-category"
                   v-model="form.category"
                   @change="onCategoryChange"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-semibold focus:ring-2 focus:ring-[#0284C7] focus:outline-none"
-                >
-                  <option value="Siswa Aktif">Siswa Aktif (Belum Lulus)</option>
-                  <option value="PTN">Perguruan Tinggi Negeri (PTN)</option>
-                  <option value="PTS">Perguruan Tinggi Swasta (PTS)</option>
-                  <option value="Kedinasan">Sekolah Kedinasan</option>
-                  <option value="TNI/Polri">TNI / POLRI</option>
-                  <option value="Bekerja">Bekerja / Karyawan</option>
-                  <option value="Wirausaha">Wirausaha / Bisnis Mandiri</option>
-                  <option value="Pelatihan / LPK">Pelatihan / LPK / Magang Luar Negeri</option>
-                  <option value="Masa Tunggu">Masa Tunggu / Persiapan Ujian Depan</option>
-                  <option value="Belum Lapor Diri">Belum Lapor Diri</option>
-                </select>
+                  :options="[
+                    { value: 'Siswa Aktif', label: 'Siswa Aktif (Belum Lulus)' },
+                    { value: 'PTN', label: 'Perguruan Tinggi Negeri (PTN)' },
+                    { value: 'PTS', label: 'Perguruan Tinggi Swasta (PTS)' },
+                    { value: 'Kedinasan', label: 'Sekolah Kedinasan' },
+                    { value: 'TNI/Polri', label: 'TNI / POLRI' },
+                    { value: 'Bekerja', label: 'Bekerja / Karyawan' },
+                    { value: 'Wirausaha', label: 'Wirausaha / Bisnis Mandiri' },
+                    { value: 'Pelatihan / LPK', label: 'Pelatihan / LPK / Magang Luar Negeri' },
+                    { value: 'Masa Tunggu', label: 'Masa Tunggu / Persiapan Ujian Depan' },
+                    { value: 'Belum Lapor Diri', label: 'Belum Lapor Diri' }
+                  ]"
+                  placeholder="Pilih Status / Kategori"
+                />
               </div>
 
               <!-- Jalur Masuk (Dinamis Sesuai Kategori) -->
@@ -838,15 +842,12 @@ onMounted(() => {
                 <label for="edit-pathway" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                   Jalur Masuk / Sub-Kategori
                 </label>
-                <select
+                <AppSelect
                   id="edit-pathway"
                   v-model="form.pathway"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-[#0284C7] focus:outline-none"
-                >
-                  <option v-for="opt in currentPathwayOptions" :key="opt" :value="opt">
-                    {{ opt }}
-                  </option>
-                </select>
+                  :options="currentPathwayOptions"
+                  placeholder="Pilih Jalur Masuk"
+                />
               </div>
 
               <!-- Kampus / Instansi / Perusahaan -->

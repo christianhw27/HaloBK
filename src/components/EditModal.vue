@@ -5,6 +5,7 @@ import { compressImage } from '@/lib/imageHelper'
 import { processAndUploadPhoto, isCloudinaryConfigured } from '@/lib/cloudinary'
 import CampusCombobox from '@/components/CampusCombobox.vue'
 import ProdiCombobox from '@/components/ProdiCombobox.vue'
+import AppSelect from '@/components/AppSelect.vue'
 
 const props = defineProps({
   isOpen: {
@@ -151,7 +152,7 @@ async function handleSave() {
   >
     <div
       v-if="isOpen && alumni"
-      class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+      class="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
       @click.self="emit('close')"
       role="dialog"
       aria-modal="true"
@@ -215,31 +216,31 @@ async function handleSave() {
               <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Kelas Terakhir di SMADA
               </label>
-              <select
+              <AppSelect
                 v-model="form.classRoom"
-                class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm sm:text-base text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900"
-              >
-                <option v-for="i in 10" :key="i" :value="`XII-${i}`">XII-{{ i }}</option>
-              </select>
+                :options="Array.from({ length: 10 }, (_, i) => ({ value: `XII-${i + 1}`, label: `XII-${i + 1}` }))"
+                placeholder="Pilih Kelas"
+              />
             </div>
 
             <div>
               <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Tahun Angkatan Lulus
               </label>
-              <select
+              <AppSelect
                 v-model="form.cohort"
-                class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm sm:text-base text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900"
-              >
-                <option value="2027">2027 (Angkatan 61)</option>
-                <option value="2026">2026</option>
-                <option value="2025">2025</option>
-                <option value="2024">2024</option>
-                <option value="2023">2023</option>
-                <option value="2022">2022</option>
-                <option value="2021">2021</option>
-                <option value="2020">2020</option>
-              </select>
+                :options="[
+                  { value: '2027', label: '2027 (Angkatan 61)' },
+                  { value: '2026', label: '2026' },
+                  { value: '2025', label: '2025' },
+                  { value: '2024', label: '2024' },
+                  { value: '2023', label: '2023' },
+                  { value: '2022', label: '2022' },
+                  { value: '2021', label: '2021' },
+                  { value: '2020', label: '2020' }
+                ]"
+                placeholder="Pilih Angkatan"
+              />
             </div>
 
             <div class="sm:col-span-2">
@@ -258,33 +259,33 @@ async function handleSave() {
               <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Kategori Karir / Pendidikan <span class="text-rose-500">*</span>
               </label>
-              <select
+              <AppSelect
                 v-model="form.category"
                 @change="onCategoryChange"
-                class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm sm:text-base text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900"
-              >
-                <option value="Siswa Aktif">Siswa Aktif (Belum Lulus)</option>
-                <option value="PTN">PTN (Perguruan Tinggi Negeri)</option>
-                <option value="PTS">PTS (Perguruan Tinggi Swasta)</option>
-                <option value="Kedinasan">Sekolah Kedinasan</option>
-                <option value="TNI/Polri">TNI / Polri</option>
-                <option value="Bekerja">Dunia Kerja / Karyawan</option>
-                <option value="Wirausaha">Wirausaha / UMKM / Bisnis</option>
-                <option value="Pelatihan / LPK">Pelatihan / LPK / Luar Negeri</option>
-                <option value="Belum Lapor Diri">Belum Lapor Diri / Persiapan Ulang</option>
-              </select>
+                :options="[
+                  { value: 'Siswa Aktif', label: 'Siswa Aktif (Belum Lulus)' },
+                  { value: 'PTN', label: 'PTN (Perguruan Tinggi Negeri)' },
+                  { value: 'PTS', label: 'PTS (Perguruan Tinggi Swasta)' },
+                  { value: 'Kedinasan', label: 'Sekolah Kedinasan' },
+                  { value: 'TNI/Polri', label: 'TNI / Polri' },
+                  { value: 'Bekerja', label: 'Dunia Kerja / Karyawan' },
+                  { value: 'Wirausaha', label: 'Wirausaha / UMKM / Bisnis' },
+                  { value: 'Pelatihan / LPK', label: 'Pelatihan / LPK / Luar Negeri' },
+                  { value: 'Belum Lapor Diri', label: 'Belum Lapor Diri / Persiapan Ulang' }
+                ]"
+                placeholder="Pilih Kategori"
+              />
             </div>
 
             <div>
               <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Jalur Masuk / Seleksi <span class="text-rose-500">*</span>
               </label>
-              <select
+              <AppSelect
                 v-model="form.pathway"
-                class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm sm:text-base text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900"
-              >
-                <option v-for="p in pathwaysByCategory[form.category]" :key="p" :value="p">{{ p }}</option>
-              </select>
+                :options="pathwaysByCategory[form.category] || []"
+                placeholder="Pilih Jalur Masuk"
+              />
             </div>
 
             <div class="sm:col-span-2">

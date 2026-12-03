@@ -146,6 +146,9 @@ export function exportEligibleToExcel({
     'NIS',
     'Kelas',
     'Angkatan',
+    'Status Kepesertaan',
+    'Alasan Mengundurkan Diri',
+    'Hasil Seleksi SNBP',
     'Rata-rata Rapor Kumulatif',
     'Status Nilai Rapor',
     'Status Pilihan PTN',
@@ -183,6 +186,10 @@ export function exportEligibleToExcel({
     const certs = certificatesByStudent.get(s.student_id) || []
     const certsSummary = certs.map(c => c.title).join('; ') || '-'
 
+    const snbpLabel = s.snbp_result === 'passed'
+      ? `Lolos Pilihan ${s.snbp_passed_choice || 1}`
+      : (s.snbp_result === 'failed' ? 'Tidak Lolos SNBP' : 'Belum Diumumkan')
+
     sheet1Rows.push([
       idx + 1,
       rank,
@@ -191,6 +198,9 @@ export function exportEligibleToExcel({
       nis,
       kelas,
       angkatan,
+      s.is_withdrawn ? 'Mengundurkan Diri' : 'Aktif SNBP',
+      s.is_withdrawn ? (s.withdrawn_reason || '-') : '-',
+      snbpLabel,
       overallAvg > 0 ? overallAvg : 0,
       getGradeStatusLabel(s.grade_status, grades.length),
       getChoiceStatusLabel(s.choice_status, choices.length),

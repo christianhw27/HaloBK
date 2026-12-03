@@ -25,28 +25,89 @@ const POPULAR_ALIASES = {
   'unhas': 'Universitas Hasanuddin',
   'unsoed': 'Universitas Jenderal Soedirman',
   'untirta': 'Universitas Sultan Ageng Tirtayasa',
+  'untidar': 'Universitas Tidar',
+  'universitas tidar magelang': 'Universitas Tidar',
+  'unnes': 'Universitas Negeri Semarang',
+  'unud': 'Universitas Udayana',
+  'udayana': 'Universitas Udayana',
+  'unm': 'Universitas Negeri Makassar',
+  'unp': 'Universitas Negeri Padang',
+  'unimed': 'Universitas Negeri Medan',
+  'unsri': 'Universitas Sriwijaya',
+  'unila': 'Universitas Lampung',
+  'unri': 'Universitas Riau',
+  'unja': 'Universitas Jambi',
+  'unib': 'Universitas Bengkulu',
+  'usk': 'Universitas Syiah Kuala',
+  'unsyiah': 'Universitas Syiah Kuala',
+  'untan': 'Universitas Tanjungpura',
+  'unmul': 'Universitas Mulawarman',
+  'ulm': 'Universitas Lambung Mangkurat',
+  'unsrat': 'Universitas Sam Ratulangi',
+  'untad': 'Universitas Tadulako',
+  'unram': 'Universitas Mataram',
+  'undana': 'Universitas Nusa Cendana',
+  'undiksha': 'Universitas Pendidikan Ganesha',
+  'uncen': 'Universitas Cenderawasih',
+  'unima': 'Universitas Negeri Manado',
+  'ung': 'Universitas Negeri Gorontalo',
+  'unpatti': 'Universitas Pattimura',
+  'unkhair': 'Universitas Khairun',
+  'utm': 'Universitas Trunojoyo Madura',
+  'unsil': 'Universitas Siliwangi',
+  'unsika': 'Universitas Singaperbangsa Karawang',
+  'itera': 'Institut Teknologi Sumatera',
+  'itk': 'Institut Teknologi Kalimantan',
+  'uho': 'Universitas Haluoleo',
+  'unhalu': 'Universitas Haluoleo',
+  'universitas halu oleo': 'Universitas Haluoleo',
+  'isi solo': 'Isi Surakarta',
+  'isi surakarta': 'Isi Surakarta',
+  'institut seni indonesia surakarta': 'Isi Surakarta',
+  'isi jogja': 'Isi Yogyakarta',
+  'isi yogyakarta': 'Isi Yogyakarta',
+  'institut seni indonesia yogyakarta': 'Isi Yogyakarta',
   'pnm': 'Politeknik Negeri Madiun',
   'polinema': 'Politeknik Negeri Malang',
   'pens': 'Politeknik Elektronika Negeri Surabaya (pens)',
+  'politeknik elektronika negeri surabaya': 'Politeknik Elektronika Negeri Surabaya (pens)',
   'ppns': 'Politeknik Perkapalan Negeri Surabaya',
   'polije': 'Politeknik Negeri Jember',
-  'polinwangi': 'Politeknik Negeri Banyuwangi',
+  'poliwangi': 'Politeknik Negeri Banyuwangi',
   'polines': 'Politeknik Negeri Semarang',
   'polban': 'Politeknik Negeri Bandung',
   'pnj': 'Politeknik Negeri Jakarta',
+  'poltera': 'Politeknik Negeri Madura',
+  'polimarin': 'Politeknik Maritim Negeri Indonesia',
+  'polman': 'Politeknik Manufaktur Bandung',
+  'polimedia': 'Politeknik Negeri Media Kreatif',
+  'polnustar': 'Politeknik Negeri Nusa Utara',
   'upn jatim': 'Upn "veteran" Jawa Timur',
+  'upnv jatim': 'Upn "veteran" Jawa Timur',
   'upn surabaya': 'Upn "veteran" Jawa Timur',
   'upn jogja': 'Upn "veteran" Yogyakarta',
   'upn yogyakarta': 'Upn "veteran" Yogyakarta',
+  'upnvyk': 'Upn "veteran" Yogyakarta',
+  'upnv yk': 'Upn "veteran" Yogyakarta',
   'upn jakarta': 'Upn "veteran" Jakarta',
+  'upnvj': 'Upn "veteran" Jakarta',
   'uin malang': 'UIN Malang',
+  'uin maulana malik ibrahim malang': 'UIN Malang',
+  'uinsa': 'UIN Sunan Ampel Surabaya',
   'uin surabaya': 'UIN Sunan Ampel Surabaya',
+  'uin sunan ampel': 'UIN Sunan Ampel Surabaya',
   'uin jogja': 'UIN Sunan Kalijaga',
+  'uin sunan kalijaga yogyakarta': 'UIN Sunan Kalijaga',
   'uin jakarta': 'UIN Jakarta',
+  'uin syarif hidayatullah jakarta': 'UIN Jakarta',
   'uin bandung': 'UIN Sunan Gunung Djati',
+  'uin sunan gunung djati bandung': 'UIN Sunan Gunung Djati',
   'uin semarang': 'UIN Walisongo',
+  'uin walisongo semarang': 'UIN Walisongo',
   'uin solo': 'UIN Raden Mas Said Surakarta',
-  'uin surakarta': 'UIN Raden Mas Said Surakarta'
+  'uin surakarta': 'UIN Raden Mas Said Surakarta',
+  'uin saizu': 'UIN Profesor Kiai Haji Saifuddin Zuhri Purwokerto',
+  'uin prof. k.h. saifuddin zuhri purwokerto': 'UIN Profesor Kiai Haji Saifuddin Zuhri Purwokerto'
 }
 
 function normalizeKey(str) {
@@ -64,29 +125,42 @@ export function findSnpmbPtn(campusName) {
   const clean = campusName.trim()
   if (!clean) return null
 
-  const lower = clean.toLowerCase()
-  const norm = normalizeKey(clean)
+  const lookup = (candidate) => {
+    const lower = candidate.toLowerCase()
+    const norm = normalizeKey(candidate)
+    if (!norm) return null
 
-  // 1. Cek alias populer
-  if (POPULAR_ALIASES[lower]) {
-    const aliasMatch = snpmbData.find(p => p.name.toLowerCase() === POPULAR_ALIASES[lower].toLowerCase())
-    if (aliasMatch) return aliasMatch
+    // 1. Cek alias populer
+    if (POPULAR_ALIASES[lower]) {
+      const aliasMatch = snpmbData.find(p => p.name.toLowerCase() === POPULAR_ALIASES[lower].toLowerCase())
+      if (aliasMatch) return aliasMatch
+    }
+
+    // 2. Cek kecocokan tepat (nama atau rawName)
+    for (const ptn of snpmbData) {
+      if (normalizeKey(ptn.name) === norm || normalizeKey(ptn.rawName) === norm) {
+        return ptn
+      }
+    }
+
+    // 3. Cek kecocokan substring
+    for (const ptn of snpmbData) {
+      const ptnNorm = normalizeKey(ptn.name)
+      if (ptnNorm.includes(norm) || (norm.length >= 6 && norm.includes(ptnNorm))) {
+        return ptn
+      }
+    }
+
+    return null
   }
 
-  // 2. Cek kecocokan tepat (nama atau rawName)
-  for (const ptn of snpmbData) {
-    if (normalizeKey(ptn.name) === norm || normalizeKey(ptn.rawName) === norm) {
-      return ptn
-    }
-  }
+  const direct = lookup(clean)
+  if (direct) return direct
 
-  // 3. Cek kecocokan substring
-  // Misal: user ketik "Negeri Surabaya", cocok ke "Universitas Negeri Surabaya"
-  for (const ptn of snpmbData) {
-    const ptnNorm = normalizeKey(ptn.name)
-    if (ptnNorm.includes(norm) || (norm.length >= 6 && norm.includes(ptnNorm))) {
-      return ptn
-    }
+  // 4. Fallback untuk cabang PSDKU dalam tanda kurung, misal "Universitas Negeri Surabaya (PSDKU Magetan)"
+  if (clean.includes('(')) {
+    const baseName = clean.split('(')[0].trim()
+    if (baseName) return lookup(baseName)
   }
 
   return null
@@ -128,10 +202,11 @@ export function getAllSnpmbPtn() {
  */
 export function normalizeMajorName(campusName, currentMajor) {
   if (!currentMajor || !campusName) return currentMajor || ''
+  const normMajor = normalizeKey(currentMajor)
+  if (!normMajor) return currentMajor
+
   const prodis = getProdiListForCampus(campusName)
   if (!prodis.length) return currentMajor
-
-  const normMajor = normalizeKey(currentMajor)
 
   // 1. Cek exact match ke fullName (contoh: "S1 Teknik Informatika")
   const exact = prodis.find(p => normalizeKey(p.fullName) === normMajor)
