@@ -35,8 +35,9 @@ export const useAlumniStore = defineStore('alumni', () => {
     const rawMajor = item.jurusan_posisi || item.major || '-'
     const finalCategory = item.kategori || item.category || 'PTN'
     const isUnreported = finalCategory === 'Masa Tunggu' || finalCategory === 'Belum Lapor Diri'
+    const isGapYearPlaceholder = /persiapan\s*ulang|gap\s*year/i.test(rawInst)
     const finalInstitution = isUnreported
-      ? (rawInst && rawInst !== '-' ? rawInst : 'Persiapan Ulang (Gap Year)')
+      ? (rawInst && rawInst !== '-' && !isGapYearPlaceholder ? rawInst : '-')
       : normalizeCampusName(rawInst, finalCategory)
     const finalMajor = isUnreported ? '-' : normalizeMajorName(finalInstitution, rawMajor)
     const finalPathway = isUnreported
@@ -147,6 +148,20 @@ export const useAlumniStore = defineStore('alumni', () => {
     }
   }
 
+  async function fetchAllPaginated(buildQuery, pageSize = 1000) {
+    const allRows = []
+    let from = 0
+    while (true) {
+      const { data, error } = await buildQuery().range(from, from + pageSize - 1)
+      if (error) return { data: allRows.length > 0 ? allRows : null, error }
+      if (!data || data.length === 0) break
+      allRows.push(...data)
+      if (data.length < pageSize) break
+      from += pageSize
+    }
+    return { data: allRows, error: null }
+  }
+
   // Ambil Data dari Supabase (atau Local Storage jika belum connect)
   async function fetchData() {
     isLoading.value = true
@@ -158,12 +173,14 @@ export const useAlumniStore = defineStore('alumni', () => {
 
         const queryColumns = 'id, nama_lengkap, nis, kelas_terakhir, tahun_lulus, kategori, jalur_masuk, instansi, jurusan_posisi, pesan, foto_url, created_at, is_verified'
 
-        // 1. Ambil data alumni terverifikasi (746 alumni terdahulu)
+        // 1. Ambil seluruh data alumni terverifikasi (pakai pagination agar tidak terpotong batas 1.000 baris Supabase)
         let verifiedData = null
 
         // Coba RPC get_public_alumni_directory terlebih dahulu (Bekerja untuk semua role & auto-evaluasi hak akses admin)
         try {
-          const { data: rpcAlumni, error: errRpc } = await supabase.rpc('get_public_alumni_directory')
+          const { data: rpcAlumni, error: errRpc } = await fetchAllPaginated(() =>
+            supabase.rpc('get_public_alumni_directory')
+          )
           if (!errRpc && rpcAlumni && rpcAlumni.length > 0) {
             verifiedData = rpcAlumni
           }
@@ -173,11 +190,13 @@ export const useAlumniStore = defineStore('alumni', () => {
 
         // Fallback jika RPC tidak tersedia / mengembalikan kosong
         if (!verifiedData || verifiedData.length === 0) {
-          const { data: fallbackAlumni, error: errFallback } = await supabase
-            .from('alumni')
-            .select(queryColumns)
-            .eq('is_verified', true)
-            .order('created_at', { ascending: false })
+          const { data: fallbackAlumni, error: errFallback } = await fetchAllPaginated(() =>
+            supabase
+              .from('alumni')
+              .select(queryColumns)
+              .eq('is_verified', true)
+              .order('created_at', { ascending: false })
+          )
 
           if (!errFallback && fallbackAlumni) {
             verifiedData = fallbackAlumni
@@ -211,11 +230,13 @@ export const useAlumniStore = defineStore('alumni', () => {
           // A. Jika Admin Guru BK: ambil langsung dari tabel users agar mendapatkan NISN & data biodata lengkap
           if (isAdmin) {
             try {
-              const { data: adminUsers, error: errAdminUsers } = await supabase
-                .from('users')
-                .select('id, nama, email, role, nis, nisn, kelas, angkatan, tahun_lulus, no_wa, ttl, alamat_lengkap, jenis_tinggal, alat_transportasi, nama_ortu, pekerjaan_ortu, no_wa_ortu, asal_smp, created_at, foto_url')
-                .eq('role', 'siswa')
-                .order('nama', { ascending: true })
+              const { data: adminUsers, error: errAdminUsers } = await fetchAllPaginated(() =>
+                supabase
+                  .from('users')
+                  .select('id, nama, email, role, nis, nisn, kelas, angkatan, tahun_lulus, no_wa, ttl, alamat_lengkap, jenis_tinggal, alat_transportasi, nama_ortu, pekerjaan_ortu, no_wa_ortu, asal_smp, created_at, foto_url')
+                  .eq('role', 'siswa')
+                  .order('nama', { ascending: true })
+              )
               if (!errAdminUsers && adminUsers && adminUsers.length > 0) {
                 siswaData = adminUsers
               }
@@ -227,7 +248,9 @@ export const useAlumniStore = defineStore('alumni', () => {
           // B. Untuk non-admin atau fallback: coba RPC get_public_students_directory
           if (!siswaData || siswaData.length === 0) {
             try {
-              const { data: rpcStudents, error: errRpcStudents } = await supabase.rpc('get_public_students_directory')
+              const { data: rpcStudents, error: errRpcStudents } = await fetchAllPaginated(() =>
+                supabase.rpc('get_public_students_directory')
+              )
               if (!errRpcStudents && rpcStudents && rpcStudents.length > 0) {
                 siswaData = rpcStudents
               }
@@ -239,11 +262,13 @@ export const useAlumniStore = defineStore('alumni', () => {
           // C. Fallback terakhir jika RPC siswa tidak tersedia
           if (!siswaData || siswaData.length === 0) {
             const studentCols = 'id, nama, role, nis, nisn, kelas, angkatan, tahun_lulus, created_at, foto_url'
-            const { data: fallbackData } = await supabase
-              .from('users')
-              .select(studentCols)
-              .eq('role', 'siswa')
-              .order('nama', { ascending: true })
+            const { data: fallbackData } = await fetchAllPaginated(() =>
+              supabase
+                .from('users')
+                .select(studentCols)
+                .eq('role', 'siswa')
+                .order('nama', { ascending: true })
+            )
             if (fallbackData && fallbackData.length > 0) {
               siswaData = fallbackData
             }
