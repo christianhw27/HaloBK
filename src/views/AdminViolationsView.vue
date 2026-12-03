@@ -297,24 +297,12 @@
                         <i class="fa-solid fa-xmark"></i>
                       </button>
                     </div>
-                    <div v-else class="grid grid-cols-2 gap-2.5">
-                      <button
-                        type="button"
-                        @click="openCamera('evidence')"
-                        :disabled="isUploadingEvidence"
-                        class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 text-sm font-bold text-rose-700 dark:text-rose-300 cursor-pointer transition-colors disabled:opacity-50"
-                      >
-                        <i v-if="isUploadingEvidence" class="fa-solid fa-spinner fa-spin"></i>
-                        <i v-else class="fa-solid fa-camera"></i>
-                        <span>Kamera</span>
-                      </button>
-                      <label class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-rose-400 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer transition-colors">
-                        <i v-if="isUploadingEvidence" class="fa-solid fa-spinner fa-spin"></i>
-                        <i v-else class="fa-regular fa-image"></i>
-                        <span>{{ isUploadingEvidence ? 'Mengunggah...' : 'Galeri / File' }}</span>
-                        <input ref="evidenceFileInput" type="file" accept="image/*" class="hidden" @change="handlePhotoUpload($event, 'evidence')" :disabled="isUploadingEvidence" />
-                      </label>
-                    </div>
+                    <label v-else class="w-full flex items-center justify-center gap-2.5 px-4 py-3.5 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-rose-400 hover:bg-rose-50/50 dark:hover:bg-rose-950/20 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer transition-colors">
+                      <i v-if="isUploadingEvidence" class="fa-solid fa-spinner fa-spin text-rose-600"></i>
+                      <i v-else class="fa-solid fa-cloud-arrow-up text-rose-600"></i>
+                      <span>{{ isUploadingEvidence ? 'Mengunggah...' : 'Upload Foto Bukti' }}</span>
+                      <input type="file" accept="image/*" class="hidden" @change="handlePhotoUpload($event, 'evidence')" :disabled="isUploadingEvidence" />
+                    </label>
                   </div>
 
                   <!-- Foto Surat Pernyataan -->
@@ -336,24 +324,12 @@
                         <i class="fa-solid fa-xmark"></i>
                       </button>
                     </div>
-                    <div v-else class="grid grid-cols-2 gap-2.5">
-                      <button
-                        type="button"
-                        @click="openCamera('statement')"
-                        :disabled="isUploadingStatement"
-                        class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 text-sm font-bold text-rose-700 dark:text-rose-300 cursor-pointer transition-colors disabled:opacity-50"
-                      >
-                        <i v-if="isUploadingStatement" class="fa-solid fa-spinner fa-spin"></i>
-                        <i v-else class="fa-solid fa-camera"></i>
-                        <span>Kamera</span>
-                      </button>
-                      <label class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-rose-400 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer transition-colors">
-                        <i v-if="isUploadingStatement" class="fa-solid fa-spinner fa-spin"></i>
-                        <i v-else class="fa-solid fa-file-signature"></i>
-                        <span>{{ isUploadingStatement ? 'Mengunggah...' : 'Galeri / File' }}</span>
-                        <input ref="statementFileInput" type="file" accept="image/*" class="hidden" @change="handlePhotoUpload($event, 'statement')" :disabled="isUploadingStatement" />
-                      </label>
-                    </div>
+                    <label v-else class="w-full flex items-center justify-center gap-2.5 px-4 py-3.5 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-rose-400 hover:bg-rose-50/50 dark:hover:bg-rose-950/20 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer transition-colors">
+                      <i v-if="isUploadingStatement" class="fa-solid fa-spinner fa-spin text-rose-600"></i>
+                      <i v-else class="fa-solid fa-cloud-arrow-up text-rose-600"></i>
+                      <span>{{ isUploadingStatement ? 'Mengunggah...' : 'Upload Foto Surat Pernyataan' }}</span>
+                      <input type="file" accept="image/*" class="hidden" @change="handlePhotoUpload($event, 'statement')" :disabled="isUploadingStatement" />
+                    </label>
                   </div>
                 </div>
               </div>
@@ -698,15 +674,6 @@
         <img :src="lightboxUrl" alt="Preview Lampiran" class="max-h-[85vh] rounded-2xl shadow-2xl object-contain" />
       </div>
     </div>
-
-    <!-- Modal Kamera Live (Webcam / Kamera HP) -->
-    <CameraCaptureModal
-      :is-open="Boolean(cameraTarget)"
-      :title="cameraTarget === 'evidence' ? 'Foto Bukti Pelanggaran' : 'Foto Surat Pernyataan'"
-      @close="cameraTarget = ''"
-      @capture="onCameraCaptured"
-      @fallback-file="onCameraFallbackFile"
-    />
   </div>
 </template>
 
@@ -717,7 +684,6 @@ import AdminOnlyGuard from '@/components/AdminOnlyGuard.vue'
 import Toast from '@/components/Toast.vue'
 import VoiceInputButton from '@/components/VoiceInputButton.vue'
 import AppSelect from '@/components/AppSelect.vue'
-import CameraCaptureModal from '@/components/CameraCaptureModal.vue'
 import { useAuthStore } from '@/stores/auth'
 import { COUNSELORS } from '@/stores/chat'
 import { useViolationsStore } from '@/stores/violations'
@@ -945,29 +911,6 @@ function appendVoiceToField(field, transcript) {
   const capitalize = !cur || /[.!?\n]$/.test(cur)
   const chunk = capitalize ? clean.charAt(0).toUpperCase() + clean.slice(1) : clean
   form.value[field] = cur ? `${cur} ${chunk}` : chunk
-}
-
-const cameraTarget = ref('') // 'evidence' | 'statement' | ''
-const evidenceFileInput = ref(null)
-const statementFileInput = ref(null)
-
-function openCamera(target) {
-  cameraTarget.value = target
-}
-
-async function onCameraCaptured(file) {
-  const target = cameraTarget.value
-  cameraTarget.value = ''
-  if (file && target) {
-    await uploadFileToTarget(file, target)
-  }
-}
-
-function onCameraFallbackFile() {
-  const target = cameraTarget.value
-  cameraTarget.value = ''
-  if (target === 'evidence') evidenceFileInput.value?.click()
-  else if (target === 'statement') statementFileInput.value?.click()
 }
 
 async function uploadFileToTarget(file, target) {

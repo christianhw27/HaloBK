@@ -146,7 +146,7 @@ export async function uploadToCloudinary(fileOrDataUrl, options = {}) {
         throw new Error(`Upload Preset "${uploadPreset}" tidak ditemukan di akun Cloudinary "${cloudName}".`)
       }
       if (msg.toLowerCase().includes('unsigned')) {
-        throw new Error(`Upload Preset "${uploadPreset}" harus berstatus 'Unsigned'. Ubah Signing Mode ke Unsigned di console Cloudinary.`)
+        throw new Error(`Upload Preset "${uploadPreset}" berstatus Signed. Pastikan mengunggah melalui domain produksi dengan sesi login aktif (bukan localhost tanpa API).`)
       }
       if (msg.toLowerCase().includes('cloud_name')) {
         throw new Error(`Cloud Name "${cloudName}" tidak valid atau salah ketik.`)
