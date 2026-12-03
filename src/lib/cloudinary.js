@@ -2,9 +2,60 @@
 // Menggunakan direct client-side unsigned upload (dengan validasi keamanan ketat)
 
 import { compressImage } from './imageHelper'
+import { supabase, isSupabaseConfigured } from './supabase'
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg']
 const MAX_RAW_FILE_SIZE = 5 * 1024 * 1024 // Maksimal 5 MB sebelum kompresi
+
+async function getAccessToken() {
+  if (!isSupabaseConfigured || !supabase) return ''
+  try {
+    const { data } = await supabase.auth.getSession()
+    return data?.session?.access_token || ''
+  } catch {
+    return ''
+  }
+}
+
+async function requestSignedUploadParams(folder) {
+  const token = await getAccessToken()
+  if (!token) return null
+
+  try {
+    const res = await fetch('/api/cloudinary-sign', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ folder })
+    })
+
+    const contentType = res.headers.get('content-type') || ''
+    if (!contentType.includes('application/json')) {
+      return null
+    }
+
+    const data = await res.json()
+
+    // Jika server belum dikonfigurasi (501), fallback ke mode unsigned
+    if (res.status === 501 && data?.configured === false) {
+      return null
+    }
+
+    if (!res.ok) {
+      throw new Error(data?.error || `Gagal mendapatkan izin unggah (HTTP ${res.status})`)
+    }
+
+    return data
+  } catch (err) {
+    // Jika error berasal dari penolakan server (429 rate-limit / 401 / 403), teruskan agar upload diblokir
+    if (err instanceof Error && !err.message.includes('Failed to fetch')) {
+      throw err
+    }
+    return null
+  }
+}
 
 /**
  * Cek apakah kredensial Cloudinary sudah terkonfigurasi di environment
@@ -58,12 +109,26 @@ export async function uploadToCloudinary(fileOrDataUrl, options = {}) {
 
   const formData = new FormData()
   formData.append('file', fileOrDataUrl)
-  formData.append('upload_preset', uploadPreset)
-  if (folder) {
-    formData.append('folder', folder)
+
+  const signedParams = await requestSignedUploadParams(folder)
+  const activeCloudName = signedParams?.cloudName || cloudName
+
+  if (signedParams?.signature) {
+    formData.append('api_key', signedParams.apiKey)
+    formData.append('timestamp', String(signedParams.timestamp))
+    formData.append('signature', signedParams.signature)
+    formData.append('folder', signedParams.folder || folder)
+    if (signedParams.uploadPreset) {
+      formData.append('upload_preset', signedParams.uploadPreset)
+    }
+  } else {
+    formData.append('upload_preset', uploadPreset)
+    if (folder) {
+      formData.append('folder', folder)
+    }
   }
 
-  const endpoint = `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`
+  const endpoint = `https://api.cloudinary.com/v1_1/${activeCloudName}/image/upload`
 
   try {
     const response = await fetch(endpoint, {
@@ -142,5 +207,29 @@ export function getOptimizedImageUrl(url, { width = 300, height = 300, crop = 'f
   // Sisipkan transformasi /f_auto,q_auto,c_fill,g_face,w_...,h_... setelah /upload/
   const transform = `f_auto,q_auto,c_${crop},g_face,w_${width},h_${height}`
   return url.replace('/upload/', `/upload/${transform}/`)
+}
+
+/**
+ * Hapus berkas gambar secara permanen di Cloudinary melalui server Vercel (/api/cloudinary-delete).
+ * Memverifikasi kepemilikan data di Supabase sebelum menghapus di Cloudinary.
+ */
+export async function deleteCloudinaryAsset({ table, recordId, imageUrl } = {}) {
+  const token = await getAccessToken()
+  if (!token) return { skipped: true }
+
+  try {
+    const res = await fetch('/api/cloudinary-delete', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ table, recordId, imageUrl })
+    })
+    if (!res.ok) return { success: false }
+    return await res.json()
+  } catch {
+    return { success: false }
+  }
 }
 

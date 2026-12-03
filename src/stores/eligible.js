@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuthStore } from './auth'
-import { processAndUploadPhoto, isCloudinaryConfigured } from '@/lib/cloudinary'
+import { processAndUploadPhoto, isCloudinaryConfigured, deleteCloudinaryAsset } from '@/lib/cloudinary'
 import { getAllSnpmbPtn } from '@/lib/snpmbService'
 import { exportEligibleToExcel, SMADA_MASTER_SUBJECTS } from '@/lib/eligibleExport'
 export { SMADA_MASTER_SUBJECTS }
@@ -622,6 +622,9 @@ export const useEligibleStore = defineStore('eligible', () => {
   async function deleteCertificate(certId) {
     if (!isSupabaseConfigured || !supabase) return { success: false }
     try {
+      // Hapus berkas gambar dari Cloudinary terlebih dahulu selagi record masih ada untuk verifikasi kepemilikan
+      await deleteCloudinaryAsset({ table: 'student_certificates', recordId: certId })
+
       const { error } = await supabase
         .from('student_certificates')
         .delete()
