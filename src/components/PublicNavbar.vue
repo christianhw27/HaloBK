@@ -166,8 +166,8 @@ function handleMobileHaloBKClick() {
         </div>
       </router-link>
 
-      <!-- 3 TOMBOL UTAMA NAVIGASI DESKTOP (BERITA, AKADEMIK, ALUMNI) -->
-      <nav id="public-desktop-nav" class="hidden lg:flex items-center gap-1 xl:gap-2 relative" aria-label="Navigasi Utama">
+      <!-- 3 TOMBOL UTAMA NAVIGASI DESKTOP (BERITA, AKADEMIK, ALUMNI) - HANYA MUNCUL JIKA SUDAH LOGIN -->
+      <nav v-if="authStore.isLoggedIn" id="public-desktop-nav" class="hidden lg:flex items-center gap-1 xl:gap-2 relative" aria-label="Navigasi Utama">
         
         <!-- 1. TOMBOL BERITA (UNTUK SISWA / NON-ADMIN: LANGSUNG KE ARSIP BERITA) -->
         <button
@@ -787,8 +787,8 @@ function handleMobileHaloBKClick() {
               </button>
             </div>
 
-            <!-- Accordion Links: HaloBK, Berita, Akademik, Alumni -->
-            <nav class="space-y-3" aria-label="Tautan Menu Seluler">
+            <!-- Accordion Links: HaloBK, Berita, Akademik, Alumni (hanya muncul jika sudah login) -->
+            <nav v-if="authStore.isLoggedIn" class="space-y-3" aria-label="Tautan Menu Seluler">
               
               <!-- 0. MENU HALOBK (HANYA MUNCUL JIKA SUDAH LOGIN) -->
               <template v-if="authStore.isLoggedIn">
