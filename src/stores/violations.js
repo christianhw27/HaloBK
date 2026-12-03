@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import { deleteCloudinaryAsset } from '@/lib/cloudinary'
 
 export const useViolationsStore = defineStore('violations', () => {
   const allViolations = ref([])
@@ -98,6 +99,8 @@ export const useViolationsStore = defineStore('violations', () => {
         updated_at: new Date().toISOString()
       }
 
+      const existing = allViolations.value.find((v) => v.id === id)
+
       const { data, error } = await supabase
         .from('student_violations')
         .update(updates)
@@ -106,6 +109,14 @@ export const useViolationsStore = defineStore('violations', () => {
         .single()
 
       if (error) throw error
+
+      if (existing?.photo_evidence_url && existing.photo_evidence_url !== updates.photo_evidence_url) {
+        await deleteCloudinaryAsset({ imageUrl: existing.photo_evidence_url })
+      }
+      if (existing?.photo_statement_url && existing.photo_statement_url !== updates.photo_statement_url) {
+        await deleteCloudinaryAsset({ imageUrl: existing.photo_statement_url })
+      }
+
       const idx = allViolations.value.findIndex((v) => v.id === id)
       if (idx !== -1) allViolations.value[idx] = data
       return { success: true, data }
@@ -120,12 +131,22 @@ export const useViolationsStore = defineStore('violations', () => {
     }
 
     try {
+      const existing = allViolations.value.find((v) => v.id === id)
+
       const { error } = await supabase
         .from('student_violations')
         .delete()
         .eq('id', id)
 
       if (error) throw error
+
+      if (existing?.photo_evidence_url) {
+        await deleteCloudinaryAsset({ imageUrl: existing.photo_evidence_url })
+      }
+      if (existing?.photo_statement_url) {
+        await deleteCloudinaryAsset({ imageUrl: existing.photo_statement_url })
+      }
+
       allViolations.value = allViolations.value.filter((v) => v.id !== id)
       return { success: true }
     } catch (err) {

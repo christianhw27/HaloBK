@@ -2,6 +2,7 @@
   <div class="h-screen flex flex-col bg-[#F8FAFC] dark:bg-slate-950 font-sans overflow-hidden">
     <PublicNavbar />
     <Toast ref="toast" />
+    <ConfirmModal ref="confirmModal" />
 
     <AdminOnlyGuard v-if="authStore.userRole !== 'admin'" />
 
@@ -290,7 +291,7 @@
                       />
                       <button
                         type="button"
-                        @click="form.photo_evidence_url = ''"
+                        @click="confirmRemovePhoto('evidence')"
                         class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-rose-600 text-white text-sm flex items-center justify-center shadow cursor-pointer"
                         title="Hapus foto bukti"
                       >
@@ -322,7 +323,7 @@
                       />
                       <button
                         type="button"
-                        @click="form.photo_statement_url = ''"
+                        @click="confirmRemovePhoto('statement')"
                         class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-rose-600 text-white text-sm flex items-center justify-center shadow cursor-pointer"
                         title="Hapus foto surat pernyataan"
                       >
@@ -736,13 +737,14 @@ import { computed, onMounted, ref } from 'vue'
 import PublicNavbar from '@/components/PublicNavbar.vue'
 import AdminOnlyGuard from '@/components/AdminOnlyGuard.vue'
 import Toast from '@/components/Toast.vue'
+import ConfirmModal from '@/components/ConfirmModal.vue'
 import VoiceInputButton from '@/components/VoiceInputButton.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import { useAuthStore } from '@/stores/auth'
 import { COUNSELORS } from '@/stores/chat'
 import { useViolationsStore } from '@/stores/violations'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
-import { uploadToCloudinary } from '@/lib/cloudinary'
+import { uploadToCloudinary, deleteCloudinaryAsset } from '@/lib/cloudinary'
 import { getOptimizedImageUrl } from '@/lib/imageOptimizer'
 import {
   VIOLATION_CATEGORIES,
@@ -754,6 +756,7 @@ import {
 const authStore = useAuthStore()
 const violationsStore = useViolationsStore()
 const toast = ref(null)
+const confirmModal = ref(null)
 
 const allStudents = ref([])
 const isLoadingStudents = ref(false)
@@ -1070,8 +1073,43 @@ async function handleSubmit() {
   }
 }
 
+async function confirmRemovePhoto(target) {
+  const url = target === 'evidence' ? form.value.photo_evidence_url : form.value.photo_statement_url
+  if (!url) return
+
+  const ok = await confirmModal.value?.open({
+    title: target === 'evidence' ? 'Hapus Foto Bukti?' : 'Hapus Foto Surat Pernyataan?',
+    message: 'Foto lampiran ini akan dihapus dari catatan pelanggaran.',
+    confirmText: 'Ya, Hapus Foto',
+    cancelText: 'Batal',
+    type: 'danger'
+  })
+  if (!ok) return
+
+  const existing = editingViolationId.value
+    ? violationsStore.allViolations.find((v) => v.id === editingViolationId.value)
+    : null
+  const savedUrl = target === 'evidence' ? existing?.photo_evidence_url : existing?.photo_statement_url
+
+  if (target === 'evidence') form.value.photo_evidence_url = ''
+  else form.value.photo_statement_url = ''
+
+  // Jika foto baru diunggah dan belum tersimpan di database, langsung bersihkan dari Cloudinary
+  if (url !== savedUrl) {
+    await deleteCloudinaryAsset({ imageUrl: url })
+  }
+}
+
 async function handleDelete(item) {
-  if (!confirm(`Hapus catatan pelanggaran "${item.violation_label}" (${item.points} poin)?`)) return
+  const ok = await confirmModal.value?.open({
+    title: 'Hapus Catatan Pelanggaran?',
+    message: `Catatan "${item.violation_label}" (${item.points} poin) beserta foto lampirannya akan dihapus permanen.`,
+    confirmText: 'Ya, Hapus Permanen',
+    cancelText: 'Batal',
+    type: 'danger'
+  })
+  if (!ok) return
+
   const res = await violationsStore.deleteViolation(item.id)
   if (res.success) {
     toast.value?.show('Catatan pelanggaran dihapus', 'success')
