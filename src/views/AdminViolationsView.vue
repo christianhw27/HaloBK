@@ -297,12 +297,17 @@
                         <i class="fa-solid fa-xmark"></i>
                       </button>
                     </div>
-                    <label v-else class="w-full flex items-center justify-center gap-2.5 px-4 py-3.5 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-rose-400 hover:bg-rose-50/50 dark:hover:bg-rose-950/20 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer transition-colors">
+                    <button
+                      v-else
+                      type="button"
+                      @click="openUploadPicker('evidence')"
+                      :disabled="isUploadingEvidence"
+                      class="w-full flex items-center justify-center gap-2.5 px-4 py-3.5 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-rose-400 hover:bg-rose-50/50 dark:hover:bg-rose-950/20 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer transition-colors disabled:opacity-50"
+                    >
                       <i v-if="isUploadingEvidence" class="fa-solid fa-spinner fa-spin text-rose-600"></i>
                       <i v-else class="fa-solid fa-cloud-arrow-up text-rose-600"></i>
                       <span>{{ isUploadingEvidence ? 'Mengunggah...' : 'Upload Foto Bukti' }}</span>
-                      <input type="file" accept="image/*" class="hidden" @change="handlePhotoUpload($event, 'evidence')" :disabled="isUploadingEvidence" />
-                    </label>
+                    </button>
                   </div>
 
                   <!-- Foto Surat Pernyataan -->
@@ -324,12 +329,17 @@
                         <i class="fa-solid fa-xmark"></i>
                       </button>
                     </div>
-                    <label v-else class="w-full flex items-center justify-center gap-2.5 px-4 py-3.5 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-rose-400 hover:bg-rose-50/50 dark:hover:bg-rose-950/20 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer transition-colors">
+                    <button
+                      v-else
+                      type="button"
+                      @click="openUploadPicker('statement')"
+                      :disabled="isUploadingStatement"
+                      class="w-full flex items-center justify-center gap-2.5 px-4 py-3.5 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-rose-400 hover:bg-rose-50/50 dark:hover:bg-rose-950/20 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer transition-colors disabled:opacity-50"
+                    >
                       <i v-if="isUploadingStatement" class="fa-solid fa-spinner fa-spin text-rose-600"></i>
                       <i v-else class="fa-solid fa-cloud-arrow-up text-rose-600"></i>
                       <span>{{ isUploadingStatement ? 'Mengunggah...' : 'Upload Foto Surat Pernyataan' }}</span>
-                      <input type="file" accept="image/*" class="hidden" @change="handlePhotoUpload($event, 'statement')" :disabled="isUploadingStatement" />
-                    </label>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -657,6 +667,50 @@
       </section>
     </div>
 
+    <!-- Pilihan Sumber Upload Foto (Kamera HP / Galeri) -->
+    <div
+      v-if="uploadPickerTarget"
+      @click.self="uploadPickerTarget = ''"
+      class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-4"
+    >
+      <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white">
+            {{ uploadPickerTarget === 'evidence' ? 'Unggah Foto Bukti' : 'Unggah Foto Surat Pernyataan' }}
+          </h3>
+          <button
+            type="button"
+            @click="uploadPickerTarget = ''"
+            class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center justify-center cursor-pointer"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="space-y-2.5">
+          <label class="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 text-sm font-bold text-rose-700 dark:text-rose-300 cursor-pointer transition-colors">
+            <div class="w-9 h-9 rounded-lg bg-rose-600 text-white flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-camera"></i>
+            </div>
+            <div>
+              <div>Ambil Foto (Kamera HP)</div>
+              <div class="text-xs font-normal text-rose-600/80 dark:text-rose-300/80">Buka kamera langsung untuk memotret</div>
+            </div>
+            <input type="file" accept="image/*" capture="environment" class="hidden" @change="onPickerFileSelected" />
+          </label>
+          <label class="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/70 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-700 dark:text-slate-200 cursor-pointer transition-colors">
+            <div class="w-9 h-9 rounded-lg bg-slate-700 dark:bg-slate-600 text-white flex items-center justify-center shrink-0">
+              <i class="fa-regular fa-images"></i>
+            </div>
+            <div>
+              <div>Pilih dari Galeri / File</div>
+              <div class="text-xs font-normal text-slate-500 dark:text-slate-400">Unggah foto yang sudah tersimpan</div>
+            </div>
+            <input type="file" accept="image/*" class="hidden" @change="onPickerFileSelected" />
+          </label>
+        </div>
+      </div>
+    </div>
+
     <!-- Lightbox Foto -->
     <div
       v-if="lightboxUrl"
@@ -911,6 +965,21 @@ function appendVoiceToField(field, transcript) {
   const capitalize = !cur || /[.!?\n]$/.test(cur)
   const chunk = capitalize ? clean.charAt(0).toUpperCase() + clean.slice(1) : clean
   form.value[field] = cur ? `${cur} ${chunk}` : chunk
+}
+
+const uploadPickerTarget = ref('') // 'evidence' | 'statement' | ''
+
+function openUploadPicker(target) {
+  uploadPickerTarget.value = target
+}
+
+async function onPickerFileSelected(event) {
+  const file = event.target.files?.[0]
+  const target = uploadPickerTarget.value
+  uploadPickerTarget.value = ''
+  event.target.value = ''
+  if (!file || !target) return
+  await uploadFileToTarget(file, target)
 }
 
 async function uploadFileToTarget(file, target) {
