@@ -94,6 +94,18 @@ const routes = [
     meta: { layout: 'public', requiresAuth: true, requiresEligible: true }
   },
   {
+    path: '/prestasi',
+    name: 'prestasi-siswa',
+    component: () => import('@/views/PrestasiSiswaView.vue'),
+    meta: { layout: 'public', requiresAuth: true }
+  },
+  {
+    path: '/admin/prestasi',
+    name: 'admin-prestasi',
+    component: () => import('@/views/AdminPrestasiView.vue'),
+    meta: { layout: 'public', requiresAuth: true, requiresAdmin: true }
+  },
+  {
     path: '/admin/eligible',
     name: 'admin-eligible',
     component: () => import('@/views/AdminEligibleView.vue'),

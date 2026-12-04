@@ -1,0 +1,571 @@
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import PublicNavbar from '@/components/PublicNavbar.vue'
+import AdminOnlyGuard from '@/components/AdminOnlyGuard.vue'
+import Toast from '@/components/Toast.vue'
+import ConfirmModal from '@/components/ConfirmModal.vue'
+import { useAuthStore } from '@/stores/auth'
+import {
+  useAchievementsStore,
+  ACHIEVEMENT_LEVELS,
+  ACHIEVEMENT_RANKS
+} from '@/stores/achievements'
+import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import { getOptimizedImageUrl } from '@/lib/imageOptimizer'
+
+const authStore = useAuthStore()
+const achievementsStore = useAchievementsStore()
+const toast = ref(null)
+const confirmModal = ref(null)
+
+// Filter
+const searchQuery = ref('')
+const filterLevel = ref('ALL')
+const filterRank = ref('ALL')
+const filterStatus = ref('ALL')
+const filterClass = ref('ALL')
+const lightboxUrl = ref('')
+
+// Modal Tambah Prestasi oleh Guru BK (bebas > 5 sertifikat per siswa)
+const isAddModalOpen = ref(false)
+const allStudents = ref([])
+const studentSearch = ref('')
+const selectedStudentId = ref('')
+const formTitle = ref('')
+const formOrganizer = ref('')
+const formLevel = ref('Kabupaten/Kota')
+const formRank = ref('Juara 1')
+const formFile = ref(null)
+const formPreviewUrl = ref('')
+const isSavingAdmin = ref(false)
+
+// Modal Tolak Sertifikat (opsional catatan alasan)
+const rejectTarget = ref(null)
+const rejectReason = ref('')
+
+const stats = computed(() => {
+  const list = achievementsStore.allCertificates || []
+  return {
+    total: list.length,
+    pending: list.filter((c) => (c.status || 'pending') === 'pending').length,
+    approved: list.filter((c) => c.status === 'approved').length,
+    rejected: list.filter((c) => c.status === 'rejected').length
+  }
+})
+
+const availableClasses = computed(() => {
+  const set = new Set()
+  for (const c of achievementsStore.allCertificates || []) {
+    const cls = c.users?.kelas
+    if (cls) set.add(cls)
+  }
+  return Array.from(set).sort()
+})
+
+const filteredCertificates = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  return (achievementsStore.allCertificates || []).filter((c) => {
+    if (filterLevel.value !== 'ALL' && (c.level || '') !== filterLevel.value) return false
+    if (filterRank.value !== 'ALL' && (c.rank || '') !== filterRank.value) return false
+    if (filterStatus.value !== 'ALL' && (c.status || 'pending') !== filterStatus.value) return false
+    if (filterClass.value !== 'ALL' && (c.users?.kelas || '') !== filterClass.value) return false
+    if (q) {
+      const hay = `${c.title || ''} ${c.organizer || ''} ${c.level || ''} ${c.rank || ''} ${c.users?.nama || ''} ${c.users?.nis || ''}`.toLowerCase()
+      if (!hay.includes(q)) return false
+    }
+    return true
+  })
+})
+
+const filteredStudentOptions = computed(() => {
+  const q = studentSearch.value.trim().toLowerCase()
+  const list = allStudents.value || []
+  if (!q) return list.slice(0, 40)
+  return list.filter((s) =>
+    `${s.nama || ''} ${s.nis || ''} ${s.kelas || ''}`.toLowerCase().includes(q)
+  ).slice(0, 40)
+})
+
+async function loadStudents() {
+  if (!isSupabaseConfigured || !supabase) return
+  try {
+    const rows = []
+    let from = 0
+    while (true) {
+      const { data, error } = await supabase
+        .from('users')
+        .select('id, nama, nis, kelas')
+        .eq('role', 'siswa')
+        .order('nama', { ascending: true })
+        .range(from, from + 999)
+      if (error || !data || data.length === 0) break
+      rows.push(...data)
+      if (data.length < 1000) break
+      from += 1000
+    }
+    allStudents.value = rows
+  } catch {
+    allStudents.value = []
+  }
+}
+
+onMounted(async () => {
+  if (authStore.userRole === 'admin') {
+    await Promise.all([
+      achievementsStore.fetchAllCertificates(),
+      loadStudents()
+    ])
+  }
+})
+
+function openAddModal() {
+  studentSearch.value = ''
+  selectedStudentId.value = ''
+  formTitle.value = ''
+  formOrganizer.value = ''
+  formLevel.value = 'Kabupaten/Kota'
+  formRank.value = 'Juara 1'
+  clearFormFile()
+  isAddModalOpen.value = true
+}
+
+function onAdminFileChange(e) {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  if (!file) return
+  if (file.size > 5 * 1024 * 1024) {
+    toast.value?.show('Ukuran berkas maksimal 5 MB!', 'error')
+    return
+  }
+  formFile.value = file
+  if (formPreviewUrl.value) URL.revokeObjectURL(formPreviewUrl.value)
+  formPreviewUrl.value = URL.createObjectURL(file)
+}
+
+function clearFormFile() {
+  formFile.value = null
+  if (formPreviewUrl.value) {
+    URL.revokeObjectURL(formPreviewUrl.value)
+    formPreviewUrl.value = ''
+  }
+}
+
+async function handleAdminAddSubmit() {
+  if (!selectedStudentId.value || !formTitle.value.trim() || !formOrganizer.value.trim() || !formFile.value) {
+    toast.value?.show('Siswa, nama kejuaraan, penyelenggara, dan foto sertifikat wajib diisi!', 'error')
+    return
+  }
+
+  isSavingAdmin.value = true
+  const res = await achievementsStore.adminAddCertificate({
+    studentId: selectedStudentId.value,
+    title: formTitle.value,
+    organizer: formOrganizer.value,
+    level: formLevel.value,
+    rank: formRank.value,
+    file: formFile.value,
+    status: 'approved'
+  })
+  isSavingAdmin.value = false
+
+  if (res.success) {
+    toast.value?.show(res.message, 'success')
+    isAddModalOpen.value = false
+    clearFormFile()
+  } else {
+    toast.value?.show(res.message || 'Gagal menambahkan prestasi.', 'error')
+  }
+}
+
+async function handleApprove(cert) {
+  const res = await achievementsStore.updateCertificateStatus(cert.id, 'approved')
+  if (res.success) toast.value?.show(res.message, 'success')
+  else toast.value?.show(res.message || 'Gagal memvalidasi sertifikat.', 'error')
+}
+
+function openRejectModal(cert) {
+  rejectTarget.value = cert
+  rejectReason.value = cert.rejection_reason || ''
+}
+
+async function confirmReject() {
+  if (!rejectTarget.value) return
+  const res = await achievementsStore.updateCertificateStatus(
+    rejectTarget.value.id,
+    'rejected',
+    rejectReason.value
+  )
+  rejectTarget.value = null
+  rejectReason.value = ''
+  if (res.success) toast.value?.show(res.message, 'success')
+  else toast.value?.show(res.message || 'Gagal menolak sertifikat.', 'error')
+}
+
+async function handleDelete(cert) {
+  const ok = await confirmModal.value?.open({
+    title: 'Hapus Permanen Sertifikat?',
+    message: `Sertifikat "${cert.title}" milik ${cert.users?.nama || 'siswa'} beserta foto di Cloudinary akan dihapus permanen.`,
+    confirmText: 'Ya, Hapus Permanen',
+    cancelText: 'Batal',
+    type: 'danger'
+  })
+  if (!ok) return
+
+  const res = await achievementsStore.deleteCertificate(cert.id)
+  if (res.success) toast.value?.show(res.message, 'success')
+  else toast.value?.show(res.message || 'Gagal menghapus sertifikat.', 'error')
+}
+</script>
+
+<template>
+  <div class="min-h-screen w-full max-w-full overflow-x-clip bg-[#F8FAFC] dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans flex flex-col">
+    <PublicNavbar />
+    <Toast ref="toast" />
+    <ConfirmModal ref="confirmModal" />
+
+    <AdminOnlyGuard v-if="authStore.userRole !== 'admin'" />
+
+    <main v-else class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <!-- Header -->
+      <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-start gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 flex items-center justify-center text-xl shrink-0">
+            <i class="fa-solid fa-trophy"></i>
+          </div>
+          <div>
+            <h1 class="font-display font-extrabold text-xl sm:text-2xl text-slate-900 dark:text-white">
+              Data Prestasi &amp; Sertifikat Siswa
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+              Validasi (ACC / Tolak) sertifikat unggahan siswa dan tambahkan sertifikat tambahan jika kuota mandiri siswa sudah penuh (5 sertifikat).
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          @click="openAddModal"
+          class="px-5 py-2.5 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white font-bold text-sm shadow-sm flex items-center gap-2 shrink-0 self-start md:self-center cursor-pointer"
+        >
+          <i class="fa-solid fa-plus"></i>
+          <span>Tambah Prestasi Siswa</span>
+        </button>
+      </section>
+
+      <!-- Kartu Ringkasan -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Prestasi</p>
+          <p class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">{{ stats.total }}</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/70 shadow-2xs">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Menunggu ACC</p>
+          <p class="text-2xl font-extrabold text-amber-700 dark:text-amber-400 mt-1">{{ stats.pending }}</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/70 shadow-2xs">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Disetujui (ACC)</p>
+          <p class="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 mt-1">{{ stats.approved }}</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/70 shadow-2xs">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-rose-600">Ditolak</p>
+          <p class="text-2xl font-extrabold text-rose-700 dark:text-rose-400 mt-1">{{ stats.rejected }}</p>
+        </div>
+      </section>
+
+      <!-- Filter -->
+      <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="relative lg:col-span-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input
+              v-model="searchQuery"
+              type="text"
+              placeholder="Cari siswa, kejuaraan, penyelenggara..."
+              class="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+            />
+          </div>
+
+          <select
+            v-model="filterLevel"
+            class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+          >
+            <option value="ALL">Semua Tingkat</option>
+            <option v-for="lvl in ACHIEVEMENT_LEVELS" :key="lvl" :value="lvl">{{ lvl }}</option>
+          </select>
+
+          <select
+            v-model="filterRank"
+            class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+          >
+            <option value="ALL">Semua Peringkat</option>
+            <option v-for="rk in ACHIEVEMENT_RANKS" :key="rk" :value="rk">{{ rk }}</option>
+          </select>
+
+          <select
+            v-model="filterClass"
+            class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+          >
+            <option value="ALL">Semua Kelas</option>
+            <option v-for="cls in availableClasses" :key="cls" :value="cls">{{ cls }}</option>
+          </select>
+
+          <select
+            v-model="filterStatus"
+            class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+          >
+            <option value="ALL">Semua Status</option>
+            <option value="pending">Menunggu ACC</option>
+            <option value="approved">Disetujui (ACC)</option>
+            <option value="rejected">Ditolak</option>
+          </select>
+        </div>
+
+        <!-- Daftar Prestasi -->
+        <div v-if="achievementsStore.isLoading && stats.total === 0" class="py-12 text-center text-slate-400 text-sm">
+          <i class="fa-solid fa-spinner fa-spin mr-2"></i> Memuat data prestasi...
+        </div>
+
+        <div v-else-if="filteredCertificates.length === 0" class="py-12 text-center text-slate-400 text-sm">
+          Tidak ada data prestasi yang sesuai dengan filter.
+        </div>
+
+        <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <article
+            v-for="cert in filteredCertificates"
+            :key="cert.id"
+            class="rounded-2xl border bg-slate-50/50 dark:bg-slate-800/40 overflow-hidden flex flex-col"
+            :class="cert.status === 'approved'
+              ? 'border-emerald-200 dark:border-emerald-800/70'
+              : cert.status === 'rejected'
+                ? 'border-rose-200 dark:border-rose-800/70'
+                : 'border-slate-200 dark:border-slate-800'"
+          >
+            <div class="relative h-44 bg-slate-900 cursor-pointer" @click="lightboxUrl = cert.image_url">
+              <img :src="getOptimizedImageUrl(cert.image_url, 600)" :alt="cert.title" loading="lazy" class="w-full h-full object-cover" />
+              <span
+                class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border shadow-xs"
+                :class="cert.status === 'approved'
+                  ? 'bg-emerald-600 text-white border-emerald-500'
+                  : cert.status === 'rejected'
+                    ? 'bg-rose-600 text-white border-rose-500'
+                    : 'bg-amber-500 text-slate-950 border-amber-400'"
+              >
+                {{ cert.status === 'approved' ? 'Disetujui (ACC)' : cert.status === 'rejected' ? 'Ditolak' : 'Menunggu ACC' }}
+              </span>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                  <span class="font-bold text-slate-800 dark:text-slate-200 truncate">
+                    {{ cert.users?.nama || 'Siswa' }}
+                  </span>
+                  <span class="px-2 py-0.5 rounded bg-slate-200/70 dark:bg-slate-700 text-[11px] font-semibold shrink-0">
+                    {{ cert.users?.kelas || '-' }}
+                  </span>
+                </div>
+
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white line-clamp-2">
+                  {{ cert.title }}
+                </h3>
+                <p class="text-xs text-slate-600 dark:text-slate-300 truncate">
+                  <i class="fa-solid fa-building-columns text-slate-400 mr-1"></i>{{ cert.organizer || '-' }}
+                </p>
+                <div class="flex flex-wrap gap-1.5 pt-0.5">
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">
+                    {{ cert.level || '-' }}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                    {{ cert.rank || '-' }}
+                  </span>
+                </div>
+                <p
+                  v-if="cert.status === 'rejected' && cert.rejection_reason"
+                  class="text-[11px] text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800"
+                >
+                  <strong>Alasan ditolak:</strong> {{ cert.rejection_reason }}
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-200/70 dark:border-slate-700/70">
+                <div class="flex items-center gap-1.5">
+                  <button
+                    v-if="cert.status !== 'approved'"
+                    type="button"
+                    @click="handleApprove(cert)"
+                    class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                  >
+                    <i class="fa-solid fa-check mr-1"></i>ACC
+                  </button>
+                  <button
+                    v-if="cert.status !== 'rejected'"
+                    type="button"
+                    @click="openRejectModal(cert)"
+                    class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 dark:bg-amber-950 dark:text-amber-200 text-xs font-bold cursor-pointer"
+                  >
+                    <i class="fa-solid fa-xmark mr-1"></i>Tolak
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  @click="handleDelete(cert)"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                  title="Hapus permanen data & foto"
+                >
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- Modal Tambah Prestasi oleh Guru BK -->
+    <div
+      v-if="isAddModalOpen"
+      @click.self="isAddModalOpen = false"
+      class="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-[2px] flex items-center justify-center p-4"
+    >
+      <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl p-5 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Tambah Prestasi Siswa</h2>
+            <p class="text-xs text-slate-500">Guru BK dapat menambahkan lebih dari 5 sertifikat dan langsung berstatus ACC.</p>
+          </div>
+          <button type="button" @click="isAddModalOpen = false" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 flex items-center justify-center cursor-pointer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <form @submit.prevent="handleAdminAddSubmit" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Cari &amp; Pilih Siswa</label>
+            <input
+              v-model="studentSearch"
+              type="text"
+              placeholder="Ketik nama, NIS, atau kelas siswa..."
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm mb-2"
+            />
+            <select
+              v-model="selectedStudentId"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+            >
+              <option value="" disabled>-- Pilih Siswa --</option>
+              <option v-for="s in filteredStudentOptions" :key="s.id" :value="s.id">
+                {{ s.nama }} ({{ s.kelas || '-' }} • NIS: {{ s.nis || '-' }})
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Kejuaraan</label>
+            <input v-model="formTitle" type="text" required placeholder="Contoh: Juara 1 OSN Biologi" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Penyelenggara</label>
+            <input v-model="formOrganizer" type="text" required placeholder="Contoh: Puspresnas Kemendikbud" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tingkat</label>
+              <select v-model="formLevel" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                <option v-for="lvl in ACHIEVEMENT_LEVELS" :key="lvl" :value="lvl">{{ lvl }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Peringkat</label>
+              <select v-model="formRank" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                <option v-for="rk in ACHIEVEMENT_RANKS" :key="rk" :value="rk">{{ rk }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Foto Sertifikat (Maks. 5 MB)</label>
+            <div v-if="formPreviewUrl" class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-900">
+              <img :src="formPreviewUrl" alt="Preview" class="w-full h-36 object-contain" />
+              <button type="button" @click="clearFormFile" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-rose-600 text-white text-xs flex items-center justify-center cursor-pointer">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <input
+              v-else
+              type="file"
+              accept="image/png, image/jpeg, image/jpg, image/webp"
+              @change="onAdminFileChange"
+              class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-sky-50 file:text-[#0284C7] cursor-pointer"
+            />
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" @click="isAddModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold cursor-pointer">
+              Batal
+            </button>
+            <button
+              type="submit"
+              :disabled="isSavingAdmin"
+              class="px-5 py-2 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white text-sm font-bold flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+            >
+              <i v-if="isSavingAdmin" class="fa-solid fa-spinner fa-spin"></i>
+              <span>{{ isSavingAdmin ? 'Menyimpan...' : 'Simpan & ACC' }}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal Tolak Sertifikat -->
+    <div
+      v-if="rejectTarget"
+      @click.self="rejectTarget = null"
+      class="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-[2px] flex items-center justify-center p-4"
+    >
+      <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Tolak Sertifikat Prestasi?</h3>
+        <p class="text-xs text-slate-600 dark:text-slate-400">
+          Sertifikat <strong>{{ rejectTarget.title }}</strong> akan ditandai <strong>Ditolak</strong> agar siswa dapat melihat alasan dan menghapus/mengunggah ulang perbaikannya.
+        </p>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Alasan Penolakan (Opsional)</label>
+          <input
+            v-model="rejectReason"
+            type="text"
+            placeholder="Contoh: Foto buram / tidak terbaca, silakan unggah ulang"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+          />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" @click="rejectTarget = null" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold cursor-pointer">
+            Batal
+          </button>
+          <button type="button" @click="confirmReject" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer">
+            Tolak Sertifikat
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lightbox -->
+    <div
+      v-if="lightboxUrl"
+      @click.self="lightboxUrl = ''"
+      class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-[2px] flex items-center justify-center p-4"
+    >
+      <div class="relative max-w-3xl max-h-[90vh]">
+        <button
+          type="button"
+          @click="lightboxUrl = ''"
+          class="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-white text-slate-900 font-bold shadow-lg flex items-center justify-center cursor-pointer"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <img :src="lightboxUrl" alt="Preview Sertifikat" class="max-h-[85vh] rounded-2xl shadow-2xl object-contain" />
+      </div>
+    </div>
+  </div>
+</template>

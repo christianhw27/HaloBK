@@ -172,7 +172,7 @@ export async function uploadToCloudinary(fileOrDataUrl, options = {}) {
  * @param {File} file - Berkas file foto mentah dari input file
  * @returns {Promise<string>} URL gambar Cloudinary (HTTPS)
  */
-export async function processAndUploadPhoto(file) {
+export async function processAndUploadPhoto(file, options = {}) {
   if (!file) {
     throw new Error('Pilih berkas foto terlebih dahulu.')
   }
@@ -185,12 +185,13 @@ export async function processAndUploadPhoto(file) {
     throw new Error('Ukuran berkas terlalu besar. Maksimal 5 MB.')
   }
 
-  // 1. Kompresi gambar terlebih dahulu ke max 600px 80% JPEG
-  // Ini menghemat kuota Cloudinary dan membuat upload selesai dalam 1 detik
-  const compressedDataUrl = await compressImage(file, 600, 0.82)
+  // 1. Kompresi gambar terlebih dahulu (default max 600px, bisa diperbesar untuk sertifikat agar teks tetap jelas)
+  const maxWidth = options.maxWidth || 600
+  const quality = options.quality || 0.82
+  const compressedDataUrl = await compressImage(file, maxWidth, quality)
 
   // 2. Unggah ke Cloudinary
-  const secureUrl = await uploadToCloudinary(compressedDataUrl)
+  const secureUrl = await uploadToCloudinary(compressedDataUrl, options)
 
   return secureUrl
 }

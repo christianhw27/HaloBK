@@ -339,6 +339,26 @@ function handleMobileHaloBKClick() {
                 </router-link>
 
                 <router-link
+                  to="/admin/prestasi"
+                  @click="closeDropdown"
+                  class="w-full text-left px-3 py-2.5 rounded-xl border border-amber-200/80 dark:border-amber-900/60 bg-gradient-to-r from-amber-50/70 to-white dark:from-slate-900 dark:to-amber-950/30 hover:border-amber-400 hover:shadow-sm transition-all group flex items-center gap-3"
+                  role="menuitem"
+                >
+                  <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-trophy text-sm" aria-hidden="true"></i>
+                  </div>
+                  <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                    <span class="font-display font-bold text-sm sm:text-[15px] text-amber-950 dark:text-amber-200 leading-snug">
+                      Data Prestasi Siswa
+                    </span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 shrink-0">
+                      Guru BK
+                    </span>
+                  </div>
+                  <i class="fa-solid fa-chevron-right text-xs text-amber-400 group-hover:translate-x-0.5 transition-all shrink-0"></i>
+                </router-link>
+
+                <router-link
                   to="/kelola-akun"
                   @click="closeDropdown"
                   class="w-full text-left px-3 py-2.5 rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-gradient-to-r from-indigo-50/70 to-white dark:from-slate-900 dark:to-indigo-950/30 hover:border-indigo-400 hover:shadow-sm transition-all group flex items-center gap-3"
@@ -359,9 +379,33 @@ function handleMobileHaloBKClick() {
                 </router-link>
               </template>
 
-              <!-- Pilihan 2: Khusus Siswa Terdaftar Eligible -->
+              <!-- Pilihan Non-Admin (Siswa / Pengunjung) -->
+              <template v-else>
+                <!-- Pilihan 2: Menu Prestasi & Sertifikat (Untuk Semua Siswa Aktif) -->
+                <router-link
+                  v-if="authStore.isLoggedIn"
+                  to="/prestasi"
+                @click="closeDropdown"
+                class="w-full text-left px-3 py-2.5 rounded-xl border border-sky-200/80 dark:border-sky-900/60 bg-gradient-to-r from-sky-50/70 to-white dark:from-slate-900 dark:to-sky-950/30 hover:border-sky-400 hover:shadow-sm transition-all group flex items-center gap-3"
+                role="menuitem"
+              >
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-[#0284C7] to-[#0369A1] text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                  <i class="fa-solid fa-trophy text-sm" aria-hidden="true"></i>
+                </div>
+                <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                  <span class="font-display font-bold text-sm sm:text-[15px] text-slate-900 dark:text-white leading-snug">
+                    Prestasi &amp; Sertifikat
+                  </span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-[#0369A1] dark:bg-sky-950 dark:text-sky-300 shrink-0">
+                    Siswa
+                  </span>
+                </div>
+                <i class="fa-solid fa-chevron-right text-xs text-sky-400 group-hover:translate-x-0.5 transition-all shrink-0"></i>
+              </router-link>
+
+              <!-- Pilihan 2b: Khusus Siswa Terdaftar Eligible -->
               <router-link
-                v-else-if="authStore.isLoggedIn && !isGuruOrAdmin && eligibleStore.isEligible"
+                v-if="authStore.isLoggedIn && eligibleStore.isEligible"
                 to="/eligible"
                 @click="closeDropdown"
                 class="w-full text-left px-3 py-2.5 rounded-xl border border-amber-200/80 dark:border-amber-900/60 bg-gradient-to-r from-amber-50/70 to-white dark:from-slate-900 dark:to-amber-950/30 hover:border-amber-400 hover:shadow-sm transition-all group flex items-center gap-3"
@@ -430,6 +474,7 @@ function handleMobileHaloBKClick() {
                   <span class="text-slate-400 dark:text-slate-500 font-normal text-[10px]">Klik untuk melihat</span>
                 </div>
               </button>
+              </template>
             </div>
           </Transition>
         </div>
@@ -1013,6 +1058,22 @@ function handleMobileHaloBKClick() {
                 </button>
 
                 <div v-if="mobileOpenSection === 'akademik'" class="p-3 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                  <!-- Prestasi & Sertifikat (Semua Siswa) -->
+                  <router-link
+                    v-if="authStore.isLoggedIn && !isGuruOrAdmin"
+                    to="/prestasi"
+                    @click="isMobileMenuOpen = false"
+                    class="w-full p-2.5 rounded-xl border border-sky-200 dark:border-sky-900/60 bg-sky-50 dark:bg-sky-950/40 text-left flex items-center gap-2.5 block"
+                  >
+                    <div class="w-8 h-8 rounded-lg bg-[#0284C7] text-white flex items-center justify-center shrink-0 text-xs">
+                      <i class="fa-solid fa-trophy"></i>
+                    </div>
+                    <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                      <span class="font-bold text-sm text-slate-900 dark:text-white leading-snug">Prestasi &amp; Sertifikat</span>
+                      <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-sky-100 text-[#0369A1] dark:bg-sky-950 dark:text-sky-300 shrink-0">Siswa</span>
+                    </div>
+                  </router-link>
+
                   <!-- Siswa Eligible -->
                   <router-link
                     v-if="authStore.isLoggedIn && !isGuruOrAdmin && eligibleStore.isEligible"
@@ -1042,6 +1103,20 @@ function handleMobileHaloBKClick() {
                       <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
                         <span class="font-bold text-sm text-purple-900 dark:text-purple-200 leading-snug">Kelola Eligible</span>
                         <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 shrink-0">Guru BK</span>
+                      </div>
+                    </router-link>
+
+                    <router-link
+                      to="/admin/prestasi"
+                      @click="isMobileMenuOpen = false"
+                      class="w-full p-2.5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 text-left flex items-center gap-2.5 block"
+                    >
+                      <div class="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0 text-xs">
+                        <i class="fa-solid fa-trophy"></i>
+                      </div>
+                      <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                        <span class="font-bold text-sm text-amber-950 dark:text-amber-200 block leading-snug">Data Prestasi Siswa</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 shrink-0">Guru BK</span>
                       </div>
                     </router-link>
 

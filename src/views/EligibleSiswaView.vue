@@ -46,10 +46,16 @@ const gradeFeedback = ref({ type: '', text: '' })
 
 // State Sertifikat
 const certTitle = ref('')
+const certOrganizer = ref('')
+const certLevel = ref('Kabupaten/Kota')
+const certRank = ref('Juara 1')
 const certFile = ref(null)
 const certFileInput = ref(null)
 const isUploadingCert = ref(false)
 const certFeedback = ref({ type: '', text: '' })
+
+const ACHIEVEMENT_LEVELS = ['Sekolah', 'Kecamatan', 'Kabupaten/Kota', 'Provinsi', 'Nasional', 'Internasional']
+const ACHIEVEMENT_RANKS = ['Juara 1', 'Juara 2', 'Juara 3', 'Harapan 1', 'Harapan 2', 'Harapan 3', 'Medali Emas', 'Medali Perak', 'Medali Perunggu', 'Finalis', 'Peserta Terbaik']
 
 onMounted(async () => {
   if (!authStore.isLoggedIn) {
@@ -569,19 +575,27 @@ function handleFileSelect(e) {
 
 async function submitCertificate() {
   certFeedback.value = { type: '', text: '' }
-  if (!certTitle.value.trim() || !certFile.value) {
-    certFeedback.value = { type: 'error', text: 'Judul prestasi dan berkas gambar sertifikat wajib diisi!' }
+  if (!certTitle.value.trim() || !certOrganizer.value.trim() || !certFile.value) {
+    certFeedback.value = { type: 'error', text: 'Nama kejuaraan, penyelenggara, dan berkas gambar sertifikat wajib diisi!' }
     return
   }
 
   isUploadingCert.value = true
-  const res = await eligibleStore.uploadCertificate(certFile.value, certTitle.value)
+  const res = await eligibleStore.uploadCertificate(certFile.value, {
+    title: certTitle.value,
+    organizer: certOrganizer.value,
+    level: certLevel.value,
+    rank: certRank.value
+  })
   isUploadingCert.value = false
 
   if (res.success) {
     certFeedback.value = { type: 'success', text: res.message }
     if (toast.value) toast.value.show(res.message, 'success')
     certTitle.value = ''
+    certOrganizer.value = ''
+    certLevel.value = 'Kabupaten/Kota'
+    certRank.value = 'Juara 1'
     certFile.value = null
     if (certFileInput.value) certFileInput.value.value = ''
   } else {
@@ -1175,43 +1189,79 @@ async function handleDeleteCert(id) {
                 Unggah Sertifikat Prestasi Pendukung
               </h2>
               <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                Maksimal <strong>3 sertifikat</strong> terbaik. Setiap sertifikat akan divalidasi (ACC) oleh Guru BK.
+                Maksimal <strong>5 sertifikat</strong> (sinkron otomatis dengan menu Prestasi Akademik). Setiap sertifikat divalidasi oleh Guru BK.
               </p>
             </div>
             <span
               class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shrink-0 self-start sm:self-auto"
-              :class="eligibleStore.myCertificates.length >= 3
+              :class="eligibleStore.myCertificates.length >= 5
                 ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
                 : 'bg-sky-50 text-[#0369A1] border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800'"
             >
               <i class="fa-solid fa-award text-[11px]"></i>
-              <span>{{ eligibleStore.myCertificates.length }} / 3 Sertifikat</span>
+              <span>{{ eligibleStore.myCertificates.length }} / 5 Sertifikat</span>
             </span>
           </div>
 
           <div
-            v-if="eligibleStore.myCertificates.length >= 3"
+            v-if="eligibleStore.myCertificates.length >= 5"
             class="p-3.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 text-xs sm:text-sm text-amber-900 dark:text-amber-200 flex items-center gap-2.5"
           >
             <i class="fa-solid fa-circle-info text-amber-600 shrink-0"></i>
-            <span>Kuota unggah sudah penuh (maksimal 3 sertifikat). Hapus salah satu sertifikat yang belum di-ACC jika ingin mengganti.</span>
+            <span>Kuota unggah mandiri sudah penuh (maksimal 5 sertifikat). Hapus salah satu sertifikat yang belum di-ACC jika ingin mengganti, atau hubungi Guru BK.</span>
           </div>
 
           <div v-else class="space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Judul Sertifikat / Nama Kejuaraan
+                  Nama Kejuaraan
                 </label>
                 <input
                   type="text"
                   v-model="certTitle"
-                  placeholder="Contoh: Juara 1 OSN Matematika Tingkat Provinsi"
+                  placeholder="Contoh: Olimpiade Sains Nasional (OSN) Matematika"
                   class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
                 />
               </div>
 
               <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Penyelenggara
+                </label>
+                <input
+                  type="text"
+                  v-model="certOrganizer"
+                  placeholder="Contoh: Puspresnas Kemendikbud"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+                />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Tingkat
+                </label>
+                <select
+                  v-model="certLevel"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+                >
+                  <option v-for="lvl in ACHIEVEMENT_LEVELS" :key="lvl" :value="lvl">{{ lvl }}</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Peringkat
+                </label>
+                <select
+                  v-model="certRank"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+                >
+                  <option v-for="rk in ACHIEVEMENT_RANKS" :key="rk" :value="rk">{{ rk }}</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-2">
                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                   Berkas Foto Sertifikat (JPG / PNG / WebP, Maks. 5MB)
                 </label>
@@ -1229,7 +1279,7 @@ async function handleDeleteCert(id) {
               <button
                 type="button"
                 @click="submitCertificate"
-                :disabled="isUploadingCert || !certTitle || !certFile || eligibleStore.myCertificates.length >= 3"
+                :disabled="isUploadingCert || !certTitle.trim() || !certOrganizer.trim() || !certFile || eligibleStore.myCertificates.length >= 5"
                 class="px-5 py-2.5 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white font-bold text-sm shadow-sm transition-all flex items-center gap-2 disabled:opacity-50"
               >
                 <i v-if="isUploadingCert" class="fa-solid fa-spinner fa-spin"></i>
@@ -1243,7 +1293,7 @@ async function handleDeleteCert(id) {
         <!-- DAFTAR SERTIFIKAT TERSIMPAN -->
         <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
           <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
-            Daftar Sertifikat Terunggah ({{ eligibleStore.myCertificates.length }} / 3)
+            Daftar Sertifikat Terunggah ({{ eligibleStore.myCertificates.length }} / 5)
           </h3>
 
           <div v-if="eligibleStore.myCertificates.length === 0" class="text-center py-8 text-slate-400 text-sm">

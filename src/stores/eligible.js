@@ -109,26 +109,53 @@ export const useEligibleStore = defineStore('eligible', () => {
   /**
    * Reset state eligible siswa saat logout atau ganti akun
    */
+  let lastCheckedUserId = null
+  let lastCheckedAt = 0
+  let inFlightStatusCheck = null
+  const ELIGIBLE_CACHE_TTL_MS = 60 * 1000
+
   function resetMyEligibleState() {
     myEligibleData.value = null
     myChoices.value = []
     myGrades.value = []
     myCertificates.value = []
     isCheckingEligible.value = false
+    lastCheckedUserId = null
+    lastCheckedAt = 0
   }
 
   /**
-   * Cek status eligible siswa yang sedang login
+   * Cek status eligible siswa yang sedang login (dengan cache 60 detik & deduplikasi agar pindah ke /eligible instan)
    */
-  async function checkMyEligibleStatus() {
-    isCheckingEligible.value = true
+  async function checkMyEligibleStatus(options = {}) {
+    const force = Boolean(options?.force)
     const authStore = useAuthStore()
+    const uid = authStore.currentUser?.id || null
 
-    if (!authStore.isLoggedIn || !authStore.currentUser?.id || !isSupabaseConfigured || !supabase) {
+    if (!authStore.isLoggedIn || !uid || !isSupabaseConfigured || !supabase) {
       resetMyEligibleState()
       return null
     }
 
+    if (
+      !force &&
+      myEligibleData.value &&
+      lastCheckedUserId === uid &&
+      Date.now() - lastCheckedAt < ELIGIBLE_CACHE_TTL_MS
+    ) {
+      return myEligibleData.value
+    }
+
+    if (inFlightStatusCheck && !force) {
+      return inFlightStatusCheck
+    }
+
+    const hasCached = Boolean(myEligibleData.value && lastCheckedUserId === uid)
+    if (!hasCached) {
+      isCheckingEligible.value = true
+    }
+
+    inFlightStatusCheck = (async () => {
     try {
       let eligibleRecord = null
 
@@ -171,6 +198,8 @@ export const useEligibleStore = defineStore('eligible', () => {
       }
 
       myEligibleData.value = eligibleRecord
+      lastCheckedUserId = uid
+      lastCheckedAt = Date.now()
       if (eligibleRecord) {
         await Promise.all([
           fetchMyChoices(eligibleRecord.id),
@@ -190,6 +219,13 @@ export const useEligibleStore = defineStore('eligible', () => {
     }
 
     return myEligibleData.value
+    })()
+
+    try {
+      return await inFlightStatusCheck
+    } finally {
+      inFlightStatusCheck = null
+    }
   }
 
   /**
@@ -572,24 +608,28 @@ export const useEligibleStore = defineStore('eligible', () => {
   }
 
   /**
-   * Upload sertifikat prestasi
+   * Upload sertifikat prestasi (maksimal 5 untuk siswa, sinkron dengan fitur Prestasi Akademik)
    */
-  async function uploadCertificate(file, title) {
+  async function uploadCertificate(file, titleOrPayload) {
     const authStore = useAuthStore()
     if (!authStore.currentUser?.id || !isSupabaseConfigured || !supabase) {
       return { success: false, message: 'Sesi pengguna tidak valid.' }
     }
 
-    if ((myCertificates.value || []).length >= 3) {
-      return { success: false, message: 'Maksimal 3 sertifikat prestasi yang dapat diunggah.' }
+    if ((myCertificates.value || []).length >= 5) {
+      return { success: false, message: 'Maksimal 5 sertifikat prestasi yang dapat diunggah sendiri. Hubungi Guru BK jika perlu menambahkan lebih dari 5.' }
     }
+
+    const payload = typeof titleOrPayload === 'string'
+      ? { title: titleOrPayload }
+      : (titleOrPayload || {})
 
     try {
       isLoading.value = true
       let imageUrl = ''
 
       if (isCloudinaryConfigured()) {
-        imageUrl = await processAndUploadPhoto(file)
+        imageUrl = await processAndUploadPhoto(file, { folder: 'halobk_prestasi', maxWidth: 1080 })
       } else {
         return { success: false, message: 'Penyimpanan cloud Cloudinary belum dikonfigurasi.' }
       }
@@ -598,7 +638,10 @@ export const useEligibleStore = defineStore('eligible', () => {
         .from('student_certificates')
         .insert({
           student_id: myEligibleData.value?.student_id || authStore.currentUser.id,
-          title: title.trim(),
+          title: String(payload.title || '').trim(),
+          organizer: String(payload.organizer || '-').trim() || '-',
+          level: String(payload.level || 'Kabupaten/Kota').trim() || 'Kabupaten/Kota',
+          rank: String(payload.rank || 'Juara 1').trim() || 'Juara 1',
           image_url: imageUrl,
           status: 'pending'
         })

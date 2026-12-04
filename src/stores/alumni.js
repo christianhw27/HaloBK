@@ -163,12 +163,34 @@ export const useAlumniStore = defineStore('alumni', () => {
   }
 
   // Ambil Data dari Supabase (atau Local Storage jika belum connect)
-  async function fetchData() {
-    isLoading.value = true
+  // Menggunakan in-memory cache (TTL 60 detik) agar perpindahan tab di Tracer Study instan tanpa loading ulang
+  let lastFetchedAt = 0
+  let lastFetchedRole = null
+  let inFlightFetch = null
+  const CACHE_TTL_MS = 60 * 1000
 
+  async function fetchData(options = {}) {
+    const force = Boolean(options?.force)
+    const authStore = useAuthStore()
+    const currentRole = authStore.userRole || 'guest'
+    const hasCachedData = alumniList.value.length > 0 && lastFetchedRole === currentRole
+
+    if (!force && hasCachedData && Date.now() - lastFetchedAt < CACHE_TTL_MS) {
+      return
+    }
+
+    if (inFlightFetch && !force) {
+      return inFlightFetch
+    }
+
+    // Hanya tampilkan loading state jika belum ada data sama sekali di memori
+    if (!hasCachedData) {
+      isLoading.value = true
+    }
+
+    inFlightFetch = (async () => {
     if (isSupabaseConfigured && supabase) {
       try {
-        const authStore = useAuthStore()
         const isAdmin = authStore.userRole === 'admin'
 
         const queryColumns = 'id, nama_lengkap, nis, kelas_terakhir, tahun_lulus, kategori, jalur_masuk, instansi, jurusan_posisi, pesan, foto_url, created_at, is_verified'
@@ -325,6 +347,8 @@ export const useAlumniStore = defineStore('alumni', () => {
           pendingStudentUpdates.value = []
         }
 
+        lastFetchedAt = Date.now()
+        lastFetchedRole = currentRole
       } catch (err) {
         console.warn('Gagal mengambil data dari Supabase:', err)
       }
@@ -339,6 +363,8 @@ export const useAlumniStore = defineStore('alumni', () => {
 
         const storedStudentPending = localStorage.getItem(PENDING_STUDENTS_STORAGE_KEY)
         pendingStudentUpdates.value = storedStudentPending ? JSON.parse(storedStudentPending) : []
+        lastFetchedAt = Date.now()
+        lastFetchedRole = currentRole
       } catch (e) {
         alumniList.value = []
         pendingList.value = []
@@ -347,6 +373,13 @@ export const useAlumniStore = defineStore('alumni', () => {
     }
 
     isLoading.value = false
+    })()
+
+    try {
+      await inFlightFetch
+    } finally {
+      inFlightFetch = null
+    }
   }
 
   function saveToLocalStorage() {
@@ -533,7 +566,7 @@ export const useAlumniStore = defineStore('alumni', () => {
         try {
           const { data: rpcRes, error: rpcErr } = await supabase.rpc('admin_approve_alumni', { p_id: id })
           if (!rpcErr && rpcRes && rpcRes.success) {
-            await fetchData()
+            await fetchData({ force: true })
             return true
           }
         } catch (e) {
@@ -546,7 +579,7 @@ export const useAlumniStore = defineStore('alumni', () => {
           .eq('id', id)
 
         if (error) throw error
-        await fetchData()
+        await fetchData({ force: true })
         return true
       } catch (err) {
         console.error('Gagal ACC alumni:', err)
@@ -579,7 +612,7 @@ export const useAlumniStore = defineStore('alumni', () => {
         try {
           const { data: rpcRes, error: rpcErr } = await supabase.rpc('admin_reject_alumni', { p_id: id })
           if (!rpcErr && rpcRes && rpcRes.success) {
-            await fetchData()
+            await fetchData({ force: true })
             return true
           }
         } catch (e) {
@@ -592,7 +625,7 @@ export const useAlumniStore = defineStore('alumni', () => {
           .eq('id', id)
 
         if (error) throw error
-        await fetchData()
+        await fetchData({ force: true })
         return true
       } catch (err) {
         console.error('Gagal tolak alumni:', err)
@@ -687,7 +720,7 @@ export const useAlumniStore = defineStore('alumni', () => {
           resData = data
         }
 
-        await fetchData()
+        await fetchData({ force: true })
         return {
           success: true,
           message: 'Pengajuan perubahan biodata berhasil dikirim dan menunggu verifikasi Guru BK.',
@@ -746,7 +779,7 @@ export const useAlumniStore = defineStore('alumni', () => {
         try {
           const { data: rpcRes, error: rpcErr } = await supabase.rpc('admin_approve_student_update', { p_update_id: updateItem.id })
           if (!rpcErr && rpcRes && rpcRes.success) {
-            await fetchData()
+            await fetchData({ force: true })
             return { success: true, message: rpcRes.message }
           }
         } catch (e) {
@@ -788,7 +821,7 @@ export const useAlumniStore = defineStore('alumni', () => {
         // Hapus antrean verifikasi dari tabel alumni agar tidak menumpuk
         await supabase.from('alumni').delete().eq('id', updateItem.id)
 
-        await fetchData()
+        await fetchData({ force: true })
         return { success: true, message: `Biodata ${updateItem.nama} berhasil disetujui (ACC)!` }
       } catch (err) {
         console.error('Gagal ACC biodata siswa:', err)
@@ -818,7 +851,7 @@ export const useAlumniStore = defineStore('alumni', () => {
         try {
           const { data: rpcRes, error: rpcErr } = await supabase.rpc('admin_reject_alumni', { p_id: id })
           if (!rpcErr && rpcRes && rpcRes.success) {
-            await fetchData()
+            await fetchData({ force: true })
             return { success: true, message: `Pengajuan perubahan biodata ${name} berhasil ditolak.` }
           }
         } catch (e) {
@@ -827,7 +860,7 @@ export const useAlumniStore = defineStore('alumni', () => {
 
         const { error } = await supabase.from('alumni').delete().eq('id', id)
         if (error) throw error
-        await fetchData()
+        await fetchData({ force: true })
         return { success: true, message: `Pengajuan perubahan biodata ${name} berhasil ditolak.` }
       } catch (err) {
         console.error('Gagal menolak biodata siswa:', err)
@@ -910,7 +943,7 @@ export const useAlumniStore = defineStore('alumni', () => {
       try {
         const { data: rpcRes, error: rpcErr } = await supabase.rpc('admin_bulk_import_alumni', { p_records: rows })
         if (!rpcErr && rpcRes && rpcRes.success) {
-          await fetchData()
+          await fetchData({ force: true })
           return rpcRes.count || rows.length
         }
       } catch (e) {
@@ -950,7 +983,7 @@ export const useAlumniStore = defineStore('alumni', () => {
           }
           if (error) throw error
         }
-        await fetchData()
+        await fetchData({ force: true })
         return records.length
       } catch (err) {
         console.error('Error bulk import to Supabase:', err)
@@ -1228,7 +1261,7 @@ export const useAlumniStore = defineStore('alumni', () => {
         }
 
         // Ambil data terbaru
-        await fetchData()
+        await fetchData({ force: true })
         return { success: true, message: `Biodata "${form.name}" berhasil disimpan!` }
       } catch (err) {
         console.error('Error saat update biodata siswa/alumni:', err)
@@ -1288,7 +1321,7 @@ export const useAlumniStore = defineStore('alumni', () => {
         try {
           const { data: rpcRes, error: rpcErr } = await supabase.rpc('admin_delete_alumni', { p_id: id })
           if (!rpcErr && rpcRes && rpcRes.success) {
-            await fetchData()
+            await fetchData({ force: true })
             return { success: true }
           }
         } catch (e) {
@@ -1309,7 +1342,7 @@ export const useAlumniStore = defineStore('alumni', () => {
           throw (errAlumni || errUsers)
         }
 
-        await fetchData()
+        await fetchData({ force: true })
         return { success: true }
       } catch (err) {
         console.error('Error delete alumni/siswa:', err)
