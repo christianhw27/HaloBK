@@ -15,6 +15,119 @@ const newsStore = useNewsStore()
 const scrollProgress = ref(0)
 const toastVisible = ref(false)
 const toastMessage = ref('')
+const activeCard = ref('instagram') // Default tampilkan Instagram @bksmadangawi, Tracer Study di baliknya
+const hasOpenedInstagram = ref(true)
+const peelProgress = ref(0) // Selalu bergerak maju 0 -> 1 (kanan bawah -> kiri atas), tidak pernah reverse
+const isPeeling = ref(false)
+let peelRafId = null
+
+function toggleFlipWidget(nextCard) {
+  if (isPeeling.value || activeCard.value === nextCard) return
+  if (peelRafId) {
+    cancelAnimationFrame(peelRafId)
+    peelRafId = null
+  }
+  if (nextCard === 'instagram') {
+    hasOpenedInstagram.value = true
+  }
+
+  const duration = 520
+  const startTime = performance.now()
+  isPeeling.value = true
+  peelProgress.value = 0
+
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+  }
+
+  function step(now) {
+    const elapsed = Math.min(1, (now - startTime) / duration)
+    peelProgress.value = easeInOutCubic(elapsed)
+    if (elapsed < 1) {
+      peelRafId = requestAnimationFrame(step)
+    } else {
+      activeCard.value = nextCard
+      peelProgress.value = 0
+      isPeeling.value = false
+      peelRafId = null
+    }
+  }
+
+  peelRafId = requestAnimationFrame(step)
+}
+
+// Geometri garis gulungan diagonal dari pojok kanan bawah (d=200) ke kiri atas (d=0)
+const peelGeometry = computed(() => {
+  const p = peelProgress.value
+  const d = 200 * (1 - p)
+
+  // Clip-path halaman Tracer Study (sisi kiri-atas dari garis x + y = d)
+  let coverClip = 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)'
+  if (p > 0.001 && p < 0.999) {
+    if (d >= 100) {
+      const k = d - 100
+      coverClip = `polygon(0% 0%, 100% 0%, 100% ${k.toFixed(2)}%, ${k.toFixed(2)}% 100%, 0% 100%)`
+    } else {
+      coverClip = `polygon(0% 0%, ${d.toFixed(2)}% 0%, 0% ${d.toFixed(2)}%)`
+    }
+  } else if (p >= 0.999) {
+    coverClip = 'polygon(0% 0%, 0% 0%, 0% 0%)'
+  }
+
+  // Lebar silinder gulungan kertas (membesar di tengah, mengecil di kedua ujung)
+  const rollW = p > 0.002 && p < 0.998 ? 30 * Math.sin(Math.PI * p) + 5 : 0
+  const dBack = Math.max(0, d - rollW)
+  const bandPoly = (d1, d2) => {
+    const pts = []
+    // Garis d2 (sisi kiri-atas gulungan) ke garis d1 (garis lipatan)
+    if (d2 <= 100) {
+      pts.push(`0% ${d2.toFixed(2)}%`, `${d2.toFixed(2)}% 0%`)
+    } else {
+      const k2 = d2 - 100
+      pts.push(`${k2.toFixed(2)}% 100%`, `100% ${k2.toFixed(2)}%`)
+    }
+    if (d1 <= 100) {
+      pts.push(`${d1.toFixed(2)}% 0%`, `0% ${d1.toFixed(2)}%`)
+    } else {
+      const k1 = d1 - 100
+      pts.push(`100% ${k1.toFixed(2)}%`, `${k1.toFixed(2)}% 100%`)
+    }
+    return `polygon(${pts.join(', ')})`
+  }
+
+  // Jika d2 <= 100 dan d1 > 100 (gulungan melintasi sudut tengah kartu), gabung sudut kanan-atas & kiri-bawah
+  const rollClip = (() => {
+    if (rollW <= 0) return 'polygon(0% 0%, 0% 0%, 0% 0%)'
+    if (dBack <= 100 && d > 100) {
+      const k1 = d - 100
+      return `polygon(0% ${dBack.toFixed(2)}%, ${dBack.toFixed(2)}% 0%, 100% 0%, 100% ${k1.toFixed(2)}%, ${k1.toFixed(2)}% 100%, 0% 100%)`
+    }
+    return bandPoly(d, dBack)
+  })()
+
+  // Bayangan lembut yang jatuh ke atas halaman Instagram di sisi kanan-bawah garis lipatan
+  const shadowW = p > 0.002 && p < 0.998 ? 14 * Math.sin(Math.PI * p) + 3 : 0
+  const dShadow = Math.min(200, d + shadowW)
+  const shadowClip = (() => {
+    if (shadowW <= 0) return 'polygon(0% 0%, 0% 0%, 0% 0%)'
+    if (d <= 100 && dShadow > 100) {
+      const ks = dShadow - 100
+      return `polygon(0% ${d.toFixed(2)}%, ${d.toFixed(2)}% 0%, 100% 0%, 100% ${ks.toFixed(2)}%, ${ks.toFixed(2)}% 100%, 0% 100%)`
+    }
+    return bandPoly(dShadow, d)
+  })()
+
+  // Posisi gradien silinder gulungan agar kilap lengkung kertas selalu tepat di gulungannya
+  const gradPos = `${(d / 2).toFixed(1)}% ${(d / 2).toFixed(1)}%`
+
+  return {
+    coverClip,
+    rollClip,
+    shadowClip,
+    gradPos,
+    showCurl: rollW > 0
+  }
+})
 let toastTimeout = null
 
 // Fitur Simpan / Bookmark Berita (localStorage)
@@ -167,6 +280,7 @@ onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll)
   if (scrollObserver) scrollObserver.disconnect()
   if (toastTimeout) clearTimeout(toastTimeout)
+  if (peelRafId) cancelAnimationFrame(peelRafId)
 })
 
 watch(
@@ -437,61 +551,174 @@ watch(
         <!-- KOLOM KANAN (4/12): WIDGET TRACER STUDY & KABAR PILIHAN -->
         <aside class="lg:col-span-4 space-y-6 min-w-0">
           
-          <!-- Kartu Pintu Masuk Tracer Study Interaktif -->
-          <div class="reveal-on-scroll rounded-3xl bg-gradient-to-br from-[#E0F2FE]/80 via-white to-[#FEF3C7]/70 dark:from-slate-900 dark:via-slate-900 dark:to-sky-950/40 border border-sky-200/80 dark:border-slate-800 overflow-hidden shadow-md hover:shadow-lg transition-all duration-300">
-            <div class="h-1.5 w-full bg-gradient-to-r from-[#0284C7] via-[#E11D48] via-[#F59E0B] to-[#10B981]" aria-hidden="true"></div>
+          <!-- Kartu Pintu Masuk Tracer Study Interaktif (Real Paper Roll Forward-Only <-> Instagram @bksmadangawi) -->
+          <div class="reveal-on-scroll paper-roll-stage rounded-3xl overflow-hidden shadow-md hover:shadow-lg transition-shadow">
+            <!-- KARTU INSTAGRAM EMBED @bksmadangawi -->
+            <div
+              class="paper-roll-sheet relative rounded-3xl bg-white dark:bg-slate-900 border border-pink-200/80 dark:border-slate-800 overflow-hidden flex flex-col"
+              :class="{
+                'z-[3]': activeCard === 'instagram',
+                'z-[1]': activeCard !== 'instagram',
+                'pointer-events-none': activeCard !== 'instagram' || isPeeling,
+                'will-change-[clip-path]': activeCard === 'instagram' && isPeeling
+              }"
+              :style="activeCard === 'instagram' && isPeeling ? { clipPath: peelGeometry.coverClip } : undefined"
+            >
+              <div class="bg-white dark:bg-slate-900 flex-1 flex flex-col">
+                <div class="h-1.5 w-full bg-gradient-to-r from-[#F58529] via-[#DD2A7B] to-[#8134AF]" aria-hidden="true"></div>
 
-            <div class="p-6 space-y-5">
-              <div class="space-y-2">
-                <div class="flex items-center justify-between">
-                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-gradient-to-r from-[#FEF3C7] to-[#FFE4E6] text-[#92400E] border border-amber-200/80 dark:from-amber-950/60 dark:to-rose-950/60 dark:text-amber-300 dark:border-amber-800">
-                    <i class="fa-solid fa-star text-[11px]" aria-hidden="true"></i>
-                    <span>Ruang Alumni SMADA</span>
-                  </span>
-                  <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    Live Data
-                  </span>
+                <a
+                  href="https://www.instagram.com/bksmadangawi/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="px-4 py-2.5 flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 hover:bg-rose-50/50 dark:hover:bg-slate-800/60 transition-colors shrink-0 group"
+                >
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-7 h-7 rounded-lg bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <i class="fa-brands fa-instagram text-xs"></i>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="font-display font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate group-hover:text-rose-600 transition-colors">@bksmadangawi</div>
+                      <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">Instagram Resmi BK SMADA</div>
+                    </div>
+                  </div>
+                  <i class="fa-solid fa-arrow-up-right-from-square text-[11px] text-slate-400 group-hover:text-rose-500 shrink-0"></i>
+                </a>
+
+                <div class="flex-1 min-h-[300px] w-full bg-white overflow-hidden">
+                  <iframe
+                    v-if="hasOpenedInstagram"
+                    src="https://www.instagram.com/bksmadangawi/embed"
+                    title="Instagram Resmi BK SMA Negeri 2 Ngawi"
+                    class="w-full h-full min-h-[300px] border-0 block"
+                    loading="lazy"
+                    allowtransparency="true"
+                  ></iframe>
                 </div>
-                <h2 class="font-display font-bold text-xl sm:text-2xl text-[#0F172A] dark:text-white leading-[1.35]">
-                  Jejak &amp; Cerita Alumni SMADA
-                </h2>
-                <p class="text-sm sm:text-base text-[#334155] dark:text-slate-300 leading-[1.6]">
-                  Intip serunya perjalanan kuliah dan karir kakak kelas SMA Negeri 2 Ngawi di sini.
-                </p>
               </div>
 
-              <!-- Statistik Riil dari Store Alumni -->
-              <div class="grid grid-cols-2 gap-3 pt-1">
-                <div class="p-3.5 rounded-2xl bg-white/95 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60 shadow-xs hover:border-sky-400 transition-colors">
-                  <div class="text-xs sm:text-sm font-semibold text-[#0369A1] dark:text-sky-300">Alumni Terdata</div>
-                  <div class="font-display font-bold text-2xl text-[#0F172A] dark:text-white mt-0.5 tabular-nums">
-                    <span v-if="alumniStore.isLoading" class="inline-block h-6 w-16 bg-sky-200/60 dark:bg-sky-800/50 rounded animate-pulse align-middle"></span>
-                    <template v-else>{{ alumniStore.statistics.total }}</template>
-                  </div>
-                </div>
-                <div class="p-3.5 rounded-2xl bg-white/95 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 shadow-xs hover:border-emerald-400 transition-colors">
-                  <div class="text-xs sm:text-sm font-semibold text-[#047857] dark:text-emerald-300">Kuliah PTN &amp; PTS</div>
-                  <div class="font-display font-bold text-2xl text-[#0F172A] dark:text-white mt-0.5 tabular-nums">
-                    <span v-if="alumniStore.isLoading" class="inline-block h-6 w-16 bg-emerald-200/60 dark:bg-emerald-800/50 rounded animate-pulse align-middle"></span>
-                    <template v-else>{{ alumniStore.statistics.ptnCount + alumniStore.statistics.ptsCount }}</template>
-                  </div>
-                </div>
-              </div>
-
-              <!-- CTA Button Langsung ke Dashboard Tracer Study -->
-              <router-link
-                to="/tracer-study"
-                class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#075985] hover:from-[#0369A1] hover:to-[#0c4a6e] text-white text-xs sm:text-sm font-semibold shadow-xs flex items-center justify-center gap-2 transition-all group"
+              <!-- Ujung Kertas Terkelupas -> Selalu Menggulung Maju Kanan Bawah ke Kiri Atas -->
+              <button
+                v-show="activeCard === 'instagram' && !isPeeling"
+                type="button"
+                @click="toggleFlipWidget('tracer')"
+                class="corner-peel corner-peel-tracer group"
+                title="Gulung halaman kembali ke Tracer Study"
+                aria-label="Kembali ke Tracer Study"
               >
-                <span>Buka Dashboard Tracer Study</span>
-                <i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
-              </router-link>
-
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 text-center leading-relaxed">
-                Dihimpun resmi oleh tim Bimbingan Konseling SMA Negeri 2 Ngawi.
-              </p>
+                <span class="corner-peel-reveal">
+                  <i class="fa-solid fa-chart-pie text-white text-xs drop-shadow-xs"></i>
+                </span>
+                <span class="corner-peel-flap"></span>
+                <span class="corner-peel-hint">Alumni</span>
+              </button>
             </div>
+
+            <!-- KARTU TRACER STUDY -->
+            <div
+              class="paper-roll-sheet relative rounded-3xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-800 overflow-hidden"
+              :class="{
+                'z-[3]': activeCard === 'tracer',
+                'z-[1]': activeCard !== 'tracer',
+                'pointer-events-none': activeCard !== 'tracer' || isPeeling,
+                'will-change-[clip-path]': activeCard === 'tracer' && isPeeling
+              }"
+              :style="activeCard === 'tracer' && isPeeling ? { clipPath: peelGeometry.coverClip } : undefined"
+            >
+              <div class="bg-gradient-to-br from-[#E0F2FE] via-white to-[#FEF3C7] dark:from-slate-900 dark:via-slate-900 dark:to-sky-950/60 h-full">
+                <div class="h-1.5 w-full bg-gradient-to-r from-[#0284C7] via-[#E11D48] via-[#F59E0B] to-[#10B981]" aria-hidden="true"></div>
+
+                <div class="p-6 pb-8 space-y-5">
+                  <div class="space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-gradient-to-r from-[#FEF3C7] to-[#FFE4E6] text-[#92400E] border border-amber-200/80 dark:from-amber-950/60 dark:to-rose-950/60 dark:text-amber-300 dark:border-amber-800">
+                        <i class="fa-solid fa-star text-[11px]" aria-hidden="true"></i>
+                        <span>Ruang Alumni SMADA</span>
+                      </span>
+                      <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        Live Data
+                      </span>
+                    </div>
+                    <h2 class="font-display font-bold text-xl sm:text-2xl text-[#0F172A] dark:text-white leading-[1.35]">
+                      Jejak &amp; Cerita Alumni SMADA
+                    </h2>
+                    <p class="text-sm sm:text-base text-[#334155] dark:text-slate-300 leading-[1.6]">
+                      Intip serunya perjalanan kuliah dan karir kakak kelas SMA Negeri 2 Ngawi di sini.
+                    </p>
+                  </div>
+
+                  <!-- Statistik Riil dari Store Alumni -->
+                  <div class="grid grid-cols-2 gap-3 pt-1">
+                    <div class="p-3.5 rounded-2xl bg-white/95 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60 shadow-xs hover:border-sky-400 transition-colors">
+                      <div class="text-xs sm:text-sm font-semibold text-[#0369A1] dark:text-sky-300">Alumni Terdata</div>
+                      <div class="font-display font-bold text-2xl text-[#0F172A] dark:text-white mt-0.5 tabular-nums">
+                        <span v-if="alumniStore.isLoading" class="inline-block h-6 w-16 bg-sky-200/60 dark:bg-sky-800/50 rounded animate-pulse align-middle"></span>
+                        <template v-else>{{ alumniStore.statistics.total }}</template>
+                      </div>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-white/95 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 shadow-xs hover:border-emerald-400 transition-colors">
+                      <div class="text-xs sm:text-sm font-semibold text-[#047857] dark:text-emerald-300">Kuliah PTN &amp; PTS</div>
+                      <div class="font-display font-bold text-2xl text-[#0F172A] dark:text-white mt-0.5 tabular-nums">
+                        <span v-if="alumniStore.isLoading" class="inline-block h-6 w-16 bg-emerald-200/60 dark:bg-emerald-800/50 rounded animate-pulse align-middle"></span>
+                        <template v-else>{{ alumniStore.statistics.ptnCount + alumniStore.statistics.ptsCount }}</template>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- CTA Button Langsung ke Dashboard Tracer Study -->
+                  <router-link
+                    to="/tracer-study"
+                    class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#075985] hover:from-[#0369A1] hover:to-[#0c4a6e] text-white text-xs sm:text-sm font-semibold shadow-xs flex items-center justify-center gap-2 transition-all group"
+                  >
+                    <span>Buka Dashboard Tracer Study</span>
+                    <i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
+                  </router-link>
+
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 text-center leading-relaxed pr-8">
+                    Dihimpun resmi oleh tim Bimbingan Konseling SMA Negeri 2 Ngawi.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Ujung Kertas Terkelupas -> Selalu Menggulung Maju Kanan Bawah ke Kiri Atas -->
+              <button
+                v-show="activeCard === 'tracer' && !isPeeling"
+                type="button"
+                @click="toggleFlipWidget('instagram')"
+                class="corner-peel corner-peel-ig group"
+                title="Gulung halaman untuk lihat Instagram @bksmadangawi"
+                aria-label="Lihat Instagram @bksmadangawi"
+              >
+                <span class="corner-peel-reveal">
+                  <i class="fa-brands fa-instagram text-white text-xs drop-shadow-xs"></i>
+                </span>
+                <span class="corner-peel-flap"></span>
+                <span class="corner-peel-hint">IG BK</span>
+              </button>
+            </div>
+
+            <!-- BAYANGAN GULUNGAN JATUH KE HALAMAN BAWAH -->
+            <div
+              v-if="peelGeometry.showCurl"
+              class="paper-roll-shadow pointer-events-none"
+              :style="{
+                clipPath: peelGeometry.shadowClip,
+                backgroundPosition: peelGeometry.gradPos
+              }"
+              aria-hidden="true"
+            ></div>
+
+            <!-- SILINDER GULUNGAN KERTAS (EFEK NGE-ROLL DI SEPANJANG GARIS LIPATAN) -->
+            <div
+              v-if="peelGeometry.showCurl"
+              class="paper-roll-cylinder pointer-events-none"
+              :style="{
+                clipPath: peelGeometry.rollClip,
+                backgroundPosition: peelGeometry.gradPos
+              }"
+              aria-hidden="true"
+            ></div>
           </div>
 
           <!-- Daftar Sorotan Sekunder Bernomor (Editorial Index) -->
@@ -946,5 +1173,145 @@ watch(
 .reveal-on-scroll.is-revealed {
   opacity: 1 !important;
   transform: translateY(0) scale(1) !important;
+}
+
+/* EFEK KERTAS MENGGULUNG DIAGONAL (REAL PAGE CURL / PAPER ROLL) */
+.paper-roll-stage {
+  position: relative;
+  display: grid;
+}
+
+.paper-roll-sheet {
+  grid-area: 1 / 1;
+}
+
+.paper-roll-shadow {
+  grid-area: 1 / 1;
+  z-index: 2;
+  background-image: linear-gradient(135deg, rgba(15, 23, 42, 0.24) 0%, rgba(15, 23, 42, 0.08) 50%, rgba(15, 23, 42, 0) 100%);
+  background-size: 200% 200%;
+  will-change: clip-path;
+}
+
+.paper-roll-cylinder {
+  grid-area: 1 / 1;
+  z-index: 4;
+  background-image: linear-gradient(
+    135deg,
+    #cbd5e1 0%,
+    #f1f5f9 22%,
+    #ffffff 48%,
+    #f8fafc 72%,
+    #94a3b8 100%
+  );
+  background-size: 200% 200%;
+  filter: drop-shadow(-4px -4px 10px rgba(15, 23, 42, 0.22));
+  will-change: clip-path;
+}
+
+.dark .paper-roll-cylinder {
+  background-image: linear-gradient(
+    135deg,
+    #0f172a 0%,
+    #1e293b 25%,
+    #475569 50%,
+    #1e293b 76%,
+    #020617 100%
+  );
+}
+
+/* PAGE PEEL / CORNER CURL (UJUNG TERKELUPAS LUCU) */
+.corner-peel {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 54px;
+  height: 54px;
+  cursor: pointer;
+  z-index: 20;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  animation: peelBreeze 2.2s ease-in-out infinite;
+  will-change: width, height;
+  transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes peelBreeze {
+  0%, 100% {
+    width: 52px;
+    height: 52px;
+  }
+  30% {
+    width: 72px;
+    height: 70px;
+  }
+  55% {
+    width: 58px;
+    height: 58px;
+  }
+  78% {
+    width: 68px;
+    height: 66px;
+  }
+}
+
+.corner-peel:hover {
+  animation: none;
+  width: 76px;
+  height: 76px;
+}
+
+.corner-peel-reveal {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 9px;
+}
+
+.corner-peel-ig .corner-peel-reveal {
+  background: linear-gradient(135deg, #f58529 0%, #dd2a7b 55%, #8134af 100%);
+}
+
+.corner-peel-tracer .corner-peel-reveal {
+  background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 60%, #10b981 100%);
+}
+
+.corner-peel-flap {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 58%, #cbd5e1 100%);
+  filter: drop-shadow(-2px -2px 4px rgba(15, 23, 42, 0.16));
+}
+
+.dark .corner-peel-flap {
+  background: linear-gradient(135deg, #334155 0%, #1e293b 65%, #0f172a 100%);
+}
+
+.corner-peel-hint {
+  position: absolute;
+  right: 58px;
+  bottom: 10px;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: rgba(15, 23, 42, 0.85);
+  color: #ffffff;
+  opacity: 0;
+  transform: translateX(6px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.corner-peel:hover .corner-peel-hint {
+  opacity: 1;
+  transform: translateX(0);
 }
 </style>
