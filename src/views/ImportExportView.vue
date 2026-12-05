@@ -591,29 +591,28 @@ async function handleQuickResetPassword(user) {
 
     <template v-else>
     <!-- Header Halaman Pusat Kelola Data -->
-    <section class="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-[#D1FAE5]/60 via-white to-[#E0F2FE]/70 dark:from-emerald-950/25 dark:via-slate-900 dark:to-sky-950/25 border border-emerald-200/70 dark:border-slate-800 shadow-[var(--shadow-card)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 min-w-0 max-w-full" aria-labelledby="manage-heading">
+    <section class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 min-w-0 max-w-full" aria-labelledby="manage-heading">
       <div>
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D1FAE5] text-[#047857] border border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-200 dark:border-emerald-800 text-xs font-bold mb-2">
-          <i class="fa-solid fa-file-excel text-[11px]" aria-hidden="true"></i>
-          <span>Kelola Database &amp; Spreadsheet</span>
-        </div>
-        <h1 id="manage-heading" class="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white tracking-tight">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-[#0369A1] dark:text-sky-400">
+          Kelola Database &amp; Spreadsheet
+        </p>
+        <h1 id="manage-heading" class="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white tracking-tight mt-1">
           Kelola Data &amp; Excel Alumni
         </h1>
-        <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-1">
-          Tambah alumni manual, unggah file Excel/CSV secara massal, atau rapikan data yang sudah masuk
+        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          Tambah alumni manual, unggah file Excel/CSV secara massal, atau rapikan data yang sudah masuk.
         </p>
       </div>
 
       <div class="flex items-center gap-2 self-start sm:self-auto text-sm flex-wrap">
-        <span class="px-4 py-2 rounded-2xl bg-white/90 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 text-[#0369A1] dark:text-sky-300 font-bold shadow-xs">
-          Total Alumni: {{ alumniStore.statistics.total }}
+        <span class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold tabular-nums">
+          Total Alumni: <strong class="text-[#0369A1] dark:text-sky-400">{{ alumniStore.statistics.total }}</strong>
         </span>
       </div>
     </section>
 
     <!-- Navigasi Tab Pengelolaan -->
-    <div class="flex overflow-x-auto no-scrollbar items-center gap-1.5 sm:gap-2 p-1.5 sm:p-2 bg-sky-50/70 dark:bg-slate-800/80 rounded-2xl border border-sky-200/70 dark:border-slate-700/80 text-xs sm:text-sm font-semibold w-full max-w-full min-w-0" role="tablist">
+    <div class="flex overflow-x-auto no-scrollbar items-center gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-semibold w-full max-w-full min-w-0" role="tablist">
       
       <!-- 1. Kelola Data (Edit & Hapus Alumni) -->
       <button
@@ -621,10 +620,10 @@ async function handleQuickResetPassword(user) {
         role="tab"
         :aria-selected="activeTab === 'table'"
         @click="setTab('table')"
-        class="shrink-0 whitespace-nowrap px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all flex items-center gap-1.5 sm:gap-2"
+        class="shrink-0 whitespace-nowrap px-3 sm:px-4 py-2 rounded-lg transition-colors flex items-center gap-1.5 sm:gap-2 cursor-pointer"
         :class="activeTab === 'table'
-          ? 'bg-[#BE123C] text-white shadow-sm'
-          : 'text-slate-600 dark:text-slate-400 hover:bg-white/70 dark:hover:bg-slate-900/50 hover:text-slate-900 dark:hover:text-white'"
+          ? 'bg-slate-900 dark:bg-[#0369A1] text-white'
+          : 'text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-900/60 hover:text-slate-900 dark:hover:text-white'"
       >
         <i class="fa-solid fa-list-check text-xs sm:text-sm" aria-hidden="true"></i>
         <span>1. Kelola Data (Edit &amp; Hapus)</span>
@@ -636,10 +635,10 @@ async function handleQuickResetPassword(user) {
         role="tab"
         :aria-selected="activeTab === 'input'"
         @click="setTab('input')"
-        class="shrink-0 whitespace-nowrap px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all flex items-center gap-1.5 sm:gap-2"
+        class="shrink-0 whitespace-nowrap px-3 sm:px-4 py-2 rounded-lg transition-colors flex items-center gap-1.5 sm:gap-2 cursor-pointer"
         :class="activeTab === 'input'
-          ? 'bg-[#0369A1] text-white shadow-sm'
-          : 'text-slate-600 dark:text-slate-400 hover:bg-white/70 dark:hover:bg-slate-900/50 hover:text-slate-900 dark:hover:text-white'"
+          ? 'bg-slate-900 dark:bg-[#0369A1] text-white'
+          : 'text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-900/60 hover:text-slate-900 dark:hover:text-white'"
       >
         <i class="fa-solid fa-user-plus text-xs sm:text-sm" aria-hidden="true"></i>
         <span>2. Input Manual</span>
@@ -651,10 +650,10 @@ async function handleQuickResetPassword(user) {
         role="tab"
         :aria-selected="activeTab === 'import'"
         @click="setTab('import')"
-        class="shrink-0 whitespace-nowrap px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all flex items-center gap-1.5 sm:gap-2"
+        class="shrink-0 whitespace-nowrap px-3 sm:px-4 py-2 rounded-lg transition-colors flex items-center gap-1.5 sm:gap-2 cursor-pointer"
         :class="activeTab === 'import'
-          ? 'bg-[#F59E0B] text-slate-950 shadow-sm'
-          : 'text-slate-600 dark:text-slate-400 hover:bg-white/70 dark:hover:bg-slate-900/50 hover:text-slate-900 dark:hover:text-white'"
+          ? 'bg-slate-900 dark:bg-[#0369A1] text-white'
+          : 'text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-900/60 hover:text-slate-900 dark:hover:text-white'"
       >
         <i class="fa-solid fa-cloud-arrow-up text-xs sm:text-sm" aria-hidden="true"></i>
         <span>3. Import Excel</span>
@@ -666,10 +665,10 @@ async function handleQuickResetPassword(user) {
         role="tab"
         :aria-selected="activeTab === 'export'"
         @click="setTab('export')"
-        class="shrink-0 whitespace-nowrap px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all flex items-center gap-1.5 sm:gap-2"
+        class="shrink-0 whitespace-nowrap px-3 sm:px-4 py-2 rounded-lg transition-colors flex items-center gap-1.5 sm:gap-2 cursor-pointer"
         :class="activeTab === 'export'
-          ? 'bg-[#047857] text-white shadow-sm'
-          : 'text-slate-600 dark:text-slate-400 hover:bg-white/70 dark:hover:bg-slate-900/50 hover:text-slate-900 dark:hover:text-white'"
+          ? 'bg-slate-900 dark:bg-[#0369A1] text-white'
+          : 'text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-900/60 hover:text-slate-900 dark:hover:text-white'"
       >
         <i class="fa-solid fa-file-excel text-xs sm:text-sm" aria-hidden="true"></i>
         <span>4. Export &amp; Backup</span>
@@ -679,18 +678,17 @@ async function handleQuickResetPassword(user) {
     <!-- ======================================================= -->
     <!-- TAB 1: TABEL MANAJEMEN ALUMNI (KELOLA, EDIT & HAPUS)   -->
     <!-- ======================================================= -->
-    <section v-if="activeTab === 'table'" class="p-3.5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200/70 dark:border-slate-800 shadow-[var(--shadow-card)] space-y-3.5 sm:space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+    <section v-if="activeTab === 'table'" class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3.5">
         <div>
-          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-50 text-[#BE123C] border border-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800 text-xs font-bold mb-1">
-            <i class="fa-solid fa-list-check text-[10px]" aria-hidden="true"></i>
-            <span>Data Tracer Study Terverifikasi</span>
-          </div>
-          <h2 class="font-display font-semibold text-base sm:text-lg text-slate-900 dark:text-white">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Data Tracer Study Terverifikasi
+          </p>
+          <h2 class="font-display font-semibold text-base sm:text-lg text-slate-900 dark:text-white mt-0.5">
             Kelola, Perbarui &amp; Hapus Data Alumni
           </h2>
           <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Perbaiki data atau hapus data secara langsung di Supabase ({{ filteredManageList.length }} data)
+            Perbaiki data atau hapus data secara langsung di database ({{ filteredManageList.length }} data)
           </p>
         </div>
 
@@ -803,9 +801,9 @@ async function handleQuickResetPassword(user) {
         </div>
 
         <!-- 2. TAMPILAN DESKTOP: TABEL KOMPREHENSIF (HIDDEN MD:BLOCK) -->
-        <div class="hidden md:block overflow-x-auto rounded-2xl border border-sky-200/70 dark:border-slate-800">
+        <div class="hidden md:block overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
           <table class="w-full text-left text-sm">
-            <thead class="bg-sky-50/70 dark:bg-slate-800 text-[#0369A1] dark:text-sky-200 font-semibold text-xs sm:text-sm border-b border-sky-100 dark:border-slate-700">
+            <thead class="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs sm:text-sm border-b border-slate-200 dark:border-slate-700">
               <tr>
                 <th class="p-3.5 whitespace-nowrap">Nama Alumni</th>
                 <th class="p-3.5 whitespace-nowrap">Kelas / Angkatan</th>
@@ -929,7 +927,7 @@ async function handleQuickResetPassword(user) {
     <!-- ========================================== -->
     <!-- TAB 2: FORM TAMBAH DATA MANUAL (CREATE)    -->
     <!-- ========================================== -->
-    <section v-else-if="activeTab === 'input'" class="p-4 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200/70 dark:border-slate-800 shadow-[var(--shadow-card)] space-y-4 sm:space-y-5">
+    <section v-else-if="activeTab === 'input'" class="p-4 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 sm:space-y-5">
       <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
         <h2 class="font-display font-semibold text-base sm:text-lg text-slate-900 dark:text-white">
           Formulir Penambahan Alumni Manual
@@ -1162,7 +1160,7 @@ async function handleQuickResetPassword(user) {
     <!-- ========================================== -->
     <!-- TAB 2: IMPORT FILE EXCEL                   -->
     <!-- ========================================== -->
-    <section v-else-if="activeTab === 'import'" class="p-4 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200/70 dark:border-slate-800 shadow-[var(--shadow-card)] space-y-4 sm:space-y-5">
+    <section v-else-if="activeTab === 'import'" class="p-4 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 sm:space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
         <div>
           <h2 class="font-display font-semibold text-base sm:text-lg text-slate-900 dark:text-white">
@@ -1311,7 +1309,7 @@ async function handleQuickResetPassword(user) {
     <!-- ========================================== -->
     <!-- TAB 3: EXPORT & BACKUP DATA                -->
     <!-- ========================================== -->
-    <section v-else-if="activeTab === 'export'" class="p-4 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200/70 dark:border-slate-800 shadow-[var(--shadow-card)] space-y-4 sm:space-y-6">
+    <section v-else-if="activeTab === 'export'" class="p-4 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 sm:space-y-6">
       <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
         <h2 class="font-display font-semibold text-base sm:text-lg text-slate-900 dark:text-white">
           Export & Cadangan Database Alumni

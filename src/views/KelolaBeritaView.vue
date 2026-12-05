@@ -227,7 +227,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen w-full max-w-full overflow-x-clip bg-gradient-to-br from-[#EFF6FF]/60 via-[#F8FAFC] to-[#FFFBEB]/50 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 text-slate-700 dark:text-slate-200 flex flex-col font-sans transition-colors duration-200">
+  <div class="min-h-screen w-full max-w-full overflow-x-clip bg-[#F8FAFC] dark:bg-slate-950 text-slate-700 dark:text-slate-200 flex flex-col font-sans transition-colors duration-200">
     <!-- Navbar Publik -->
     <PublicNavbar />
 
@@ -261,16 +261,15 @@ onUnmounted(() => {
       <!-- Area Manajemen Berita (Khusus Guru BK / Admin) -->
       <template v-else>
       <!-- Header Halaman & Aksi Utama -->
-      <header class="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-[#FFE4E6]/65 via-white to-[#FEF3C7]/70 dark:from-rose-950/25 dark:via-slate-900 dark:to-amber-950/20 border border-rose-200/70 dark:border-slate-800 shadow-[var(--shadow-card)] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <header class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFE4E6] text-[#BE123C] border border-rose-200 dark:bg-rose-950/70 dark:text-rose-200 dark:border-rose-800 text-xs font-bold uppercase tracking-wider mb-2">
-            <i class="fa-solid fa-newspaper text-[11px]" aria-hidden="true"></i>
-            <span>Studio Berita BK SMADA</span>
-          </div>
-          <h1 class="font-display font-bold text-2xl sm:text-3xl text-[#0F172A] dark:text-white tracking-tight">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-[#BE123C] dark:text-rose-400">
+            Studio Berita BK SMADA
+          </p>
+          <h1 class="font-display font-bold text-2xl sm:text-3xl text-slate-900 dark:text-white tracking-tight mt-1">
             Kelola Cerita &amp; Berita Portal
           </h1>
-          <p class="text-sm sm:text-base text-[#334155] dark:text-slate-400 mt-1">
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-1">
             Publikasikan kabar kampus, info beasiswa, agenda BK, dan prestasi alumni yang tampil di halaman depan.
           </p>
         </div>
@@ -306,7 +305,7 @@ onUnmounted(() => {
       </header>
 
       <!-- KARTU PENGATURAN RUNNING TEXT INFO TERKINI -->
-      <section aria-label="Pengaturan Teks Berjalan" class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-50 via-white to-sky-50 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800/90 border border-amber-200/80 dark:border-slate-800 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <section aria-label="Pengaturan Teks Berjalan" class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div class="flex items-center gap-3 min-w-0">
           <div class="w-10 h-10 rounded-xl bg-[#F59E0B] text-slate-950 flex items-center justify-center shrink-0 font-bold shadow-xs">
             <i class="fa-solid fa-bullhorn text-base" aria-hidden="true"></i>
@@ -429,12 +428,12 @@ onUnmounted(() => {
         </button>
       </div>
 
-      <!-- 4 Kartu Ringkasan KPI (Empat Pilar Warna) -->
+      <!-- 4 Kartu Ringkasan KPI -->
       <section aria-label="Statistik Artikel Berita" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="bg-gradient-to-br from-sky-50/90 via-white to-white dark:from-slate-900 dark:via-slate-900 dark:to-sky-950/30 rounded-2xl border border-sky-200/80 dark:border-slate-800 p-4 shadow-[var(--shadow-sm)]">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-sm font-semibold text-[#0369A1] dark:text-sky-300">Total Artikel</span>
-            <span class="w-9 h-9 rounded-xl bg-[#0284C7] text-white flex items-center justify-center shadow-xs">
+            <span class="text-sm font-semibold text-slate-600 dark:text-slate-400">Total Artikel</span>
+            <span class="w-8 h-8 rounded-lg bg-sky-50 text-[#0369A1] dark:bg-sky-950/60 dark:text-sky-300 flex items-center justify-center">
               <i class="fa-solid fa-layer-group text-sm" aria-hidden="true"></i>
             </span>
           </div>
@@ -443,10 +442,10 @@ onUnmounted(() => {
           </p>
         </div>
 
-        <div class="bg-gradient-to-br from-emerald-50/90 via-white to-white dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/30 rounded-2xl border border-emerald-200/80 dark:border-slate-800 p-4 shadow-[var(--shadow-sm)]">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-sm font-semibold text-[#047857] dark:text-emerald-300">Sedang Tayang</span>
-            <span class="w-9 h-9 rounded-xl bg-[#10B981] text-white flex items-center justify-center shadow-xs">
+            <span class="text-sm font-semibold text-slate-600 dark:text-slate-400">Sedang Tayang</span>
+            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-[#047857] dark:bg-emerald-950/60 dark:text-emerald-300 flex items-center justify-center">
               <i class="fa-solid fa-globe text-sm" aria-hidden="true"></i>
             </span>
           </div>
@@ -455,22 +454,22 @@ onUnmounted(() => {
           </p>
         </div>
 
-        <div class="bg-gradient-to-br from-amber-50/90 via-white to-white dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/30 rounded-2xl border border-amber-200/80 dark:border-slate-800 p-4 shadow-[var(--shadow-sm)]">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-sm font-semibold text-[#92400E] dark:text-amber-300">Headline Utama</span>
-            <span class="w-9 h-9 rounded-xl bg-[#F59E0B] text-slate-950 flex items-center justify-center shadow-xs">
+            <span class="text-sm font-semibold text-slate-600 dark:text-slate-400">Headline Utama</span>
+            <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 flex items-center justify-center">
               <i class="fa-solid fa-thumbtack text-sm" aria-hidden="true"></i>
             </span>
           </div>
-          <p class="font-display font-bold text-2xl sm:text-3xl text-[#92400E] dark:text-amber-400 tabular-nums">
+          <p class="font-display font-bold text-2xl sm:text-3xl text-amber-700 dark:text-amber-400 tabular-nums">
             {{ newsStore.newsStats.featured }}
           </p>
         </div>
 
-        <div class="bg-gradient-to-br from-rose-50/90 via-white to-white dark:from-slate-900 dark:via-slate-900 dark:to-rose-950/30 rounded-2xl border border-rose-200/80 dark:border-slate-800 p-4 shadow-[var(--shadow-sm)]">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-sm font-semibold text-[#BE123C] dark:text-rose-300">Draft Tersimpan</span>
-            <span class="w-9 h-9 rounded-xl bg-[#E11D48] text-white flex items-center justify-center shadow-xs">
+            <span class="text-sm font-semibold text-slate-600 dark:text-slate-400">Draft Tersimpan</span>
+            <span class="w-8 h-8 rounded-lg bg-rose-50 text-[#BE123C] dark:bg-rose-950/60 dark:text-rose-300 flex items-center justify-center">
               <i class="fa-solid fa-file-pen text-sm" aria-hidden="true"></i>
             </span>
           </div>

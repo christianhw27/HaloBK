@@ -781,28 +781,27 @@ async function handlePromoteXToXI() {
 
     <div v-else class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 w-full min-w-0">
     <!-- Header Banner -->
-    <section class="p-4 sm:p-6 rounded-2xl bg-gradient-to-br from-indigo-50/90 via-white to-sky-50/60 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/30 border border-indigo-200/70 dark:border-slate-800 shadow-[var(--shadow-card)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <section class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-100 text-[#4F46E5] border border-indigo-200 dark:bg-indigo-950/70 dark:text-indigo-300 dark:border-indigo-800 text-xs font-bold mb-2">
-          <i class="fa-solid fa-users-gear"></i>
-          <span>Manajemen Kredensial &amp; Angkatan</span>
-        </div>
-        <h1 class="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white tracking-tight">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-[#4F46E5] dark:text-indigo-400">
+          Manajemen Kredensial &amp; Angkatan
+        </p>
+        <h1 class="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white tracking-tight mt-1">
           Kelola Akun Siswa &amp; Pengguna
         </h1>
-        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
           Buat akun siswa baru (manual/Excel), perbarui kelas saat naik kelas, reset kata sandi, atau luluskan angkatan ke Alumni.
         </p>
       </div>
 
       <div class="flex items-center gap-2 flex-wrap shrink-0">
-        <span class="px-3.5 py-2 rounded-2xl bg-white/90 dark:bg-slate-800 border border-indigo-200 dark:border-indigo-800 text-[#4F46E5] dark:text-indigo-300 text-xs sm:text-sm font-bold shadow-xs">
-          Total Akun: {{ userStats.total }}
+        <span class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold tabular-nums">
+          Total Akun: <strong class="text-[#4F46E5] dark:text-indigo-400">{{ userStats.total }}</strong>
         </span>
         <button
           type="button"
           @click="openGraduateModal"
-          class="px-3.5 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
+          class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-bold transition-colors cursor-pointer flex items-center gap-1.5"
           title="Ubah status siswa 1 angkatan menjadi Alumni"
         >
           <i class="fa-solid fa-graduation-cap"></i>
@@ -812,7 +811,7 @@ async function handlePromoteXToXI() {
     </section>
 
     <!-- Tab Navigation -->
-    <div class="flex overflow-x-auto no-scrollbar items-center gap-1.5 sm:gap-2 p-1.5 sm:p-2 bg-indigo-50/60 dark:bg-slate-800/80 rounded-2xl border border-indigo-200/70 dark:border-slate-700/80 text-xs sm:text-sm font-semibold" role="tablist">
+    <div class="flex overflow-x-auto no-scrollbar items-center gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-semibold" role="tablist">
       <button
         type="button"
         role="tab"

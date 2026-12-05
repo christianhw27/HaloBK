@@ -262,7 +262,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="min-h-screen w-full max-w-full overflow-x-clip bg-gradient-to-br from-[#EFF6FF]/90 via-[#F8FAFC] to-[#FFFBEB]/85 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 text-slate-700 dark:text-slate-200 flex flex-col font-sans transition-colors duration-200">
+  <div class="min-h-screen w-full max-w-full overflow-x-clip bg-[#F8FAFC] dark:bg-slate-950 text-slate-700 dark:text-slate-200 flex flex-col font-sans transition-colors duration-200">
     
     <!-- NAVBAR RESMI HALAMAN DEPAN -->
     <PublicNavbar />
@@ -286,10 +286,7 @@ onMounted(async () => {
       </div>
 
       <!-- HEADER PROFIL: IDENTITY HERO CARD -->
-      <div class="rounded-3xl bg-gradient-to-br from-[#0284C7] via-[#0369A1] to-[#075985] text-white p-6 sm:p-8 shadow-xl relative overflow-hidden">
-        <!-- Ornamen Dekoratif Latar Belakang -->
-        <div class="absolute -top-12 -right-12 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
-        <div class="absolute -bottom-12 -left-12 w-48 h-48 bg-amber-400/15 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="rounded-2xl bg-[#0369A1] dark:bg-slate-900 dark:border dark:border-slate-800 text-white p-6 sm:p-8 relative overflow-hidden">
 
         <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div class="flex items-center gap-4 sm:gap-5">
@@ -357,7 +354,7 @@ onMounted(async () => {
             </div>
             <div class="w-full bg-white/20 rounded-full h-2 overflow-hidden">
               <div
-                class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500 rounded-full"
+                class="h-full bg-amber-400 transition-all duration-500 rounded-full"
                 :style="{ width: `${completenessPercentage}%` }"
               ></div>
             </div>
@@ -421,7 +418,7 @@ onMounted(async () => {
         <!-- BANNER PERINGATAN KUNING: MENUNGGU VERIFIKASI DATA (KHUSUS SISWA DENGAN PENGAJUAN PENDING) -->
         <div
           v-if="isSiswa && pendingUpdate"
-          class="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-amber-50 via-white to-amber-50/70 dark:from-amber-950/40 dark:via-slate-900 dark:to-amber-950/20 border-2 border-amber-300 dark:border-amber-700/80 text-amber-950 dark:text-amber-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm"
+          class="p-5 sm:p-6 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700/80 text-amber-950 dark:text-amber-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
         >
           <div class="flex items-start gap-3.5">
             <div class="w-11 h-11 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0 text-xl shadow-xs">

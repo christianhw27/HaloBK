@@ -203,7 +203,7 @@ watch(() => [route.params.slug, route.params.id], async () => {
 </script>
 
 <template>
-  <div class="min-h-screen w-full max-w-full bg-gradient-to-br from-[#EFF6FF]/90 via-[#F8FAFC] to-[#FFFBEB]/85 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 text-slate-700 dark:text-slate-200 flex flex-col font-sans transition-colors duration-200 overflow-x-clip relative">
+  <div class="min-h-screen w-full max-w-full bg-[#F8FAFC] dark:bg-slate-950 text-slate-700 dark:text-slate-200 flex flex-col font-sans transition-colors duration-200 overflow-x-clip relative">
     
     <!-- READING PROGRESS BAR DI ATAS LAYAR -->
     <div
@@ -211,7 +211,7 @@ watch(() => [route.params.slug, route.params.id], async () => {
       aria-hidden="true"
     >
       <div
-        class="h-full bg-gradient-to-r from-[#0284C7] via-amber-400 to-emerald-500 transition-[width] duration-100 ease-out shadow-sm shadow-sky-500/50"
+        class="h-full bg-[#0369A1] transition-[width] duration-100 ease-out"
         :style="{ width: `${scrollProgress}%` }"
       ></div>
     </div>
@@ -372,7 +372,7 @@ watch(() => [route.params.slug, route.params.id], async () => {
         <!-- CALLOUT RINGKASAN ARTIKEL -->
         <div
           v-if="article.summary"
-          class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-sky-50 via-white to-amber-50/60 dark:from-slate-900 dark:via-slate-900 dark:to-sky-950/30 border-l-4 border-[#0284C7] dark:border-sky-400 shadow-2xs"
+          class="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border-l-4 border-[#0369A1] dark:border-sky-400"
         >
           <div class="text-xs font-bold uppercase tracking-wider text-[#0369A1] dark:text-sky-300 mb-1 flex items-center gap-1.5">
             <i class="fa-solid fa-quote-left" aria-hidden="true"></i>

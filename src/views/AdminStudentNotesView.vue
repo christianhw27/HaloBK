@@ -1171,7 +1171,7 @@ async function confirmDeleteNote() {
             >
               <div class="flex items-center gap-3 min-w-0 flex-1">
                 <!-- Avatar Siswa -->
-                <div class="w-12 h-12 rounded-full bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-2xs">
+                <div class="w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shrink-0">
                   {{ s.nama ? s.nama.slice(0, 2).toUpperCase() : 'SW' }}
                 </div>
                 <div class="min-w-0 flex-1">
@@ -1503,7 +1503,7 @@ async function confirmDeleteNote() {
                         class="p-3 rounded-xl bg-emerald-50/60 dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-2.5"
                       >
                         <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                          <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+                          <div class="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
                             {{ selectedTargetStudent.nama ? selectedTargetStudent.nama.slice(0, 2).toUpperCase() : 'SW' }}
                           </div>
                           <div class="min-w-0 flex-1">
@@ -1602,7 +1602,7 @@ async function confirmDeleteNote() {
 
                     <!-- Jika Mode: CURRENT_STUDENT / EDIT_NOTE -> Kartu Siswa Terpilih -->
                     <div v-else class="flex items-center gap-3">
-                      <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-xs">
+                      <div class="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shrink-0">
                         {{ selectedStudent?.nama ? selectedStudent.nama.slice(0, 2).toUpperCase() : 'SW' }}
                       </div>
                       <div class="min-w-0 flex-1">
@@ -1761,7 +1761,7 @@ async function confirmDeleteNote() {
                   </button>
 
                   <!-- Avatar Siswa -->
-                  <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center font-bold text-sm sm:text-base shrink-0 shadow-sm">
+                  <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-sm sm:text-base shrink-0">
                     {{ selectedStudent.nama ? selectedStudent.nama.slice(0, 2).toUpperCase() : 'SW' }}
                   </div>
 

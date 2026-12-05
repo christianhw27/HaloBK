@@ -579,7 +579,7 @@ function getCategoryData(catId) {
                 type="button" @click="selectedStatusFilter = 'menunggu'"
                 class="px-3 py-1.5 rounded-xl transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5"
                 :class="selectedStatusFilter === 'menunggu'
-                  ? 'bg-amber-500 text-slate-950 font-bold shadow-sm shadow-amber-200'
+                  ? 'bg-amber-500 text-slate-950 font-bold'
                   : 'bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-400'"
               >
                 <span>Menunggu</span>
@@ -589,7 +589,7 @@ function getCategoryData(catId) {
                 type="button" @click="selectedStatusFilter = 'ditindaklanjuti'"
                 class="px-3 py-1.5 rounded-xl transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5"
                 :class="selectedStatusFilter === 'ditindaklanjuti'
-                  ? 'bg-amber-500 text-slate-950 font-bold shadow-sm shadow-amber-200'
+                  ? 'bg-amber-500 text-slate-950 font-bold'
                   : 'bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-400'"
               >
                 <span>Diproses</span>
@@ -599,7 +599,7 @@ function getCategoryData(catId) {
                 type="button" @click="selectedStatusFilter = 'selesai'"
                 class="px-3 py-1.5 rounded-xl transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5"
                 :class="selectedStatusFilter === 'selesai'
-                  ? 'bg-emerald-600 text-white font-bold shadow-sm shadow-emerald-200'
+                  ? 'bg-emerald-600 text-white font-bold'
                   : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400'"
               >
                 <span>Selesai</span>
@@ -649,10 +649,8 @@ function getCategoryData(catId) {
               <div class="flex items-start gap-3 sm:gap-3.5 px-4 py-3.5">
                 <!-- Avatar Siswa -->
                 <div
-                  class="w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm shrink-0 shadow-sm mt-0.5"
-                  :class="s.status === 'menunggu'
-                    ? 'bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 ring-2 ring-amber-300 dark:ring-amber-700'
-                    : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'"
+                  class="w-12 h-12 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center font-bold text-sm shrink-0 mt-0.5"
+                  :class="s.status === 'menunggu' ? 'ring-2 ring-amber-300 dark:ring-amber-700' : ''"
                 >
                   {{ s.student_name ? s.student_name.slice(0, 2).toUpperCase() : 'SW' }}
                 </div>
@@ -738,10 +736,10 @@ function getCategoryData(catId) {
           <!-- EMPTY STATE -->
           <div
             v-if="!chatStore.activeSession"
-            class="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4 bg-gradient-to-b from-slate-50 to-white dark:from-slate-900 dark:to-slate-900"
+            class="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4 bg-slate-50/50 dark:bg-slate-900"
           >
-            <div class="w-20 h-20 rounded-3xl bg-gradient-to-br from-amber-700 to-amber-500 flex items-center justify-center shadow-lg shadow-amber-200/50 dark:shadow-amber-900/50">
-              <i class="fa-solid fa-envelope-open text-white text-2xl"></i>
+            <div class="w-16 h-16 rounded-2xl bg-amber-500 flex items-center justify-center">
+              <i class="fa-solid fa-envelope-open text-slate-950 text-2xl"></i>
             </div>
             <div class="space-y-1 max-w-xs">
               <h3 class="font-display font-bold text-base text-slate-800 dark:text-white">Pilih Pesan Siswa</h3>
@@ -767,7 +765,7 @@ function getCategoryData(catId) {
                   </button>
 
                   <!-- Avatar Siswa Header -->
-                  <div class="w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 flex items-center justify-center font-bold text-xs sm:text-base shrink-0 shadow-sm">
+                  <div class="w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center font-bold text-xs sm:text-base shrink-0">
                     {{ chatStore.activeSession.student_name ? chatStore.activeSession.student_name.slice(0, 2).toUpperCase() : 'SW' }}
                   </div>
 
@@ -926,8 +924,8 @@ function getCategoryData(catId) {
                     msg.is_deleted_for_everyone
                       ? 'bg-slate-100 text-slate-400 italic dark:bg-slate-800 dark:text-slate-500 rounded-lg border border-dashed border-slate-300 dark:border-slate-700'
                       : msg.sender_role === 'guru'
-                        ? 'bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 rounded-tr-sm shadow-sm shadow-amber-200/50 dark:shadow-amber-900/50'
-                        : 'bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 rounded-tl-sm border border-slate-200 dark:border-slate-700 shadow-sm'
+                        ? 'bg-amber-400 text-slate-950 rounded-tr-sm'
+                        : 'bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 rounded-tl-sm border border-slate-200 dark:border-slate-700'
                   ]"
                 >
                   <p>{{ msg.message }}</p>
@@ -1017,7 +1015,7 @@ function getCategoryData(catId) {
                   <button
                     type="submit"
                     :disabled="!replyText.trim() || chatStore.isSending"
-                    class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-amber-600 to-amber-700 hover:from-amber-700 hover:to-[#024E7C] text-white flex items-center justify-center transition-all disabled:opacity-30 disabled:cursor-not-allowed shrink-0 shadow-md shadow-amber-200/50 dark:shadow-amber-900/50 cursor-pointer"
+                    class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-amber-500 hover:bg-amber-600 text-slate-950 flex items-center justify-center transition-colors disabled:opacity-30 disabled:cursor-not-allowed shrink-0 cursor-pointer"
                     title="Kirim Balasan"
                   >
                     <i v-if="chatStore.isSending" class="fa-solid fa-spinner fa-spin text-sm"></i>
@@ -1398,7 +1396,7 @@ function getCategoryData(catId) {
           class="w-screen max-w-full sm:max-w-xl lg:max-w-2xl bg-white dark:bg-slate-900 shadow-2xl border-l border-slate-200 dark:border-slate-800 flex flex-col z-10 transition-transform"
         >
           <!-- 1. Header Drawer -->
-          <div class="p-4 sm:p-5 bg-gradient-to-r from-purple-700 to-indigo-600 text-white flex items-center justify-between shrink-0 shadow-sm">
+          <div class="p-4 sm:p-5 bg-slate-900 dark:bg-slate-950 text-white border-b border-slate-800 flex items-center justify-between shrink-0">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-xs flex items-center justify-center text-lg">
                 <i class="fa-solid fa-book-bookmark"></i>

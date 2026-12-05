@@ -254,21 +254,21 @@ async function handleDelete(cert) {
 
       <!-- Kartu Ringkasan -->
       <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs">
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Prestasi</p>
-          <p class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">{{ stats.total }}</p>
+          <p class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">{{ stats.total }}</p>
         </div>
-        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/70 shadow-2xs">
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           <p class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Menunggu ACC</p>
-          <p class="text-2xl font-extrabold text-amber-700 dark:text-amber-400 mt-1">{{ stats.pending }}</p>
+          <p class="text-2xl font-extrabold text-amber-700 dark:text-amber-400 mt-1 tabular-nums">{{ stats.pending }}</p>
         </div>
-        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/70 shadow-2xs">
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Disetujui (ACC)</p>
-          <p class="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 mt-1">{{ stats.approved }}</p>
+          <p class="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">{{ stats.approved }}</p>
         </div>
-        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/70 shadow-2xs">
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           <p class="text-[11px] font-bold uppercase tracking-wider text-rose-600">Ditolak</p>
-          <p class="text-2xl font-extrabold text-rose-700 dark:text-rose-400 mt-1">{{ stats.rejected }}</p>
+          <p class="text-2xl font-extrabold text-rose-700 dark:text-rose-400 mt-1 tabular-nums">{{ stats.rejected }}</p>
         </div>
       </section>
 

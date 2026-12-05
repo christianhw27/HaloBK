@@ -113,7 +113,7 @@
               : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'"
           >
             <div class="flex items-center gap-3 min-w-0 flex-1">
-              <div class="w-10 h-10 rounded-full bg-gradient-to-br from-rose-500 to-orange-500 text-white font-bold text-xs flex items-center justify-center shrink-0">
+              <div class="w-10 h-10 rounded-full bg-rose-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
                 {{ getInitials(student.nama) }}
               </div>
               <div class="min-w-0 flex-1">
@@ -530,7 +530,7 @@
                   <i class="fa-solid fa-arrow-left text-sm"></i>
                 </button>
 
-                <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-rose-500 to-orange-500 text-white flex items-center justify-center font-bold text-sm sm:text-base shrink-0 shadow-sm">
+                <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-rose-600 text-white flex items-center justify-center font-bold text-sm sm:text-base shrink-0">
                   {{ getInitials(selectedStudent.nama) }}
                 </div>
 

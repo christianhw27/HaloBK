@@ -79,22 +79,21 @@ async function handleReject(id, name) {
 
     <template v-else>
       <!-- Header Panel Verifikasi Guru BK -->
-      <section class="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-[#FEF3C7]/80 via-white to-[#FFE4E6]/60 dark:from-amber-950/25 dark:via-slate-900 dark:to-rose-950/20 border border-amber-200/70 dark:border-slate-800 shadow-[var(--shadow-card)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4" aria-labelledby="verification-heading">
+      <section class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4" aria-labelledby="verification-heading">
         <div>
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] border border-amber-200 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-800 text-xs font-bold mb-2">
-            <i class="fa-solid fa-clipboard-check text-[11px]" aria-hidden="true"></i>
-            <span>Ruang Kerja Guru BK &bull; Pusat Validasi &amp; ACC</span>
-          </div>
-          <h1 id="verification-heading" class="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white tracking-tight">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-[#0369A1] dark:text-sky-400">
+            Ruang Kerja Guru BK &bull; Pusat Validasi &amp; ACC
+          </p>
+          <h1 id="verification-heading" class="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white tracking-tight mt-1">
             Pusat Verifikasi &amp; Persetujuan Data
           </h1>
-          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-1">
+          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Validasi pengajuan perubahan biodata siswa aktif dan laporan tracer study alumni sebelum masuk ke direktori resmi SMADA.
           </p>
         </div>
 
-        <div class="px-4 py-2.5 rounded-2xl bg-white/90 dark:bg-amber-950/60 border border-amber-300/80 dark:border-amber-800/80 text-[#92400E] dark:text-amber-300 text-sm font-bold flex items-center gap-2.5 self-start sm:self-auto shadow-xs shrink-0">
-          <span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B] animate-pulse" aria-hidden="true"></span>
+        <div class="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/80 text-amber-800 dark:text-amber-300 text-sm font-semibold flex items-center gap-2 self-start sm:self-auto shrink-0 tabular-nums">
+          <span class="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true"></span>
           <span v-if="alumniStore.isLoading" class="inline-block w-24 h-4 bg-amber-200/60 dark:bg-amber-800/50 rounded animate-pulse"></span>
           <span v-else>{{ alumniStore.totalPendingCount }} Menunggu ACC</span>
         </div>
@@ -194,7 +193,7 @@ async function handleReject(id, name) {
           <div
             v-for="item in alumniStore.pendingStudentUpdates"
             :key="item.id"
-            class="p-5 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border-2 border-amber-200 dark:border-amber-900/60 shadow-[var(--shadow-card)] space-y-4"
+            class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4"
           >
             <!-- Baris Atas: Identitas Siswa & Waktu Pengajuan -->
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -310,15 +309,15 @@ async function handleReject(id, name) {
         <!-- Tampilan Kosong Tab Siswa -->
         <div
           v-else-if="!alumniStore.isLoading"
-          class="p-10 text-center rounded-3xl bg-gradient-to-br from-[#D1FAE5]/45 via-white to-[#E0F2FE]/45 dark:from-emerald-950/20 dark:via-slate-900 dark:to-sky-950/20 border border-emerald-200/70 dark:border-slate-800 space-y-3 shadow-[var(--shadow-sm)]"
+          class="p-10 text-center rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3"
         >
-          <div class="w-14 h-14 rounded-2xl bg-[#D1FAE5] dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center mx-auto text-2xl shadow-xs">
+          <div class="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center mx-auto text-xl">
             <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
           </div>
-          <h2 class="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white">
+          <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white">
             Semua Biodata Siswa Sudah Terverifikasi
           </h2>
-          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-md mx-auto">
+          <p class="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto">
             Saat ini tidak ada pengajuan perubahan data siswa aktif yang menunggu persetujuan Guru BK.
           </p>
         </div>
@@ -391,8 +390,8 @@ async function handleReject(id, name) {
 
             <!-- Rincian Informasi Penempatan & Kontak -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-              <div class="p-3.5 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-100 dark:border-sky-900/60 space-y-1">
-                <div class="text-xs font-semibold text-[#0369A1] dark:text-sky-300">
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
+                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">
                   Instansi / Perguruan Tinggi
                 </div>
                 <div class="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
@@ -400,11 +399,11 @@ async function handleReject(id, name) {
                     v-if="getInstitutionLogo(item.institution)"
                     :src="getInstitutionLogo(item.institution)"
                     :alt="item.institution"
-                    class="w-5 h-5 rounded-md object-contain bg-white dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700 shrink-0 shadow-2xs"
+                    class="w-5 h-5 rounded-md object-contain bg-white dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700 shrink-0"
                     loading="lazy"
                     @error="(e) => e.target.style.display = 'none'"
                   />
-                  <i v-else class="fa-solid fa-building-columns text-[#0284C7]" aria-hidden="true"></i>
+                  <i v-else class="fa-solid fa-building-columns text-[#0369A1] dark:text-sky-400" aria-hidden="true"></i>
                   <span>{{ item.institution }}</span>
                 </div>
                 <div class="text-slate-600 dark:text-slate-300">
@@ -412,8 +411,8 @@ async function handleReject(id, name) {
                 </div>
               </div>
 
-              <div class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/60 space-y-1">
-                <div class="text-xs font-semibold text-[#047857] dark:text-emerald-300">
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
+                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">
                   Nomor WhatsApp Alumni
                 </div>
                 <div class="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
@@ -427,8 +426,8 @@ async function handleReject(id, name) {
             </div>
 
             <!-- Pesan Motivasi Alumni -->
-            <div v-if="item.message" class="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-900/60 text-sm italic text-slate-700 dark:text-slate-300">
-              <span class="font-semibold not-italic text-[#92400E] dark:text-amber-300">Pesan Alumni:</span> "{{ item.message }}"
+            <div v-if="item.message" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-sm italic text-slate-700 dark:text-slate-300">
+              <span class="font-semibold not-italic text-slate-800 dark:text-slate-200">Pesan Alumni:</span> "{{ item.message }}"
             </div>
 
             <!-- Tombol Aksi Verifikasi Alumni -->
@@ -457,15 +456,15 @@ async function handleReject(id, name) {
         <!-- Tampilan Kosong Tab Alumni -->
         <div
           v-else-if="!alumniStore.isLoading"
-          class="p-10 text-center rounded-3xl bg-gradient-to-br from-[#D1FAE5]/45 via-white to-[#E0F2FE]/45 dark:from-emerald-950/20 dark:via-slate-900 dark:to-sky-950/20 border border-emerald-200/70 dark:border-slate-800 space-y-3 shadow-[var(--shadow-sm)]"
+          class="p-10 text-center rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3"
         >
-          <div class="w-14 h-14 rounded-2xl bg-[#D1FAE5] dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center mx-auto text-2xl shadow-xs">
+          <div class="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center mx-auto text-xl">
             <i class="fa-solid fa-check" aria-hidden="true"></i>
           </div>
-          <h2 class="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white">
-            Yeay! Semua Laporan Alumni Sudah Beres
+          <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white">
+            Semua Laporan Alumni Sudah Terverifikasi
           </h2>
-          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-md mx-auto">
+          <p class="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto">
             Saat ini belum ada antrean laporan tracer study alumni yang baru.
           </p>
         </div>

@@ -57,7 +57,7 @@ async function handleLogin() {
 </script>
 
 <template>
-  <div class="min-h-screen w-full max-w-full overflow-x-clip bg-gradient-to-br from-[#EFF6FF] via-[#F8FAFC] to-[#FEF3C7]/40 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8 font-sans transition-colors duration-200">
+  <div class="min-h-screen w-full max-w-full overflow-x-clip bg-[#F8FAFC] dark:bg-slate-950 flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8 font-sans transition-colors duration-200">
     
     <!-- Tautan Kembali ke Portal Berita Publik -->
     <div class="max-w-md w-full mx-auto mb-4">
@@ -73,9 +73,7 @@ async function handleLogin() {
     <div class="max-w-md w-full mx-auto bg-white dark:bg-slate-900 rounded-3xl border border-sky-200/80 dark:border-slate-800 shadow-[var(--shadow-card)] overflow-hidden">
       
       <!-- Header Kartu Login Berwarna Khas SMADA -->
-      <div class="relative p-6 sm:p-7 text-center bg-gradient-to-br from-[#0284C7] via-[#0369A1] to-[#075985] text-white">
-        <div class="absolute -top-10 -right-10 w-32 h-32 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
-        <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-[#F59E0B]/20 rounded-full blur-xl pointer-events-none"></div>
+      <div class="relative p-6 sm:p-7 text-center bg-[#0369A1] text-white">
 
         <div class="relative flex items-center justify-center gap-3 mb-3">
           <img

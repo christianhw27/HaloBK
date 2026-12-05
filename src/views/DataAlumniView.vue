@@ -144,29 +144,30 @@ function openWhatsApp(phone, name, inst) {
 <template>
   <div class="space-y-6 w-full max-w-full min-w-0">
     
-    <!-- Header Halaman & Filter Pengendali Direktori (Desain Ringkas & Terpadu) -->
-    <section class="rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-sky-200/70 dark:border-slate-800 shadow-[var(--shadow-card)] overflow-hidden min-w-0 max-w-full" aria-labelledby="directory-heading">
-      <div class="h-1.5 w-full bg-gradient-to-r from-[#0284C7] via-[#E11D48] via-[#F59E0B] to-[#10B981]" aria-hidden="true"></div>
-
+    <!-- Header Halaman & Filter Pengendali Direktori -->
+    <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden min-w-0 max-w-full" aria-labelledby="directory-heading">
       <!-- Baris 1: Header Judul & Tombol Aksi -->
-      <div class="p-4 sm:p-6 bg-gradient-to-r from-[#E0F2FE]/65 via-white to-[#D1FAE5]/45 dark:from-sky-950/35 dark:via-slate-900 dark:to-emerald-950/25 flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-sky-100/80 dark:border-slate-800 min-w-0">
+      <div class="p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200 dark:border-slate-800 min-w-0">
         <div>
-          <h1 id="directory-heading" class="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white tracking-tight">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-[#0369A1] dark:text-sky-400">
+            Direktori Alumni • Tracer Study
+          </p>
+          <h1 id="directory-heading" class="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white tracking-tight mt-1">
             Kenalan &amp; Jejak Alumni SMADA
           </h1>
           <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Jelajahi tempat kuliah, kampus tujuan, serta kisah karir lulusan SMA Negeri 2 Ngawi
+            Jelajahi tempat kuliah, kampus tujuan, serta kisah karir lulusan SMA Negeri 2 Ngawi.
           </p>
         </div>
 
         <div class="flex items-center gap-2 self-start md:self-auto shrink-0">
           <!-- Toggle Tampilan: Kartu vs Tabel -->
-          <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 text-sm">
+          <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">
             <button
               @click="viewMode = 'grid'"
               type="button"
-              class="px-3 py-1.5 rounded-md font-medium transition-colors flex items-center gap-1.5"
-              :class="viewMode === 'grid' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs font-semibold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+              class="px-3 py-1.5 rounded-lg font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
+              :class="viewMode === 'grid' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-semibold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
               aria-label="Tampilan Kartu"
             >
               <i class="fa-solid fa-grip" aria-hidden="true"></i>
@@ -175,8 +176,8 @@ function openWhatsApp(phone, name, inst) {
             <button
               @click="viewMode = 'table'"
               type="button"
-              class="px-3 py-1.5 rounded-md font-medium transition-colors flex items-center gap-1.5"
-              :class="viewMode === 'table' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs font-semibold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+              class="px-3 py-1.5 rounded-lg font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
+              :class="viewMode === 'table' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-semibold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
               aria-label="Tampilan Tabel"
             >
               <i class="fa-solid fa-table-list" aria-hidden="true"></i>
@@ -189,7 +190,7 @@ function openWhatsApp(phone, name, inst) {
             v-if="authStore.userRole === 'admin'"
             @click="alumniStore.exportExcel"
             type="button"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold shadow-xs transition-colors"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition-colors cursor-pointer"
           >
             <i class="fa-solid fa-file-excel text-sm" aria-hidden="true"></i>
             <span>Export Excel</span>
@@ -198,7 +199,7 @@ function openWhatsApp(phone, name, inst) {
       </div>
 
       <!-- Baris 2: Toolbar Pencarian & Dropdown Angkatan -->
-      <div class="p-3.5 sm:px-6 sm:py-3.5 bg-sky-50/35 dark:bg-slate-900/60 border-b border-sky-100/70 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="p-4 sm:px-6 sm:py-3.5 bg-slate-50/70 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1 w-full max-w-2xl">
           
           <!-- Search Bar (Lebar Penuh di Mobile & Ramping di Desktop) -->
@@ -334,10 +335,10 @@ function openWhatsApp(phone, name, inst) {
     <!-- SKELETON LOADING STATE: TABLE -->
     <div
       v-else-if="alumniStore.isLoading && viewMode === 'table'"
-      class="overflow-x-auto rounded-2xl border border-sky-200/70 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs w-full"
+      class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 w-full"
     >
       <table class="w-full text-left text-sm">
-        <thead class="bg-sky-50/70 dark:bg-slate-800/80 text-[#0369A1] dark:text-sky-200 font-semibold text-xs sm:text-sm border-b border-sky-100 dark:border-slate-700">
+        <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 font-semibold text-xs sm:text-sm border-b border-slate-200 dark:border-slate-700">
           <tr>
             <th class="p-3.5 whitespace-nowrap">Nama Alumni</th>
             <th class="p-3.5 whitespace-nowrap">Kelas / Angkatan</th>
@@ -370,12 +371,12 @@ function openWhatsApp(phone, name, inst) {
     <!-- KONTEN: Tampilan Grid Kartu (Lebar Optimal 3–4 Kolom di Layar Lebar) -->
     <div
       v-else-if="paginatedList.length > 0 && viewMode === 'grid'"
-      class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5"
+      class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4"
     >
       <div
         v-for="alumni in paginatedList"
         :key="alumni.id"
-        class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 shadow-[var(--shadow-sm)] hover:shadow-md hover:-translate-y-0.5 transition-all duration-150 flex flex-col justify-between"
+        class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-colors flex flex-col justify-between"
         :class="CATEGORY_COLORS[alumni.category]?.cardAccent"
       >
         <div class="space-y-3">
@@ -410,7 +411,7 @@ function openWhatsApp(phone, name, inst) {
           </div>
 
           <!-- Kotak Rincian Instansi & Program -->
-          <div class="p-3.5 rounded-xl bg-sky-50/45 dark:bg-slate-800/60 border border-sky-100/80 dark:border-slate-800 space-y-1.5">
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 space-y-1.5">
             <div class="font-semibold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <img
                 v-if="getInstitutionLogo(alumni.institution)"
@@ -490,9 +491,9 @@ function openWhatsApp(phone, name, inst) {
     </div>
 
     <!-- KONTEN: Tampilan Tabel Data Institusional (Full Width) -->
-    <div v-else-if="paginatedList.length > 0 && viewMode === 'table'" class="overflow-x-auto rounded-2xl border border-sky-200/70 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[var(--shadow-card)] w-full">
+    <div v-else-if="paginatedList.length > 0 && viewMode === 'table'" class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 w-full">
       <table class="w-full text-left text-sm">
-        <thead class="bg-sky-50/70 dark:bg-slate-800/80 text-[#0369A1] dark:text-sky-200 font-semibold text-xs sm:text-sm border-b border-sky-100 dark:border-slate-700">
+        <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 font-semibold text-xs sm:text-sm border-b border-slate-200 dark:border-slate-700">
           <tr>
             <th class="p-3.5 whitespace-nowrap">Nama Alumni</th>
             <th class="p-3.5 whitespace-nowrap">Kelas / Angkatan</th>

@@ -330,7 +330,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen w-full max-w-full overflow-x-clip bg-gradient-to-br from-[#EFF6FF]/70 via-[#F8FAFC] to-[#FFFBEB]/60 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 text-slate-700 dark:text-slate-200 flex flex-col font-sans transition-colors duration-200">
+  <div class="min-h-screen w-full max-w-full overflow-x-clip bg-[#F8FAFC] dark:bg-slate-950 text-slate-700 dark:text-slate-200 flex flex-col font-sans transition-colors duration-200">
     <!-- Navbar Resmi Portal -->
     <PublicNavbar />
 
@@ -420,9 +420,7 @@ onMounted(() => {
       <form v-else @submit.prevent="handleSave" class="space-y-6">
         
         <!-- CARD HEADER HERO: PROFIL & FOTO SISWA -->
-        <div class="rounded-3xl bg-gradient-to-br from-[#0284C7] via-[#0369A1] to-[#075985] text-white p-6 sm:p-8 shadow-xl relative overflow-hidden">
-          <div class="absolute -top-12 -right-12 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
-          <div class="absolute -bottom-12 -left-12 w-48 h-48 bg-amber-400/15 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="rounded-2xl bg-[#0369A1] dark:bg-slate-900 dark:border dark:border-slate-800 text-white p-6 sm:p-8 relative overflow-hidden">
 
           <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5">

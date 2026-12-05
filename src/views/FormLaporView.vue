@@ -145,31 +145,30 @@ async function handleSubmit() {
 <template>
   <div class="max-w-5xl space-y-6">
     
-    <!-- Header Halaman Hangat & Ramah -->
-    <section class="relative overflow-hidden p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-[#FFFBEB]/90 via-white to-[#E0F2FE]/85 dark:from-amber-950/25 dark:via-slate-900 dark:to-sky-950/35 border border-amber-200/70 dark:border-slate-800 shadow-[var(--shadow-card)]">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 text-xs font-bold mb-2">
-        <i class="fa-solid fa-paper-plane text-[11px]" aria-hidden="true"></i>
-        <span>Cerita &amp; Jejak Alumni &bull; SMAN 2 Ngawi</span>
-      </div>
-      <h1 class="font-display font-bold text-2xl sm:text-[1.75rem] text-slate-900 dark:text-white tracking-tight">
-        Yuk, Bagikan Kabar Terbaru Kamu!
+    <!-- Header Halaman -->
+    <section class="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-[#0369A1] dark:text-sky-400">
+        Cerita &amp; Jejak Alumni &bull; SMAN 2 Ngawi
+      </p>
+      <h1 class="font-display font-bold text-2xl sm:text-[1.75rem] text-slate-900 dark:text-white tracking-tight mt-1.5">
+        Formulir Lapor Diri Alumni
       </h1>
       <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed max-w-3xl">
-        Cerita studi lanjut atau karir yang kamu isi akan menjadi panduan seru sekaligus penyemangat buat adik-adik kelas di SMADA Ngawi.
+        Catat studi lanjut atau karir Anda sebagai referensi bagi adik kelas dan pemetaan Tracer Study SMADA Ngawi.
       </p>
     </section>
 
     <!-- PEMBERITAHUAN KHUSUS SISWA AKTIF (TIDAK BISA MENGISI FORMULIR LAPOR DIRI) -->
     <div
       v-if="isSiswaAktif"
-      class="p-8 sm:p-10 rounded-3xl bg-white dark:bg-slate-900 border border-amber-200/80 dark:border-amber-900/60 shadow-[var(--shadow-card)] text-center space-y-5"
+      class="p-8 sm:p-10 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-5"
     >
-      <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 flex items-center justify-center mx-auto text-2xl shadow-sm">
-        <i class="fa-solid fa-graduation-cap"></i>
+      <div class="w-14 h-14 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 flex items-center justify-center mx-auto text-xl">
+        <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
       </div>
       <div class="max-w-xl mx-auto space-y-2">
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 text-xs font-bold">
-          <i class="fa-solid fa-lock text-[11px]"></i>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 text-xs font-semibold">
+          <i class="fa-solid fa-lock text-[10px]" aria-hidden="true"></i>
           <span>Khusus Alumni Lulusan</span>
         </span>
         <h2 class="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white">
@@ -179,19 +178,19 @@ async function handleSubmit() {
           Halo, <strong class="text-slate-900 dark:text-white">{{ authStore.userName }}</strong>! Anda saat ini terdaftar sebagai <strong>Siswa Aktif SMADA (Angkatan 61 / Lulusan 2027)</strong>. Formulir Lapor Diri &amp; Tracer Study baru dapat diisi setelah Anda resmi menyelesaikan pendidikan dan lulus dari SMA Negeri 2 Ngawi.
         </p>
       </div>
-      <div class="pt-3 flex flex-wrap items-center justify-center gap-3">
+      <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
         <router-link
           to="/"
-          class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm transition-colors shadow-sm inline-flex items-center gap-2"
+          class="px-5 py-2.5 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white font-semibold text-sm transition-colors inline-flex items-center gap-2"
         >
-          <i class="fa-solid fa-house"></i>
+          <i class="fa-solid fa-house" aria-hidden="true"></i>
           <span>Kembali ke Beranda</span>
         </router-link>
         <router-link
           to="/profil"
           class="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-sm transition-colors inline-flex items-center gap-2"
         >
-          <i class="fa-solid fa-id-card"></i>
+          <i class="fa-solid fa-id-card" aria-hidden="true"></i>
           <span>Lihat Biodata Saya</span>
         </router-link>
       </div>
@@ -226,23 +225,23 @@ async function handleSubmit() {
     <form
       v-else
       @submit.prevent="handleSubmit"
-      class="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200/70 dark:border-slate-800 shadow-[var(--shadow-card)] space-y-6"
+      class="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6"
     >
       <!-- Bagian 1: Identitas Alumni (Otomatis dari Akun) -->
       <fieldset class="space-y-4">
-        <legend class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white pb-2.5 border-b border-sky-100/80 dark:border-slate-800 w-full flex items-center gap-2.5">
-          <span class="w-7 h-7 rounded-lg bg-[#E0F2FE] dark:bg-sky-900/60 text-[#0369A1] dark:text-sky-200 border border-sky-200 dark:border-sky-800 text-xs sm:text-sm flex items-center justify-center font-bold">1</span>
-          <span>Kenalan Singkat (Identitas Kamu)</span>
+        <legend class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white pb-2.5 border-b border-slate-200 dark:border-slate-800 w-full flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-slate-900 dark:bg-sky-600 text-white text-xs sm:text-sm flex items-center justify-center font-bold">1</span>
+          <span>Identitas Pelapor</span>
         </legend>
 
         <!-- Ringkasan Identitas Otomatis Dari Akun -->
-        <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-sky-50 via-white to-amber-50/40 dark:from-slate-850 dark:via-slate-850 dark:to-slate-800 border border-sky-200/80 dark:border-slate-700/80 space-y-3">
-          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-sky-100 dark:border-slate-700">
-            <span class="text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 flex items-center gap-1.5">
-              <i class="fa-solid fa-circle-check text-emerald-500"></i>
-              Identitas Pelapor (Otomatis dari Akun)
+        <div class="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 space-y-3">
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-700">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+              <i class="fa-solid fa-circle-check text-emerald-600 dark:text-emerald-400" aria-hidden="true"></i>
+              Identitas Otomatis dari Akun
             </span>
-            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
               Terverifikasi
             </span>
           </div>
@@ -354,8 +353,8 @@ async function handleSubmit() {
 
       <!-- Bagian 2: Karir & Studi Lanjut -->
       <fieldset class="space-y-4 pt-2">
-        <legend class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white pb-2.5 border-b border-emerald-100/80 dark:border-slate-800 w-full flex items-center gap-2.5">
-          <span class="w-7 h-7 rounded-lg bg-[#D1FAE5] dark:bg-emerald-900/60 text-[#047857] dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 text-xs sm:text-sm flex items-center justify-center font-bold">2</span>
+        <legend class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white pb-2.5 border-b border-slate-200 dark:border-slate-800 w-full flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-slate-900 dark:bg-sky-600 text-white text-xs sm:text-sm flex items-center justify-center font-bold">2</span>
           <span>Kesibukan Kuliah / Karir Saat Ini</span>
         </legend>
 

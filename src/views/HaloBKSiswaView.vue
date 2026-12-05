@@ -604,7 +604,7 @@ function getCategoryData(catId) {
             >
               <!-- Avatar Bulat Bersih -->
               <div class="relative shrink-0 mt-0.5">
-                <div class="w-12 h-12 rounded-full bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 flex items-center justify-center font-bold text-base shadow-xs">
+                <div class="w-12 h-12 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center font-bold text-base">
                   <i class="fa-solid fa-user-tie"></i>
                 </div>
                 <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900"></span>
@@ -808,8 +808,8 @@ function getCategoryData(catId) {
                     msg.is_deleted_for_everyone
                       ? 'bg-slate-100 text-slate-400 italic dark:bg-slate-800 dark:text-slate-500 rounded-lg border border-dashed border-slate-300 dark:border-slate-700'
                       : msg.sender_role === 'siswa'
-                        ? 'bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 rounded-tr-xs shadow-sm shadow-amber-200/50 dark:shadow-amber-950/60'
-                        : 'bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 rounded-tl-xs border border-slate-200/80 dark:border-slate-700 shadow-2xs'
+                        ? 'bg-amber-400 text-slate-950 rounded-tr-xs'
+                        : 'bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 rounded-tl-xs border border-slate-200/80 dark:border-slate-700'
                   ]"
                 >
                   <p>{{ msg.message }}</p>
@@ -1083,7 +1083,7 @@ function getCategoryData(catId) {
     >
       <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-auto flex flex-col max-h-[90vh]">
         
-        <header class="bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 p-4 flex items-center justify-between shrink-0">
+        <header class="bg-amber-500 text-slate-950 p-4 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2.5">
             <i class="fa-solid fa-pen-nib text-sm"></i>
             <div>
@@ -1125,7 +1125,7 @@ function getCategoryData(catId) {
                 title="Pilih Guru BK"
               >
                 <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 flex items-center justify-center text-xs shrink-0 font-bold shadow-2xs">
+                  <div class="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center text-xs shrink-0 font-bold">
                     <i class="fa-solid fa-user-tie"></i>
                   </div>
                   <div class="text-left min-w-0">
@@ -1176,7 +1176,7 @@ function getCategoryData(catId) {
                         class="w-8 h-8 rounded-xl flex items-center justify-center text-xs shrink-0 font-bold shadow-2xs"
                         :class="isCounselorLocked(c)
                           ? 'bg-slate-200 text-slate-400 dark:bg-slate-700 dark:text-slate-500'
-                          : 'bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950'"
+                          : 'bg-amber-400 text-slate-950'"
                       >
                         {{ c.split(' ')[0].slice(0, 2).toUpperCase() }}
                       </div>
