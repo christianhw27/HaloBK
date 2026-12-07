@@ -70,7 +70,7 @@ async function handleLogin() {
       </router-link>
     </div>
 
-    <div class="max-w-md w-full mx-auto bg-white dark:bg-slate-900 rounded-3xl border border-sky-200/80 dark:border-slate-800 shadow-[var(--shadow-card)] overflow-hidden">
+    <div class="max-w-md w-full mx-auto bg-white dark:bg-slate-900 rounded-[20px] border border-slate-200 dark:border-slate-800 overflow-hidden">
       
       <!-- Header Kartu Login Berwarna Khas SMADA -->
       <div class="relative p-6 sm:p-7 text-center bg-[#0369A1] text-white">
@@ -79,11 +79,11 @@ async function handleLogin() {
           <img
             src="/logo.png"
             alt="Logo Ruang BK SMADA"
-            class="w-14 h-14 rounded-2xl bg-white p-1.5 shadow-md object-contain shrink-0"
+            class="w-14 h-14 rounded-2xl bg-white p-1.5 object-contain shrink-0"
           />
         </div>
 
-        <h1 class="font-display font-bold text-2xl text-white tracking-tight leading-tight">
+        <h1 class="font-display font-extrabold text-2xl text-white tracking-tight leading-tight">
           Ruang BK SMADA
         </h1>
         <p class="text-xs sm:text-sm text-sky-100 mt-1 font-medium">

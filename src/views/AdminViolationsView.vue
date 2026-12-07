@@ -1,5 +1,5 @@
 <template>
-  <div class="h-screen flex flex-col bg-[#F8FAFC] dark:bg-slate-950 font-sans overflow-hidden">
+  <div class="h-screen h-[100dvh] flex flex-col bg-[#F8FAFC] dark:bg-slate-950 font-sans overflow-hidden">
     <PublicNavbar />
     <Toast ref="toast" />
     <ConfirmModal ref="confirmModal" />
@@ -16,14 +16,14 @@
         <div class="p-4 border-b border-slate-200 dark:border-slate-800 space-y-2.5 shrink-0 bg-rose-50/30 dark:bg-slate-900">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 flex items-center justify-center text-base shadow-2xs font-bold shrink-0">
+              <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 flex items-center justify-center text-base font-bold shrink-0">
                 <i class="fa-solid fa-triangle-exclamation"></i>
               </div>
               <div class="min-w-0">
-                <h1 class="font-display font-bold text-sm sm:text-base xl:text-lg text-slate-900 dark:text-white leading-tight">
+                <h1 class="font-display font-extrabold text-sm sm:text-base xl:text-lg text-slate-900 dark:text-white leading-tight">
                   Catatan Pelanggaran
                 </h1>
-                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                <p class="font-mono text-[11px] text-slate-500 dark:text-slate-400 truncate tabular-nums">
                   {{ studentsWithViolations.length }} Siswa Tercatat
                 </p>
               </div>
@@ -117,14 +117,14 @@
                 {{ getInitials(student.nama) }}
               </div>
               <div class="min-w-0 flex-1">
-                <p class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ student.nama }}</p>
-                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                <p class="font-display text-sm font-bold text-slate-900 dark:text-white truncate">{{ student.nama }}</p>
+                <p class="font-mono text-[11px] text-slate-500 dark:text-slate-400 truncate tabular-nums">
                   {{ student.kelas || '-' }} &bull; {{ student.count }} kasus
                 </p>
               </div>
             </div>
             <span
-              class="px-2.5 py-1 rounded-full text-xs font-extrabold shrink-0 border"
+              class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold shrink-0 border tabular-nums"
               :class="getPointSeverityMeta(student.totalPoints).badge"
             >
               {{ student.totalPoints }} Poin
@@ -536,26 +536,26 @@
 
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <h2 class="font-bold text-base sm:text-lg lg:text-xl text-slate-900 dark:text-white leading-tight break-words">
+                    <h2 class="font-display font-extrabold text-base sm:text-lg lg:text-xl text-slate-900 dark:text-white leading-tight break-words">
                       {{ selectedStudent.nama }}
                     </h2>
                     <span
                       v-if="selectedStudent.kelas"
-                      class="text-[11px] sm:text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
                     >
                       {{ selectedStudent.kelas }}
                     </span>
                     <span
-                      class="text-xs font-extrabold px-2.5 py-0.5 rounded-full border"
+                      class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md border tabular-nums"
                       :class="getPointSeverityMeta(selectedStudent.totalPoints).badge"
                     >
                       Total: {{ selectedStudent.totalPoints }} Poin
                     </span>
                   </div>
-                  <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                    <span v-if="selectedStudent.nisn" class="font-mono text-xs">NISN: {{ selectedStudent.nisn }}</span>
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
+                    <span v-if="selectedStudent.nisn">NISN: {{ selectedStudent.nisn }}</span>
                     <span v-if="selectedStudent.nisn && selectedStudent.nis" class="text-slate-300">&bull;</span>
-                    <span v-if="selectedStudent.nis" class="font-mono text-xs">NIS: {{ selectedStudent.nis }}</span>
+                    <span v-if="selectedStudent.nis">NIS: {{ selectedStudent.nis }}</span>
                     <span class="text-slate-300">&bull;</span>
                     <span class="font-bold text-rose-600 dark:text-rose-400">{{ selectedStudentViolations.length }} Kasus Pelanggaran</span>
                   </div>
@@ -580,26 +580,26 @@
             <div
               v-for="item in selectedStudentViolations"
               :key="item.id"
-              class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs space-y-3"
+              class="bg-white dark:bg-slate-900 rounded-[20px] border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3"
             >
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="space-y-1 min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                    <span class="px-2.5 py-0.5 rounded-md font-mono text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                       {{ item.category_id }}. {{ item.category_name }} &bull; {{ item.subcategory_name }}
                     </span>
                     <span
-                      class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border"
+                      class="px-2.5 py-0.5 rounded-md font-mono text-[10px] font-bold border tabular-nums"
                       :class="getPointSeverityMeta(item.points).badge"
                     >
                       +{{ item.points }} Poin ({{ getPointSeverityMeta(item.points).label }})
                     </span>
                   </div>
-                  <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                  <h3 class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white pt-0.5">
                     <span class="font-mono text-rose-600 dark:text-rose-400 mr-1.5">{{ item.violation_code }}</span>
                     {{ item.violation_label }}
                   </h3>
-                  <p class="text-xs text-slate-500 dark:text-slate-400">
+                  <p class="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                     <i class="fa-regular fa-calendar mr-1"></i>{{ formatDate(item.violation_date || item.created_at) }}
                     &nbsp;&bull;&nbsp;
                     <i class="fa-solid fa-user-tie mr-1"></i>{{ item.counselor_name }}

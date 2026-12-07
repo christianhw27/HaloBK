@@ -779,49 +779,72 @@ async function handlePromoteXToXI() {
 
     <AdminOnlyGuard v-if="authStore.userRole !== 'admin'" />
 
-    <div v-else class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 w-full min-w-0">
-    <!-- Header Banner -->
-    <section class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-      <div>
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-[#4F46E5] dark:text-indigo-400">
-          Manajemen Kredensial &amp; Angkatan
-        </p>
-        <h1 class="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white tracking-tight mt-1">
-          Kelola Akun Siswa &amp; Pengguna
-        </h1>
-        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
-          Buat akun siswa baru (manual/Excel), perbarui kelas saat naik kelas, reset kata sandi, atau luluskan angkatan ke Alumni.
-        </p>
-      </div>
+    <div v-else class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5 w-full min-w-0">
+    <!-- Top Bento Row: Header Studio + 2x2 KPI Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+      <section class="lg:col-span-7 p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-4">
+        <div>
+          <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0F766E] dark:text-teal-400">
+            Manajemen Kredensial &amp; Angkatan
+          </p>
+          <h1 class="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 dark:text-white tracking-tight mt-1.5">
+            Kelola Akun Siswa &amp; Pengguna
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
+            Buat akun siswa baru (manual/Excel), perbarui kelas saat naik kelas, reset kata sandi, atau luluskan angkatan ke Alumni.
+          </p>
+        </div>
 
-      <div class="flex items-center gap-2 flex-wrap shrink-0">
-        <span class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold tabular-nums">
-          Total Akun: <strong class="text-[#4F46E5] dark:text-indigo-400">{{ userStats.total }}</strong>
-        </span>
-        <button
-          type="button"
-          @click="openGraduateModal"
-          class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-bold transition-colors cursor-pointer flex items-center gap-1.5"
-          title="Ubah status siswa 1 angkatan menjadi Alumni"
-        >
-          <i class="fa-solid fa-graduation-cap"></i>
-          <span>Luluskan Angkatan</span>
-        </button>
-      </div>
-    </section>
+        <div class="flex items-center justify-between gap-3 flex-wrap pt-3 border-t border-slate-100 dark:border-slate-800">
+          <span class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-mono text-xs font-semibold tabular-nums">
+            TOTAL TERDAFTAR: <strong class="text-[#0F766E] dark:text-teal-400">{{ userStats.total }}</strong>
+          </span>
+          <button
+            type="button"
+            @click="openGraduateModal"
+            class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-bold transition-colors cursor-pointer flex items-center gap-1.5"
+            title="Ubah status siswa 1 angkatan menjadi Alumni"
+          >
+            <i class="fa-solid fa-graduation-cap"></i>
+            <span>Luluskan Angkatan</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2x2 Bento KPI Tiles -->
+      <section class="lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-3.5">
+        <div class="p-4 rounded-[20px] bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200/80 dark:border-teal-800/60 flex flex-col justify-between">
+          <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#0F766E] dark:text-teal-300">Total Akun</span>
+          <div class="font-mono text-2xl sm:text-3xl font-bold text-[#0F766E] dark:text-teal-200 tabular-nums mt-2">{{ userStats.total }}</div>
+        </div>
+        <div class="p-4 rounded-[20px] bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60 flex flex-col justify-between">
+          <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#0369A1] dark:text-sky-300">Siswa Aktif</span>
+          <div class="font-mono text-2xl sm:text-3xl font-bold text-[#0369A1] dark:text-sky-200 tabular-nums mt-2">{{ userStats.siswa }}</div>
+        </div>
+        <div class="p-4 rounded-[20px] bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 flex flex-col justify-between">
+          <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#047857] dark:text-emerald-300">Guru BK / Admin</span>
+          <div class="font-mono text-2xl sm:text-3xl font-bold text-[#047857] dark:text-emerald-200 tabular-nums mt-2">{{ userStats.admin }}</div>
+        </div>
+        <div class="p-4 rounded-[20px] bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 flex flex-col justify-between">
+          <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#92400E] dark:text-amber-300">Alumni / Umum</span>
+          <div class="font-mono text-2xl sm:text-3xl font-bold text-[#92400E] dark:text-amber-200 tabular-nums mt-2">{{ userStats.umum }}</div>
+        </div>
+      </section>
+    </div>
 
     <!-- Tab Navigation -->
-    <div class="flex overflow-x-auto no-scrollbar items-center gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-semibold" role="tablist">
+    <div class="flex overflow-x-auto no-scrollbar items-center gap-1.5 p-1.5 bg-white dark:bg-slate-900 rounded-[20px] border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold" role="tablist">
       <button
         type="button"
         role="tab"
         :aria-selected="activeTab === 'list'"
         @click="setTab('list')"
-        class="shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl transition-all flex items-center gap-2 cursor-pointer"
-        :class="activeTab === 'list' ? 'bg-[#4F46E5] text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-900/50'"
+        class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-[14px] transition-all flex items-center gap-2 cursor-pointer font-display"
+        :class="activeTab === 'list' ? 'bg-[#0F766E] text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'"
       >
         <i class="fa-solid fa-users"></i>
-        <span>1. Daftar Akun ({{ userStats.total }})</span>
+        <span>1. Daftar Akun</span>
+        <span class="font-mono text-[11px] px-1.5 py-0.5 rounded-md" :class="activeTab === 'list' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'">{{ userStats.total }}</span>
       </button>
 
       <button
@@ -829,8 +852,8 @@ async function handlePromoteXToXI() {
         role="tab"
         :aria-selected="activeTab === 'manual'"
         @click="setTab('manual')"
-        class="shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl transition-all flex items-center gap-2 cursor-pointer"
-        :class="activeTab === 'manual' ? 'bg-[#0369A1] text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-900/50'"
+        class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-[14px] transition-all flex items-center gap-2 cursor-pointer font-display"
+        :class="activeTab === 'manual' ? 'bg-[#0369A1] text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'"
       >
         <i class="fa-solid fa-user-plus"></i>
         <span>2. Tambah Akun Manual</span>
@@ -841,8 +864,8 @@ async function handlePromoteXToXI() {
         role="tab"
         :aria-selected="activeTab === 'import'"
         @click="setTab('import')"
-        class="shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl transition-all flex items-center gap-2 cursor-pointer"
-        :class="activeTab === 'import' ? 'bg-amber-500 text-slate-950 shadow-sm font-bold' : 'text-slate-600 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-900/50'"
+        class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-[14px] transition-all flex items-center gap-2 cursor-pointer font-display"
+        :class="activeTab === 'import' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'"
       >
         <i class="fa-solid fa-file-excel"></i>
         <span>3. Import Excel Akun Siswa</span>
@@ -853,8 +876,8 @@ async function handlePromoteXToXI() {
         role="tab"
         :aria-selected="activeTab === 'promote'"
         @click="setTab('promote')"
-        class="shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl transition-all flex items-center gap-2 cursor-pointer"
-        :class="activeTab === 'promote' ? 'bg-emerald-600 text-white shadow-sm font-bold' : 'text-slate-600 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-900/50'"
+        class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-[14px] transition-all flex items-center gap-2 cursor-pointer font-display"
+        :class="activeTab === 'promote' ? 'bg-emerald-600 text-white font-bold' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'"
       >
         <i class="fa-solid fa-stairs"></i>
         <span>4. Kenaikan Jenjang</span>
@@ -864,27 +887,7 @@ async function handlePromoteXToXI() {
     <!-- ======================================================= -->
     <!-- TAB 1: DAFTAR & KELOLA AKUN                             -->
     <!-- ======================================================= -->
-    <section v-if="activeTab === 'list'" class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-indigo-200/70 dark:border-slate-800 shadow-[var(--shadow-card)] space-y-4">
-      <!-- Ringkasan Statistik -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/60">
-          <div class="text-[11px] font-semibold text-[#4F46E5] dark:text-indigo-300">Total Akun</div>
-          <div class="text-xl font-bold text-[#4F46E5] dark:text-indigo-200 mt-0.5">{{ userStats.total }}</div>
-        </div>
-        <div class="p-3 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800/60">
-          <div class="text-[11px] font-semibold text-[#0369A1] dark:text-sky-300">Siswa Aktif</div>
-          <div class="text-xl font-bold text-[#0369A1] dark:text-sky-200 mt-0.5">{{ userStats.siswa }}</div>
-        </div>
-        <div class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60">
-          <div class="text-[11px] font-semibold text-[#047857] dark:text-emerald-300">Guru BK / Admin</div>
-          <div class="text-xl font-bold text-[#047857] dark:text-emerald-200 mt-0.5">{{ userStats.admin }}</div>
-        </div>
-        <div class="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/60">
-          <div class="text-[11px] font-semibold text-[#92400E] dark:text-amber-300">Alumni / Umum</div>
-          <div class="text-xl font-bold text-[#92400E] dark:text-amber-200 mt-0.5">{{ userStats.umum }}</div>
-        </div>
-      </div>
-
+    <section v-if="activeTab === 'list'" class="p-4 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
       <!-- Filter & Pencarian -->
       <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
         <div class="relative flex-1">
@@ -893,12 +896,12 @@ async function handlePromoteXToXI() {
             v-model="userSearch"
             type="search"
             placeholder="Cari nama siswa, NISN, NIS, email, atau kelas..."
-            class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-[#4F46E5] focus:outline-none"
+            class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-[#0F766E] focus:outline-none"
           />
         </div>
 
-        <div class="flex items-center gap-2">
-          <div class="w-40">
+        <div class="grid grid-cols-2 sm:flex items-center gap-2">
+          <div class="sm:w-44">
             <AppSelect
               v-model="userRoleFilter"
               :options="[
@@ -911,7 +914,7 @@ async function handlePromoteXToXI() {
             />
           </div>
 
-          <div class="w-40">
+          <div class="sm:w-44">
             <AppSelect
               v-model="userClassFilter"
               :options="[
@@ -924,10 +927,74 @@ async function handlePromoteXToXI() {
         </div>
       </div>
 
-      <!-- Tabel Akun -->
-      <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+      <!-- Mobile & Tablet Bento Cards -->
+      <div class="md:hidden">
+        <div v-if="authStore.isLoadingUsers" class="p-8 text-center text-slate-500 text-sm">
+          <i class="fa-solid fa-spinner fa-spin mr-2"></i>Memuat daftar akun...
+        </div>
+        <div v-else-if="paginatedUsers.length === 0" class="p-8 text-center text-slate-400 text-sm border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
+          Tidak ada akun yang cocok dengan filter pencarian.
+        </div>
+        <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <article
+            v-for="user in paginatedUsers"
+            :key="'m-' + user.id"
+            class="p-4 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-3"
+          >
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <h3 class="font-display font-bold text-sm text-slate-900 dark:text-white truncate">{{ user.nama }}</h3>
+                  <p class="font-mono text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ user.email || '-' }}</p>
+                </div>
+                <span
+                  class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold border"
+                  :class="user.role === 'admin'
+                    ? 'bg-emerald-50 text-[#047857] border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800'
+                    : (user.role === 'siswa'
+                      ? 'bg-sky-50 text-[#0369A1] border-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800'
+                      : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700')"
+                >
+                  {{ user.role === 'admin' ? 'Guru BK' : (user.role === 'siswa' ? 'Siswa' : 'Alumni') }}
+                </span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                <div class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80">
+                  <span class="block text-[9px] uppercase text-slate-400">NISN / NIS</span>
+                  <span class="font-semibold text-slate-800 dark:text-slate-200 truncate block">{{ user.nisn || user.nis || '-' }}</span>
+                </div>
+                <div class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80">
+                  <span class="block text-[9px] uppercase text-slate-400">Kelas / Angkatan</span>
+                  <span class="font-semibold text-slate-800 dark:text-slate-200 truncate block">{{ user.kelas ? 'Kls ' + user.kelas : 'Umum' }} · {{ user.angkatan || '-' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/60">
+              <button
+                type="button"
+                @click="openEditUser(user)"
+                class="flex-1 px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/60 text-[#0F766E] dark:text-teal-300 border border-teal-200 dark:border-teal-800 text-xs font-semibold cursor-pointer"
+              >
+                <i class="fa-solid fa-pen-to-square mr-1"></i>Edit
+              </button>
+              <button
+                type="button"
+                @click="openResetPasswordModal(user)"
+                class="flex-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 text-[#92400E] dark:text-amber-200 border border-amber-200 dark:border-amber-800 text-xs font-semibold cursor-pointer"
+              >
+                <i class="fa-solid fa-rotate-left mr-1"></i>Reset
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Tabel Akun (Desktop) -->
+      <div class="hidden md:block overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
         <table class="w-full text-left border-collapse text-xs sm:text-sm">
-          <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase font-bold tracking-wider">
+          <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 font-mono text-[11px] uppercase font-semibold tracking-[0.06em]">
             <tr>
               <th class="p-3.5">Pengguna</th>
               <th class="p-3.5">NISN / NIS</th>
@@ -948,19 +1015,19 @@ async function handlePromoteXToXI() {
                 Tidak ada akun yang cocok dengan filter pencarian.
               </td>
             </tr>
-            <tr v-for="user in paginatedUsers" :key="user.id" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+            <tr v-for="user in paginatedUsers" :key="user.id" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
               <td class="p-3.5">
-                <div class="font-bold text-slate-900 dark:text-white">{{ user.nama }}</div>
-                <div class="text-xs text-slate-500 dark:text-slate-400">{{ user.email || '-' }}</div>
+                <div class="font-display font-bold text-slate-900 dark:text-white">{{ user.nama }}</div>
+                <div class="font-mono text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ user.email || '-' }}</div>
               </td>
-              <td class="p-3.5 font-mono text-xs space-y-0.5">
+              <td class="p-3.5 font-mono text-xs space-y-0.5 tabular-nums">
                 <div v-if="user.nisn" class="font-semibold text-slate-800 dark:text-slate-200">NISN: {{ user.nisn }}</div>
                 <div v-if="user.nis" class="text-slate-500">NIS: {{ user.nis }}</div>
                 <div v-if="!user.nisn && !user.nis" class="text-slate-400">-</div>
               </td>
               <td class="p-3.5 whitespace-nowrap">
                 <div class="font-semibold text-slate-800 dark:text-slate-200">{{ user.kelas ? 'Kelas ' + user.kelas : 'Umum' }}</div>
-                <div class="text-xs text-slate-500">Angkatan {{ user.angkatan || '-' }} ({{ user.tahun_lulus || '-' }})</div>
+                <div class="font-mono text-[11px] text-slate-500 tabular-nums">Angkatan {{ user.angkatan || '-' }} ({{ user.tahun_lulus || '-' }})</div>
               </td>
               <td class="p-3.5 whitespace-nowrap">
                 <span
@@ -985,7 +1052,7 @@ async function handlePromoteXToXI() {
                   <button
                     type="button"
                     @click="openEditUser(user)"
-                    class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 text-[#4F46E5] dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-semibold cursor-pointer"
+                    class="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/60 text-[#0F766E] dark:text-teal-300 border border-teal-200 dark:border-teal-800 text-xs font-semibold cursor-pointer"
                   >
                     <i class="fa-solid fa-pen-to-square mr-1"></i>Edit
                   </button>
@@ -1005,7 +1072,7 @@ async function handlePromoteXToXI() {
 
       <!-- Paginasi -->
       <div v-if="userTotalPages > 1" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2 text-xs sm:text-sm">
-        <div class="text-slate-500">
+        <div class="font-mono text-xs text-slate-500 tabular-nums">
           Menampilkan {{ ((userCurrentPage - 1) * userItemsPerPage) + 1 }}–{{ Math.min(userCurrentPage * userItemsPerPage, filteredUsersList.length) }} dari {{ filteredUsersList.length }} akun
         </div>
         <div class="flex items-center gap-2">
@@ -1013,16 +1080,16 @@ async function handlePromoteXToXI() {
             :disabled="userCurrentPage === 1"
             @click="userCurrentPage--"
             type="button"
-            class="px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-semibold disabled:opacity-40 cursor-pointer"
+            class="px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-semibold disabled:opacity-40 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             Sebelumnya
           </button>
-          <span class="font-semibold">{{ userCurrentPage }} / {{ userTotalPages }}</span>
+          <span class="font-mono text-xs font-semibold tabular-nums px-2">{{ userCurrentPage }} / {{ userTotalPages }}</span>
           <button
             :disabled="userCurrentPage === userTotalPages"
             @click="userCurrentPage++"
             type="button"
-            class="px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-semibold disabled:opacity-40 cursor-pointer"
+            class="px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-semibold disabled:opacity-40 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             Berikutnya
           </button>
@@ -1033,13 +1100,14 @@ async function handlePromoteXToXI() {
     <!-- ======================================================= -->
     <!-- TAB 2: TAMBAH AKUN MANUAL                               -->
     <!-- ======================================================= -->
-    <section v-if="activeTab === 'manual'" class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200/70 dark:border-slate-800 shadow-[var(--shadow-card)] space-y-5 max-w-3xl">
-      <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
-        <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+    <section v-if="activeTab === 'manual'" class="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5 max-w-3xl">
+      <div class="border-b border-slate-100 dark:border-slate-800 pb-3.5">
+        <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#0369A1] dark:text-sky-400">Registrasi Tunggal</p>
+        <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2 mt-0.5">
           <i class="fa-solid fa-user-plus text-[#0369A1]"></i>
           <span>Tambah Akun Siswa Manual</span>
         </h2>
-        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
           Gunakan untuk mendaftarkan siswa pindahan atau siswa baru satu per satu. Kata sandi otomatis dienkripsi Bcrypt di server.
         </p>
       </div>
@@ -1106,14 +1174,15 @@ async function handlePromoteXToXI() {
     <!-- ======================================================= -->
     <!-- TAB 3: IMPORT EXCEL AKUN SISWA (BARU / NAIK KELAS)      -->
     <!-- ======================================================= -->
-    <section v-if="activeTab === 'import'" class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-amber-200/70 dark:border-slate-800 shadow-[var(--shadow-card)] space-y-5">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+    <section v-if="activeTab === 'import'" class="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
         <div>
-          <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+          <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-600 dark:text-amber-400">Sinkronisasi Massal</p>
+          <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2 mt-0.5">
             <i class="fa-solid fa-file-excel text-amber-600"></i>
             <span>Import Excel Akun Siswa (Kelas X Baru &amp; Naik Kelas)</span>
           </h2>
-          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
             Jika NISN belum terdaftar, sistem membuat akun baru. Jika NISN sudah ada, sistem hanya memperbarui kelas &amp; profil tanpa menimpa kata sandi siswa.
           </p>
         </div>
@@ -1131,11 +1200,11 @@ async function handlePromoteXToXI() {
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
         <div>
           <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Angkatan Default (jika kolom kosong)</label>
-          <input v-model.number="defaultImportAngkatan" @input="onDefaultImportAngkatanInput" type="number" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+          <input v-model.number="defaultImportAngkatan" @input="onDefaultImportAngkatanInput" type="number" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono tabular-nums" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Tahun Lulus Default</label>
-          <input v-model.number="defaultImportTahunLulus" @input="onDefaultImportTahunLulusInput" type="number" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+          <input v-model.number="defaultImportTahunLulus" @input="onDefaultImportTahunLulusInput" type="number" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono tabular-nums" />
         </div>
       </div>
 
@@ -1166,7 +1235,7 @@ async function handlePromoteXToXI() {
             type="button"
             @click="executeBulkAccountImport"
             :disabled="isImportingAccounts"
-            class="px-5 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-sm cursor-pointer disabled:opacity-50"
+            class="px-5 py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-bold text-xs sm:text-sm shadow-sm cursor-pointer disabled:opacity-50"
           >
             <i v-if="isImportingAccounts" class="fa-solid fa-spinner fa-spin mr-1.5"></i>
             <span>{{ isImportingAccounts ? 'Memproses...' : 'Simpan / Sinkronkan Semua Akun' }}</span>
@@ -1210,29 +1279,29 @@ async function handlePromoteXToXI() {
     <!-- ======================================================= -->
     <!-- TAB 4: KENAIKAN JENJANG & KELULUSAN (XII -> XI -> X)    -->
     <!-- ======================================================= -->
-    <section v-if="activeTab === 'promote'" class="p-4 sm:p-6 rounded-3xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-6">
+    <section v-if="activeTab === 'promote'" class="space-y-4 sm:space-y-5">
       <!-- Ringkasan Jumlah Siswa Per Jenjang -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/30 border-2 border-sky-200 dark:border-sky-800/80 shadow-sm">
-          <p class="text-xs font-extrabold uppercase tracking-wider text-[#0369A1] dark:text-sky-300">Siswa Kelas X</p>
-          <p class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 font-mono">{{ gradeCounts.x }}</p>
+        <div class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800/80">
+          <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#0369A1] dark:text-sky-300">Siswa Kelas X</p>
+          <p class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1.5 font-mono tabular-nums">{{ gradeCounts.x }}</p>
         </div>
-        <div class="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/30 border-2 border-indigo-200 dark:border-indigo-800/80 shadow-sm">
-          <p class="text-xs font-extrabold uppercase tracking-wider text-[#4F46E5] dark:text-indigo-300">Siswa Kelas XI</p>
-          <p class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 font-mono">{{ gradeCounts.xi }}</p>
+        <div class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-teal-200 dark:border-teal-800/80">
+          <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#0F766E] dark:text-teal-300">Siswa Kelas XI</p>
+          <p class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1.5 font-mono tabular-nums">{{ gradeCounts.xi }}</p>
         </div>
-        <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border-2 border-amber-200 dark:border-amber-800/80 shadow-sm">
-          <p class="text-xs font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-300">Siswa Kelas XII</p>
-          <p class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 font-mono">{{ gradeCounts.xii }}</p>
+        <div class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/80">
+          <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-700 dark:text-amber-300">Siswa Kelas XII</p>
+          <p class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1.5 font-mono tabular-nums">{{ gradeCounts.xii }}</p>
         </div>
-        <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border-2 border-emerald-200 dark:border-emerald-800/80 shadow-sm">
-          <p class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Akun Alumni</p>
-          <p class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 font-mono">{{ gradeCounts.alumni }}</p>
+        <div class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/80">
+          <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-emerald-700 dark:text-emerald-300">Akun Alumni</p>
+          <p class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1.5 font-mono tabular-nums">{{ gradeCounts.alumni }}</p>
         </div>
       </div>
 
       <!-- Langkah 1: Kelas XII -> Alumni -->
-      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-4 border-l-amber-500 shadow-md overflow-hidden">
+      <div class="rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-4 border-l-amber-500 overflow-hidden">
         <div class="px-5 sm:px-6 py-4 bg-amber-50/70 dark:bg-amber-950/25 border-b border-amber-200/70 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-start gap-3.5">
             <span class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-base flex items-center justify-center shrink-0 shadow-xs">
@@ -1269,10 +1338,10 @@ async function handlePromoteXToXI() {
       </div>
 
       <!-- Langkah 2: Kelas XI -> XII (Otomatis 1 Klik) -->
-      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-4 border-l-[#4F46E5] shadow-md overflow-hidden">
-        <div class="px-5 sm:px-6 py-4 bg-indigo-50/70 dark:bg-indigo-950/25 border-b border-indigo-200/70 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-4 border-l-[#0F766E] overflow-hidden">
+        <div class="px-5 sm:px-6 py-4 bg-teal-50/70 dark:bg-teal-950/25 border-b border-teal-200/70 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-start gap-3.5">
-            <span class="w-10 h-10 rounded-xl bg-[#4F46E5] text-white font-extrabold text-base flex items-center justify-center shrink-0 shadow-xs">
+            <span class="w-10 h-10 rounded-xl bg-[#0F766E] text-white font-extrabold text-base flex items-center justify-center shrink-0 shadow-xs">
               2
             </span>
             <div>
@@ -1289,7 +1358,7 @@ async function handlePromoteXToXI() {
             type="button"
             @click="handlePromoteXIToXII"
             :disabled="isPromotingXI || gradeCounts.xi === 0 || gradeCounts.xii > 0"
-            class="px-5 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-bold text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            class="px-5 py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-bold text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <i v-if="isPromotingXI" class="fa-solid fa-spinner fa-spin"></i>
             <i v-else class="fa-solid fa-arrow-up-right-from-square"></i>
@@ -1306,7 +1375,7 @@ async function handlePromoteXToXI() {
       </div>
 
       <!-- Langkah 3: Kelas X -> XI (Acak via Template Excel) -->
-      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-4 border-l-[#0284C7] shadow-md overflow-hidden">
+      <div class="rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-4 border-l-[#0284C7] overflow-hidden">
         <div class="px-5 sm:px-6 py-4 bg-sky-50/70 dark:bg-sky-950/25 border-b border-sky-200/70 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-start gap-3.5">
             <span class="w-10 h-10 rounded-xl bg-[#0284C7] text-white font-extrabold text-base flex items-center justify-center shrink-0 shadow-xs">
@@ -1403,7 +1472,7 @@ async function handlePromoteXToXI() {
       </div>
 
       <!-- Langkah 4: Pintasan Import Siswa Baru Kelas X -->
-      <div class="p-5 sm:px-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-4 border-l-emerald-500 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="p-5 sm:px-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-4 border-l-emerald-500 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex items-center gap-3.5">
           <span class="w-10 h-10 rounded-xl bg-emerald-600 text-white font-extrabold text-base flex items-center justify-center shrink-0 shadow-xs">
             4
@@ -1426,10 +1495,10 @@ async function handlePromoteXToXI() {
 
     <!-- MODAL EDIT AKUN -->
     <div v-if="isEditUserModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-[2px]" @click.self="closeEditUserModal">
-      <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl border border-indigo-200/80 dark:border-slate-800 shadow-2xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-[24px] border border-teal-200/80 dark:border-slate-800 shadow-2xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
-            <i class="fa-solid fa-user-pen text-[#4F46E5]"></i>
+            <i class="fa-solid fa-user-pen text-[#0F766E]"></i>
             <span>Edit Kredensial Akun</span>
           </h3>
           <button type="button" @click="closeEditUserModal" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center cursor-pointer">
@@ -1491,7 +1560,7 @@ async function handlePromoteXToXI() {
 
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" @click="closeEditUserModal" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
-          <button type="button" @click="handleSaveUser" :disabled="isSavingUser" class="px-5 py-2 rounded-xl bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50">
+          <button type="button" @click="handleSaveUser" :disabled="isSavingUser" class="px-5 py-2 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-bold cursor-pointer disabled:opacity-50">
             {{ isSavingUser ? 'Menyimpan...' : 'Simpan Perubahan' }}
           </button>
         </div>

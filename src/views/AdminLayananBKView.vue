@@ -4,19 +4,19 @@
 
     <AdminOnlyGuard v-if="authStore.userRole !== 'admin'" />
 
-    <main v-else class="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-5 sm:py-8 space-y-5 sm:space-y-6">
+    <main v-else class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5 sm:space-y-6">
       <!-- Hero Banner Utama -->
-      <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden min-w-0 max-w-full">
-        <div class="p-5 sm:p-6 lg:px-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
+      <section class="rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden min-w-0 max-w-full">
+        <div class="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
           <div class="min-w-0">
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-[#0369A1] dark:text-sky-400">
+            <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0369A1] dark:text-sky-400">
               Dashboard Layanan BK &bull; Ruang BK SMADA
             </p>
 
-            <h1 class="font-display font-bold text-xl sm:text-2xl lg:text-[28px] tracking-tight text-slate-900 dark:text-white leading-tight mt-1.5">
+            <h1 class="font-display font-extrabold text-xl sm:text-2xl lg:text-[26px] tracking-tight text-slate-900 dark:text-white leading-tight mt-1.5">
               Rekapitulasi Layanan Konseling &amp; Pelanggaran Siswa
             </h1>
-            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 max-w-2xl">
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 max-w-2xl leading-relaxed">
               Pantau statistik layanan bimbingan konseling, sebaran bidang layanan, dan catatan pelanggaran siswa per semester secara terstruktur.
             </p>
           </div>
@@ -53,7 +53,7 @@
       </section>
 
       <!-- Toolbar Filter Periode & Guru BK -->
-      <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:px-6 sm:py-4 space-y-4">
+      <section class="rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:px-6 sm:py-4 space-y-4">
         <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <!-- Kiri: Judul Toolbar & Info Periode -->
           <div class="flex items-center gap-3 min-w-0">
@@ -65,12 +65,12 @@
                 <h2 class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white">
                   Filter Periode &amp; Guru BK
                 </h2>
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-[#0369A1] dark:bg-sky-950 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md font-mono text-[10px] font-bold bg-sky-50 text-[#0369A1] dark:bg-sky-950 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
                   {{ activePeriodLabel }}
                 </span>
               </div>
               <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
-                Menampilkan <span class="font-bold text-slate-800 dark:text-slate-200">{{ filteredNotes.length }}</span> catatan layanan &amp; pelanggaran
+                Menampilkan <span class="font-mono font-bold text-slate-800 dark:text-slate-200 tabular-nums">{{ filteredNotes.length }}</span> catatan layanan &amp; pelanggaran
                 <span v-if="selectedCounselor !== 'ALL'"> khusus <span class="font-semibold text-[#0284C7] dark:text-sky-400">{{ selectedCounselor }}</span></span>
               </p>
             </div>
@@ -158,7 +158,7 @@
             <i :class="[pill.icon, 'text-xs', isPillActive(pill) ? 'text-white/90' : 'text-slate-400']"></i>
             <span>{{ pill.label }}</span>
             <span
-              class="px-2 py-0.5 rounded-full text-[11px] font-bold"
+              class="px-1.5 py-0.5 rounded-md font-mono text-[11px] font-bold tabular-nums"
               :class="isPillActive(pill) ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'"
             >
               {{ pill.count }}
@@ -176,85 +176,85 @@
       </div>
 
       <template v-else>
-        <!-- 4 Kartu Statistik Utama -->
-        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-5 min-w-0">
+        <!-- 4 Kartu Statistik Utama (2x2 di Mobile/Tablet, 4 Kolom di Desktop) -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 min-w-0">
           <!-- Pilar 1: Total Layanan BK -->
-          <div class="p-4 sm:p-5 lg:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0">
-            <div class="flex items-center justify-between gap-2 mb-2 sm:mb-3">
-              <span class="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 leading-snug">Total Layanan BK</span>
-              <span class="w-8 h-8 rounded-lg bg-emerald-50 text-[#047857] dark:bg-emerald-950/60 dark:text-emerald-300 flex items-center justify-center text-xs sm:text-sm shrink-0">
+          <div class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 leading-snug truncate">Total Layanan BK</span>
+              <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-[#047857] dark:bg-emerald-950/60 dark:text-emerald-300 flex items-center justify-center text-xs shrink-0">
                 <i class="fa-solid fa-book-medical"></i>
               </span>
             </div>
-            <div class="font-display font-bold text-2xl sm:text-3xl lg:text-4xl text-slate-900 dark:text-white leading-tight tabular-nums">
+            <div class="font-mono font-bold text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight tabular-nums">
               {{ stats.totalCatatan }}
             </div>
-            <div class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+            <div class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">
               Konseling, tatap muka, &amp; home visit
             </div>
           </div>
 
           <!-- Pilar 2: Jumlah Siswa Terlayani -->
-          <div class="p-4 sm:p-5 lg:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0">
-            <div class="flex items-center justify-between gap-2 mb-2 sm:mb-3">
-              <span class="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 leading-snug">Jumlah Siswa Terlayani</span>
-              <span class="w-8 h-8 rounded-lg bg-sky-50 text-[#0369A1] dark:bg-sky-950/60 dark:text-sky-300 flex items-center justify-center text-xs sm:text-sm shrink-0">
+          <div class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 leading-snug truncate">Siswa Terlayani</span>
+              <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-sky-50 text-[#0369A1] dark:bg-sky-950/60 dark:text-sky-300 flex items-center justify-center text-xs shrink-0">
                 <i class="fa-solid fa-user-check"></i>
               </span>
             </div>
-            <div class="font-display font-bold text-2xl sm:text-3xl lg:text-4xl text-slate-900 dark:text-white leading-tight tabular-nums">
+            <div class="font-mono font-bold text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight tabular-nums">
               {{ stats.uniqueStudentsServed }}
             </div>
-            <div class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+            <div class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">
               Siswa yang sudah mendapat layanan
             </div>
           </div>
 
           <!-- Pilar 3: Total Kasus Pelanggaran -->
-          <div class="p-4 sm:p-5 lg:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0">
-            <div class="flex items-center justify-between gap-2 mb-2 sm:mb-3">
-              <span class="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 leading-snug">Total Kasus Pelanggaran</span>
-              <span class="w-8 h-8 rounded-lg bg-rose-50 text-[#BE123C] dark:bg-rose-950/60 dark:text-rose-300 flex items-center justify-center text-xs sm:text-sm shrink-0">
+          <div class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 leading-snug truncate">Kasus Pelanggaran</span>
+              <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-rose-50 text-[#BE123C] dark:bg-rose-950/60 dark:text-rose-300 flex items-center justify-center text-xs shrink-0">
                 <i class="fa-solid fa-triangle-exclamation"></i>
               </span>
             </div>
-            <div class="font-display font-bold text-2xl sm:text-3xl lg:text-4xl text-slate-900 dark:text-white leading-tight tabular-nums">
+            <div class="font-mono font-bold text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight tabular-nums">
               {{ stats.totalPelanggaran }}
             </div>
-            <div class="flex flex-wrap items-center gap-1.5 mt-2">
-              <span class="px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 tabular-nums">
-                Ringan: {{ stats.violationByLevel.ringan }}
+            <div class="flex flex-wrap items-center gap-1 mt-1.5">
+              <span class="px-1.5 py-0.5 rounded-md font-mono text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 tabular-nums">
+                R: {{ stats.violationByLevel.ringan }}
               </span>
-              <span class="px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-semibold bg-orange-50 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300 border border-orange-200 dark:border-orange-800 tabular-nums">
-                Sedang: {{ stats.violationByLevel.sedang }}
+              <span class="px-1.5 py-0.5 rounded-md font-mono text-[10px] font-semibold bg-orange-50 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300 border border-orange-200 dark:border-orange-800 tabular-nums">
+                S: {{ stats.violationByLevel.sedang }}
               </span>
-              <span class="px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/60 text-[#BE123C] dark:text-rose-300 border border-rose-200 dark:border-rose-800 tabular-nums">
-                Berat: {{ stats.violationByLevel.berat }}
+              <span class="px-1.5 py-0.5 rounded-md font-mono text-[10px] font-semibold bg-rose-50 dark:bg-rose-950/60 text-[#BE123C] dark:text-rose-300 border border-rose-200 dark:border-rose-800 tabular-nums">
+                B: {{ stats.violationByLevel.berat }}
               </span>
             </div>
           </div>
 
           <!-- Pilar 4: Siswa Tercatat Melanggar -->
-          <div class="p-4 sm:p-5 lg:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0">
-            <div class="flex items-center justify-between gap-2 mb-2 sm:mb-3">
-              <span class="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 leading-snug">Siswa Tercatat Melanggar</span>
-              <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 flex items-center justify-center text-xs sm:text-sm shrink-0">
+          <div class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 leading-snug truncate">Siswa Melanggar</span>
+              <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 flex items-center justify-center text-xs shrink-0">
                 <i class="fa-solid fa-user-shield"></i>
               </span>
             </div>
-            <div class="font-display font-bold text-2xl sm:text-3xl lg:text-4xl text-slate-900 dark:text-white leading-tight tabular-nums">
+            <div class="font-mono font-bold text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight tabular-nums">
               {{ stats.uniqueStudentsViolated }}
             </div>
-            <div class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+            <div class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">
               Siswa dengan catatan pelanggaran
             </div>
           </div>
         </section>
 
         <!-- Grid Diagram Baris 1: Tren Bulanan + Pie Diagram Bidang Layanan -->
-        <section class="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6 min-w-0 max-w-full">
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 min-w-0 max-w-full">
           <!-- Tren Bulanan Layanan & Pelanggaran -->
-          <div class="xl:col-span-7 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-w-0 max-w-full overflow-hidden">
+          <div class="lg:col-span-7 p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-w-0 max-w-full overflow-hidden">
             <div class="border-b border-slate-200 dark:border-slate-800 pb-3.5 mb-5 flex items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
                 <span class="w-9 h-9 rounded-xl bg-[#E0F2FE] text-[#0369A1] dark:bg-sky-950/60 dark:text-sky-300 flex items-center justify-center shrink-0 text-sm">
@@ -280,7 +280,7 @@
           </div>
 
           <!-- Pie Diagram: Layanan BK yang Sudah Dilakukan -->
-          <div class="xl:col-span-5 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-w-0 max-w-full overflow-hidden">
+          <div class="lg:col-span-5 p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-w-0 max-w-full overflow-hidden">
             <div class="border-b border-slate-200 dark:border-slate-800 pb-3.5 mb-4 flex items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
                 <span class="w-9 h-9 rounded-xl bg-[#D1FAE5] text-[#047857] dark:bg-emerald-950/60 dark:text-emerald-300 flex items-center justify-center shrink-0 text-sm">
@@ -319,16 +319,16 @@
                   <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: item.color }"></span>
                   <span class="truncate">{{ item.label }}</span>
                 </span>
-                <span class="font-bold text-slate-900 dark:text-white shrink-0">{{ item.count }}</span>
+                <span class="font-mono font-bold text-slate-900 dark:text-white shrink-0 tabular-nums">{{ item.count }}</span>
               </div>
             </div>
           </div>
         </section>
 
         <!-- Grid Diagram Baris 2: Pie Statistik Pelanggaran + Top Pelanggaran Tersering -->
-        <section class="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6 min-w-0 max-w-full">
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 min-w-0 max-w-full">
           <!-- Pie Diagram: Statistik Pelanggaran per Bidang -->
-          <div class="xl:col-span-5 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-w-0 max-w-full overflow-hidden">
+          <div class="lg:col-span-5 p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-w-0 max-w-full overflow-hidden">
             <div class="border-b border-slate-200 dark:border-slate-800 pb-3.5 mb-4 flex items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
                 <span class="w-9 h-9 rounded-xl bg-rose-100 text-[#BE123C] dark:bg-rose-950/60 dark:text-rose-300 flex items-center justify-center shrink-0 text-sm">
@@ -377,7 +377,7 @@
           </div>
 
           <!-- Top Pelanggaran Paling Sering Terjadi -->
-          <div class="xl:col-span-7 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-w-0">
+          <div class="lg:col-span-7 p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-w-0">
             <div class="border-b border-slate-200 dark:border-slate-800 pb-3.5 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
                 <span class="w-9 h-9 rounded-xl bg-[#FEF3C7] text-[#92400E] dark:bg-amber-950/60 dark:text-amber-300 flex items-center justify-center shrink-0 text-sm">
@@ -451,9 +451,9 @@
         </section>
 
         <!-- Baris Bawah: Sebaran Jenjang Kelas + Rekap Aktivitas per Guru BK -->
-        <section class="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6 min-w-0 max-w-full">
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 min-w-0 max-w-full">
           <!-- Sebaran per Jenjang Kelas -->
-          <div class="xl:col-span-4 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-w-0">
+          <div class="lg:col-span-4 p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-w-0">
             <div class="border-b border-slate-200 dark:border-slate-800 pb-3.5 mb-4 flex items-center gap-3">
               <span class="w-9 h-9 rounded-xl bg-[#FEF3C7] text-[#92400E] dark:bg-amber-950/60 dark:text-amber-300 flex items-center justify-center shrink-0 text-sm">
                 <i class="fa-solid fa-school"></i>
@@ -468,15 +468,15 @@
               </div>
             </div>
 
-            <div class="space-y-3.5 flex-1">
+            <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3 flex-1">
               <div
                 v-for="grade in gradeBreakdown"
                 :key="grade.label"
-                class="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800"
+                class="p-4 rounded-2xl bg-slate-50/70 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800"
               >
                 <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mb-2">
                   <span>{{ grade.label }}</span>
-                  <span class="px-2.5 py-0.5 rounded-full text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  <span class="px-2 py-0.5 rounded-md font-mono text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">
                     {{ grade.total }} catatan
                   </span>
                 </div>
@@ -510,7 +510,7 @@
           </div>
 
           <!-- Rekap Aktivitas per Guru BK -->
-          <div class="xl:col-span-8 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-w-0">
+          <div class="lg:col-span-8 p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-w-0">
             <div class="border-b border-slate-200 dark:border-slate-800 pb-3.5 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
                 <span class="w-9 h-9 rounded-xl bg-[#E0F2FE] text-[#0369A1] dark:bg-sky-950/60 dark:text-sky-300 flex items-center justify-center shrink-0 text-sm">
@@ -540,53 +540,89 @@
               Belum ada data catatan atau pelanggaran pada periode filter yang dipilih.
             </div>
 
-            <div v-else class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="border-b border-slate-200 dark:border-slate-800 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-800/40">
-                    <th class="py-3.5 px-4 rounded-tl-xl">Guru BK</th>
-                    <th class="py-3.5 px-3 text-center">Layanan BK</th>
-                    <th class="py-3.5 px-3 text-center">Pelanggaran</th>
-                    <th class="py-3.5 px-3 text-center">Total Catatan</th>
-                    <th class="py-3.5 px-4 text-center rounded-tr-xl">Siswa Ditangani</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
-                  <tr
-                    v-for="row in counselorSummary"
-                    :key="row.name"
-                    class="hover:bg-sky-50/40 dark:hover:bg-slate-800/40 transition-colors"
-                  >
-                    <td class="py-3.5 px-4">
-                      <div class="flex items-center gap-3">
-                        <div class="w-8 h-8 rounded-lg bg-[#0369A1] text-white text-xs font-bold flex items-center justify-center shrink-0">
-                          {{ getInitials(row.name) }}
-                        </div>
-                        <span class="font-semibold text-slate-800 dark:text-slate-100">{{ row.name }}</span>
+            <template v-else>
+              <!-- Mobile Bento Cards (< sm) -->
+              <div class="sm:hidden grid grid-cols-1 gap-3">
+                <div
+                  v-for="row in counselorSummary"
+                  :key="'m-' + row.name"
+                  class="p-3.5 rounded-2xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-2.5"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <div class="w-8 h-8 rounded-lg bg-[#0369A1] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                        {{ getInitials(row.name) }}
                       </div>
-                    </td>
-                    <td class="py-3.5 px-3 text-center">
-                      <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
-                        {{ row.catatan }}
-                      </span>
-                    </td>
-                    <td class="py-3.5 px-3 text-center">
-                      <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/60 text-[#BE123C] dark:text-rose-300 border border-rose-200/80 dark:border-rose-800">
-                        {{ row.pelanggaran }}
-                      </span>
-                    </td>
-                    <td class="py-3.5 px-3 text-center font-display font-bold text-base text-slate-900 dark:text-white">
-                      {{ row.total }}
-                    </td>
-                    <td class="py-3.5 px-4 text-center">
-                      <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 dark:bg-sky-950/60 text-[#0369A1] dark:text-sky-300 border border-sky-200/80 dark:border-sky-800">
-                        {{ row.uniqueStudents }}
-                      </span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+                      <span class="font-display font-bold text-sm text-slate-800 dark:text-slate-100 truncate">{{ row.name }}</span>
+                    </div>
+                    <span class="font-mono text-xs font-bold text-slate-900 dark:text-white tabular-nums shrink-0">Total: {{ row.total }}</span>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2 font-mono text-[11px] text-center">
+                    <div class="p-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 text-[#047857] dark:text-emerald-300">
+                      <span class="block text-[9px] uppercase opacity-75">Layanan</span>
+                      <strong class="text-sm tabular-nums">{{ row.catatan }}</strong>
+                    </div>
+                    <div class="p-2 rounded-xl bg-rose-50/80 dark:bg-rose-950/40 text-[#BE123C] dark:text-rose-300">
+                      <span class="block text-[9px] uppercase opacity-75">Kasus</span>
+                      <strong class="text-sm tabular-nums">{{ row.pelanggaran }}</strong>
+                    </div>
+                    <div class="p-2 rounded-xl bg-sky-50/80 dark:bg-sky-950/40 text-[#0369A1] dark:text-sky-300">
+                      <span class="block text-[9px] uppercase opacity-75">Siswa</span>
+                      <strong class="text-sm tabular-nums">{{ row.uniqueStudents }}</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Desktop & Tablet Table (sm+) -->
+              <div class="hidden sm:block overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-200 dark:border-slate-800 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-800/40">
+                      <th class="py-3.5 px-4 rounded-tl-xl">Guru BK</th>
+                      <th class="py-3.5 px-3 text-center">Layanan BK</th>
+                      <th class="py-3.5 px-3 text-center">Pelanggaran</th>
+                      <th class="py-3.5 px-3 text-center">Total Catatan</th>
+                      <th class="py-3.5 px-4 text-center rounded-tr-xl">Siswa Ditangani</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                    <tr
+                      v-for="row in counselorSummary"
+                      :key="row.name"
+                      class="hover:bg-sky-50/40 dark:hover:bg-slate-800/40 transition-colors"
+                    >
+                      <td class="py-3.5 px-4">
+                        <div class="flex items-center gap-3">
+                          <div class="w-8 h-8 rounded-lg bg-[#0369A1] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                            {{ getInitials(row.name) }}
+                          </div>
+                          <span class="font-display font-semibold text-slate-800 dark:text-slate-100">{{ row.name }}</span>
+                        </div>
+                      </td>
+                      <td class="py-3.5 px-3 text-center">
+                        <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2.5 py-1 rounded-md font-mono text-xs font-bold tabular-nums bg-emerald-50 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
+                          {{ row.catatan }}
+                        </span>
+                      </td>
+                      <td class="py-3.5 px-3 text-center">
+                        <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2.5 py-1 rounded-md font-mono text-xs font-bold tabular-nums bg-rose-50 dark:bg-rose-950/60 text-[#BE123C] dark:text-rose-300 border border-rose-200/80 dark:border-rose-800">
+                          {{ row.pelanggaran }}
+                        </span>
+                      </td>
+                      <td class="py-3.5 px-3 text-center font-mono font-bold text-base text-slate-900 dark:text-white tabular-nums">
+                        {{ row.total }}
+                      </td>
+                      <td class="py-3.5 px-4 text-center">
+                        <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2.5 py-1 rounded-md font-mono text-xs font-bold tabular-nums bg-sky-50 dark:bg-sky-950/60 text-[#0369A1] dark:text-sky-300 border border-sky-200/80 dark:border-sky-800">
+                          {{ row.uniqueStudents }}
+                        </span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </template>
           </div>
         </section>
       </template>

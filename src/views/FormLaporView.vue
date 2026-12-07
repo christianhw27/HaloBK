@@ -146,14 +146,14 @@ async function handleSubmit() {
   <div class="max-w-5xl space-y-6">
     
     <!-- Header Halaman -->
-    <section class="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-      <p class="text-[11px] font-semibold uppercase tracking-wider text-[#0369A1] dark:text-sky-400">
+    <section class="p-5 sm:p-7 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+      <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0369A1] dark:text-sky-400">
         Cerita &amp; Jejak Alumni &bull; SMAN 2 Ngawi
       </p>
-      <h1 class="font-display font-bold text-2xl sm:text-[1.75rem] text-slate-900 dark:text-white tracking-tight mt-1.5">
+      <h1 class="font-display font-extrabold text-2xl sm:text-[26px] text-slate-900 dark:text-white tracking-tight mt-1.5">
         Formulir Lapor Diri Alumni
       </h1>
-      <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed max-w-3xl">
+      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed max-w-3xl">
         Catat studi lanjut atau karir Anda sebagai referensi bagi adik kelas dan pemetaan Tracer Study SMADA Ngawi.
       </p>
     </section>
@@ -161,7 +161,7 @@ async function handleSubmit() {
     <!-- PEMBERITAHUAN KHUSUS SISWA AKTIF (TIDAK BISA MENGISI FORMULIR LAPOR DIRI) -->
     <div
       v-if="isSiswaAktif"
-      class="p-8 sm:p-10 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-5"
+      class="p-8 sm:p-10 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-5"
     >
       <div class="w-14 h-14 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 flex items-center justify-center mx-auto text-xl">
         <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
@@ -225,7 +225,7 @@ async function handleSubmit() {
     <form
       v-else
       @submit.prevent="handleSubmit"
-      class="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6"
+      class="p-5 sm:p-7 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6"
     >
       <!-- Bagian 1: Identitas Alumni (Otomatis dari Akun) -->
       <fieldset class="space-y-4">

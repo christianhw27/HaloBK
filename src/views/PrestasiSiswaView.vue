@@ -155,38 +155,57 @@ function statusBadge(status) {
     <Toast ref="toast" />
     <ConfirmModal ref="confirmModal" />
 
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-      <!-- Header -->
-      <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div class="flex items-start gap-3.5">
-          <div class="w-12 h-12 rounded-2xl bg-sky-100 text-[#0284C7] dark:bg-sky-950 dark:text-sky-300 flex items-center justify-center text-xl shrink-0">
-            <i class="fa-solid fa-trophy"></i>
-          </div>
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <!-- Bento Header: Judul (8 cols) + Kuota Sertifikat (4 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+        <section class="lg:col-span-8 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 flex flex-col justify-between gap-3">
           <div>
-            <h1 class="font-display font-extrabold text-xl sm:text-2xl text-slate-900 dark:text-white">
+            <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-700 dark:text-amber-400">
+              Portofolio Prestasi &bull; SMA Negeri 2 Ngawi
+            </p>
+            <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white tracking-tight mt-1">
               Prestasi &amp; Sertifikat Siswa
             </h1>
-            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
               Catat prestasi kejuaraan kamu di sini. Sertifikat yang di-ACC Guru BK otomatis terhubung ke Portal Siswa Eligible.
             </p>
           </div>
-        </div>
+        </section>
 
-        <div class="flex items-center gap-2 shrink-0 self-start sm:self-center">
-          <span
-            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border"
-            :class="isLimitReached
-              ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
-              : 'bg-sky-50 text-[#0369A1] border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800'"
-          >
-            <i class="fa-solid fa-award"></i>
-            <span>{{ myCount }} / 5 Sertifikat</span>
-          </span>
-        </div>
-      </section>
+        <section class="lg:col-span-4 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Kuota Sertifikat
+            </span>
+            <span
+              class="px-2 py-0.5 rounded-md font-mono text-[11px] font-semibold border"
+              :class="isLimitReached
+                ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800'
+                : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'"
+            >
+              {{ isLimitReached ? 'Penuh' : 'Tersedia' }}
+            </span>
+          </div>
+
+          <div class="flex items-baseline gap-1.5">
+            <span class="font-mono font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white tabular-nums">
+              {{ myCount }}
+            </span>
+            <span class="font-mono text-sm font-semibold text-slate-400 tabular-nums">/ 5 Sertifikat</span>
+          </div>
+
+          <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div
+              class="h-full rounded-full transition-all duration-300"
+              :class="isLimitReached ? 'bg-rose-500' : 'bg-amber-500'"
+              :style="{ width: `${Math.min(100, (myCount / 5) * 100)}%` }"
+            ></div>
+          </div>
+        </section>
+      </div>
 
       <!-- Form Input Prestasi -->
-      <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 space-y-5">
+      <section class="rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
@@ -283,9 +302,9 @@ function statusBadge(status) {
               v-else
               type="button"
               @click="showSourcePicker = true"
-              class="w-full sm:w-auto min-w-[260px] flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-[#0284C7] hover:bg-sky-50/50 dark:hover:bg-sky-950/20 text-sm font-semibold text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
+              class="w-full sm:w-auto min-w-[260px] flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-amber-500 hover:bg-amber-50/50 dark:hover:bg-amber-950/20 text-sm font-semibold text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
             >
-              <i class="fa-solid fa-cloud-arrow-up text-[#0284C7]"></i>
+              <i class="fa-solid fa-cloud-arrow-up text-amber-600"></i>
               <span>Upload Foto Sertifikat</span>
             </button>
           </div>
@@ -294,7 +313,7 @@ function statusBadge(status) {
             <button
               type="submit"
               :disabled="isSubmitting || !formTitle.trim() || !formOrganizer.trim() || !selectedFile"
-              class="px-6 py-2.5 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white font-bold text-sm shadow-sm transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+              class="px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-sm transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               <i v-if="isSubmitting" class="fa-solid fa-spinner fa-spin"></i>
               <i v-else class="fa-solid fa-paper-plane"></i>
@@ -305,11 +324,16 @@ function statusBadge(status) {
       </section>
 
       <!-- Daftar & Filter Prestasi Saya -->
-      <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 space-y-5">
+      <section class="rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-            Daftar Prestasi Saya ({{ filteredCertificates.length }})
-          </h2>
+          <div class="flex items-center gap-2.5">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+              Daftar Prestasi Saya
+            </h2>
+            <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-mono text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+              {{ filteredCertificates.length }}
+            </span>
+          </div>
           <span class="text-xs text-slate-500 dark:text-slate-400">
             Menampilkan prestasi milik {{ authStore.userName }}
           </span>
@@ -367,7 +391,7 @@ function statusBadge(status) {
           <article
             v-for="cert in filteredCertificates"
             :key="cert.id"
-            class="rounded-2xl border bg-slate-50/60 dark:bg-slate-800/40 overflow-hidden flex flex-col"
+            class="rounded-[20px] border bg-slate-50/50 dark:bg-slate-800/40 overflow-hidden flex flex-col hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
             :class="cert.status === 'approved'
               ? 'border-emerald-200 dark:border-emerald-800/70'
               : cert.status === 'rejected'

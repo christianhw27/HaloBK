@@ -116,7 +116,7 @@ function toggleDarkMode() {
             <span class="font-display font-bold text-sm text-slate-900 dark:text-white leading-tight block">
               Tracer Study
             </span>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+            <p class="font-mono text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
               Alumni &amp; Jejak Karir
             </p>
           </div>
@@ -136,12 +136,12 @@ function toggleDarkMode() {
       <!-- Kartu Status Akun Pengguna -->
       <div class="p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/30">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
             Masuk Sebagai
           </span>
           <span
             v-if="authStore.userRole !== 'siswa'"
-            class="text-[11px] font-semibold px-2 py-0.5 rounded-md border"
+            class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md border"
             :class="authStore.userRole === 'admin'
               ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
               : 'bg-sky-50 text-[#0369A1] border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800'"
@@ -161,7 +161,7 @@ function toggleDarkMode() {
           </div>
           <span
             v-if="authStore.userRole !== 'siswa'"
-            class="text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0"
+            class="font-mono text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0"
           >
             {{ authStore.userRole === 'admin' ? 'Pengelola' : 'Tamu' }}
           </span>
@@ -170,7 +170,7 @@ function toggleDarkMode() {
 
       <!-- Menu Navigasi Utama Tracer Study -->
       <nav class="p-3.5 space-y-1 flex-1" aria-label="Menu Tracer Study">
-        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-2.5 py-1.5">
+        <div class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500 px-2.5 py-1.5">
           Menu Tracer Study
         </div>
 
@@ -254,7 +254,7 @@ function toggleDarkMode() {
           </div>
           <span
             v-if="alumniStore.totalPendingCount > 0"
-            class="px-2 py-0.5 rounded-md text-xs font-bold tabular-nums"
+            class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold tabular-nums"
             :class="route.path === '/verifikasi'
               ? 'bg-[#0369A1] text-white'
               : 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'"

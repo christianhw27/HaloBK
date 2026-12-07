@@ -79,21 +79,21 @@ async function handleReject(id, name) {
 
     <template v-else>
       <!-- Header Panel Verifikasi Guru BK -->
-      <section class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4" aria-labelledby="verification-heading">
+      <section class="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4" aria-labelledby="verification-heading">
         <div>
-          <p class="text-[11px] font-semibold uppercase tracking-wider text-[#0369A1] dark:text-sky-400">
+          <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0369A1] dark:text-sky-400">
             Ruang Kerja Guru BK &bull; Pusat Validasi &amp; ACC
           </p>
-          <h1 id="verification-heading" class="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white tracking-tight mt-1">
+          <h1 id="verification-heading" class="font-display font-extrabold text-xl sm:text-2xl lg:text-[26px] text-slate-900 dark:text-white tracking-tight mt-1">
             Pusat Verifikasi &amp; Persetujuan Data
           </h1>
-          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
             Validasi pengajuan perubahan biodata siswa aktif dan laporan tracer study alumni sebelum masuk ke direktori resmi SMADA.
           </p>
         </div>
 
-        <div class="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/80 text-amber-800 dark:text-amber-300 text-sm font-semibold flex items-center gap-2 self-start sm:self-auto shrink-0 tabular-nums">
-          <span class="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true"></span>
+        <div class="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/80 text-amber-800 dark:text-amber-300 font-mono text-xs sm:text-sm font-semibold flex items-center gap-2 self-start sm:self-auto shrink-0 tabular-nums">
+          <i class="fa-solid fa-clock text-amber-600 dark:text-amber-400 text-xs" aria-hidden="true"></i>
           <span v-if="alumniStore.isLoading" class="inline-block w-24 h-4 bg-amber-200/60 dark:bg-amber-800/50 rounded animate-pulse"></span>
           <span v-else>{{ alumniStore.totalPendingCount }} Menunggu ACC</span>
         </div>
@@ -127,19 +127,19 @@ async function handleReject(id, name) {
       </Transition>
 
       <!-- TAB NAVIGASI VERIFIKASI (SISWA VS ALUMNI) -->
-      <div class="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 w-full max-w-full min-w-0 overflow-x-auto no-scrollbar">
+      <div class="flex items-center gap-1.5 p-1.5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-full min-w-0 overflow-x-auto no-scrollbar">
         <button
           type="button"
           @click="activeTab = 'siswa'"
-          class="px-4 py-2.5 rounded-2xl font-bold text-sm transition-all flex items-center gap-2.5 border"
+          class="px-4 py-2.5 rounded-[14px] font-display font-bold text-xs sm:text-sm transition-all flex items-center gap-2.5 cursor-pointer shrink-0"
           :class="activeTab === 'siswa'
-            ? 'bg-[#0369A1] text-white border-[#0369A1] shadow-xs'
-            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'"
+            ? 'bg-[#0369A1] text-white'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'"
         >
           <i class="fa-solid fa-user-pen text-sm"></i>
           <span>Biodata Siswa Aktif</span>
           <span
-            class="px-2 py-0.5 rounded-full text-xs font-bold"
+            class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold tabular-nums"
             :class="activeTab === 'siswa'
               ? 'bg-white/20 text-white'
               : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'"
@@ -152,15 +152,15 @@ async function handleReject(id, name) {
         <button
           type="button"
           @click="activeTab = 'alumni'"
-          class="px-4 py-2.5 rounded-2xl font-bold text-sm transition-all flex items-center gap-2.5 border"
+          class="px-4 py-2.5 rounded-[14px] font-display font-bold text-xs sm:text-sm transition-all flex items-center gap-2.5 cursor-pointer shrink-0"
           :class="activeTab === 'alumni'
-            ? 'bg-[#0369A1] text-white border-[#0369A1] shadow-xs'
-            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'"
+            ? 'bg-[#0369A1] text-white'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'"
         >
           <i class="fa-solid fa-graduation-cap text-sm"></i>
           <span>Lapor Diri Alumni</span>
           <span
-            class="px-2 py-0.5 rounded-full text-xs font-bold"
+            class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold tabular-nums"
             :class="activeTab === 'alumni'
               ? 'bg-white/20 text-white'
               : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'"
@@ -193,7 +193,7 @@ async function handleReject(id, name) {
           <div
             v-for="item in alumniStore.pendingStudentUpdates"
             :key="item.id"
-            class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4"
+            class="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4"
           >
             <!-- Baris Atas: Identitas Siswa & Waktu Pengajuan -->
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -206,12 +206,12 @@ async function handleReject(id, name) {
                     <h2 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">
                       {{ item.nama }}
                     </h2>
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#FEF3C7] dark:bg-amber-950 text-[#92400E] dark:text-amber-200 border border-amber-300 dark:border-amber-700 flex items-center gap-1">
-                      <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                    <span class="px-2.5 py-0.5 rounded-md font-mono text-[11px] font-bold bg-[#FEF3C7] dark:bg-amber-950 text-[#92400E] dark:text-amber-200 border border-amber-300 dark:border-amber-700 flex items-center gap-1.5">
+                      <i class="fa-solid fa-clock text-amber-600 dark:text-amber-400 text-[10px]" aria-hidden="true"></i>
                       <span>Menunggu ACC</span>
                     </span>
                   </div>
-                  <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p class="font-mono text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                     NIS: <strong>{{ item.nis }}</strong> &bull; Kelas: <strong>{{ item.kelas }}</strong> &bull; Angkatan 61 (Lulusan {{ item.tahun_lulus }}) &bull; Diajukan: {{ item.submittedAt }}
                   </p>
                 </div>

@@ -238,14 +238,14 @@ onUnmounted(() => {
       <div class="flex items-center justify-between pb-1">
         <router-link
           to="/"
-          class="inline-flex items-center gap-2 text-sm font-semibold text-[#0369A1] dark:text-sky-400 hover:underline py-1 group"
+          class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#0369A1] dark:text-sky-400 hover:underline py-1 group"
         >
           <i class="fa-solid fa-arrow-left text-xs group-hover:-translate-x-1 transition-transform"></i>
           <span>Kembali ke Portal Berita</span>
         </router-link>
 
-        <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">
-          Studio Berita &bull; Akses Khusus Guru BK &amp; Admin
+        <span class="font-mono text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+          Studio Berita &bull; Guru BK &amp; Admin
         </span>
       </div>
 
@@ -260,80 +260,96 @@ onUnmounted(() => {
 
       <!-- Area Manajemen Berita (Khusus Guru BK / Admin) -->
       <template v-else>
-      <!-- Header Halaman & Aksi Utama -->
-      <header class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div>
-          <p class="text-[11px] font-semibold uppercase tracking-wider text-[#BE123C] dark:text-rose-400">
-            Studio Berita BK SMADA
-          </p>
-          <h1 class="font-display font-bold text-2xl sm:text-3xl text-slate-900 dark:text-white tracking-tight mt-1">
-            Kelola Cerita &amp; Berita Portal
-          </h1>
-          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-1">
-            Publikasikan kabar kampus, info beasiswa, agenda BK, dan prestasi alumni yang tampil di halaman depan.
-          </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2.5">
-          <router-link
-            to="/"
-            class="min-h-[42px] px-3.5 py-2 rounded-xl border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-sky-50 dark:hover:bg-slate-800 text-[#0369A1] dark:text-sky-300 text-sm font-semibold inline-flex items-center gap-2 transition-colors"
-          >
-            <i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i>
-            <span>Lihat Portal Publik</span>
-          </router-link>
-
-          <button
-            type="button"
-            @click="newsStore.fetchNews()"
-            :disabled="newsStore.isLoading"
-            class="min-h-[42px] px-3.5 py-2 rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-[#F1F5F9] dark:hover:bg-slate-800 text-[#334155] dark:text-slate-200 text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-60 transition-colors"
-          >
-            <i class="fa-solid fa-rotate-right" :class="{ 'fa-spin': newsStore.isLoading }" aria-hidden="true"></i>
-            <span>Muat Ulang</span>
-          </button>
-
-          <button
-            type="button"
-            @click="openCreateModal"
-            class="min-h-[42px] px-4 py-2 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white text-sm sm:text-base font-semibold inline-flex items-center gap-2 shadow-sm transition-colors"
-          >
-            <i class="fa-solid fa-plus" aria-hidden="true"></i>
-            <span>Tulis Berita Baru</span>
-          </button>
-        </div>
-      </header>
-
-      <!-- KARTU PENGATURAN RUNNING TEXT INFO TERKINI -->
-      <section aria-label="Pengaturan Teks Berjalan" class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl bg-[#F59E0B] text-slate-950 flex items-center justify-center shrink-0 font-bold shadow-xs">
-            <i class="fa-solid fa-bullhorn text-base" aria-hidden="true"></i>
+      <!-- Bento Top Row: Header Studio (7 cols) + Pengaturan Running Text (5 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+        <header class="lg:col-span-7 p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-5">
+          <div>
+            <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#BE123C] dark:text-rose-400">
+              Studio Berita BK SMADA
+            </p>
+            <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white tracking-tight mt-1">
+              Kelola Cerita &amp; Berita Portal
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+              Publikasikan kabar kampus, info beasiswa, agenda BK, dan prestasi alumni yang tampil di halaman depan.
+            </p>
           </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400">
-                Running Text Beranda (Info Terkini)
-              </span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200/80 text-amber-950 dark:bg-amber-950 dark:text-amber-200">
+
+          <div class="flex flex-wrap items-center gap-2.5 pt-1">
+            <button
+              type="button"
+              @click="openCreateModal"
+              class="min-h-[40px] px-4 py-2 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+            >
+              <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
+              <span>Tulis Berita Baru</span>
+            </button>
+
+            <router-link
+              to="/"
+              class="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+            >
+              <i class="fa-solid fa-arrow-up-right-from-square text-xs text-slate-400" aria-hidden="true"></i>
+              <span>Portal Publik</span>
+            </router-link>
+
+            <button
+              type="button"
+              @click="newsStore.fetchNews()"
+              :disabled="newsStore.isLoading"
+              class="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-60 transition-colors"
+            >
+              <i class="fa-solid fa-rotate-right text-xs text-slate-400" :class="{ 'fa-spin': newsStore.isLoading }" aria-hidden="true"></i>
+              <span>Muat Ulang</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- KARTU BENTO: PENGATURAN RUNNING TEXT INFO TERKINI -->
+        <section aria-label="Pengaturan Teks Berjalan" class="lg:col-span-5 p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-4">
+          <div class="space-y-3 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200/80 dark:border-amber-800 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-bullhorn text-xs" aria-hidden="true"></i>
+                </span>
+                <div>
+                  <h2 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                    Running Text Beranda
+                  </h2>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                    Ticker informasi di atas portal publik
+                  </p>
+                </div>
+              </div>
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800 font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                 Live
               </span>
             </div>
-            <p class="text-sm font-medium text-slate-800 dark:text-slate-200 truncate max-w-xl lg:max-w-3xl mt-0.5" :title="newsStore.tickerText">
-              {{ newsStore.tickerText }}
-            </p>
-          </div>
-        </div>
 
-        <button
-          type="button"
-          @click="isTickerModalOpen = true"
-          class="shrink-0 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-xs transition-colors"
-        >
-          <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
-          <span>Ubah Teks Berjalan</span>
-        </button>
-      </section>
+            <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 rounded-xl px-3.5 py-3">
+              <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed break-words">
+                {{ newsStore.tickerText }}
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-1">
+            <span class="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline">
+              Otomatis berjalan di beranda
+            </span>
+            <button
+              type="button"
+              @click="isTickerModalOpen = true"
+              class="w-full sm:w-auto min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors sm:ml-auto"
+            >
+              <i class="fa-solid fa-pen-to-square text-xs" aria-hidden="true"></i>
+              <span>Ubah Teks Berjalan</span>
+            </button>
+          </div>
+        </section>
+      </div>
 
       <!-- Banner Feedback Operasi CRUD -->
       <div
@@ -428,69 +444,69 @@ onUnmounted(() => {
         </button>
       </div>
 
-      <!-- 4 Kartu Ringkasan KPI -->
+      <!-- 4 Kartu Ringkasan KPI (Bento) -->
       <section aria-label="Statistik Artikel Berita" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-[20px] border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-sm font-semibold text-slate-600 dark:text-slate-400">Total Artikel</span>
-            <span class="w-8 h-8 rounded-lg bg-sky-50 text-[#0369A1] dark:bg-sky-950/60 dark:text-sky-300 flex items-center justify-center">
-              <i class="fa-solid fa-layer-group text-sm" aria-hidden="true"></i>
+            <span class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">Total Artikel</span>
+            <span class="w-8 h-8 rounded-xl bg-sky-50 text-[#0369A1] dark:bg-sky-950/60 dark:text-sky-300 flex items-center justify-center">
+              <i class="fa-solid fa-layer-group text-xs" aria-hidden="true"></i>
             </span>
           </div>
-          <p class="font-display font-bold text-2xl sm:text-3xl text-slate-900 dark:text-white tabular-nums">
+          <p class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white tabular-nums">
             {{ newsStore.newsStats.total }}
           </p>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-[20px] border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-sm font-semibold text-slate-600 dark:text-slate-400">Sedang Tayang</span>
-            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-[#047857] dark:bg-emerald-950/60 dark:text-emerald-300 flex items-center justify-center">
-              <i class="fa-solid fa-globe text-sm" aria-hidden="true"></i>
+            <span class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">Sedang Tayang</span>
+            <span class="w-8 h-8 rounded-xl bg-emerald-50 text-[#047857] dark:bg-emerald-950/60 dark:text-emerald-300 flex items-center justify-center">
+              <i class="fa-solid fa-globe text-xs" aria-hidden="true"></i>
             </span>
           </div>
-          <p class="font-display font-bold text-2xl sm:text-3xl text-[#047857] dark:text-emerald-400 tabular-nums">
+          <p class="font-display font-extrabold text-2xl sm:text-3xl text-[#047857] dark:text-emerald-400 tabular-nums">
             {{ newsStore.newsStats.published }}
           </p>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-[20px] border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-sm font-semibold text-slate-600 dark:text-slate-400">Headline Utama</span>
-            <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 flex items-center justify-center">
-              <i class="fa-solid fa-thumbtack text-sm" aria-hidden="true"></i>
+            <span class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">Headline Utama</span>
+            <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 flex items-center justify-center">
+              <i class="fa-solid fa-thumbtack text-xs" aria-hidden="true"></i>
             </span>
           </div>
-          <p class="font-display font-bold text-2xl sm:text-3xl text-amber-700 dark:text-amber-400 tabular-nums">
+          <p class="font-display font-extrabold text-2xl sm:text-3xl text-amber-700 dark:text-amber-400 tabular-nums">
             {{ newsStore.newsStats.featured }}
           </p>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-[20px] border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-sm font-semibold text-slate-600 dark:text-slate-400">Draft Tersimpan</span>
-            <span class="w-8 h-8 rounded-lg bg-rose-50 text-[#BE123C] dark:bg-rose-950/60 dark:text-rose-300 flex items-center justify-center">
-              <i class="fa-solid fa-file-pen text-sm" aria-hidden="true"></i>
+            <span class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">Draft Tersimpan</span>
+            <span class="w-8 h-8 rounded-xl bg-rose-50 text-[#BE123C] dark:bg-rose-950/60 dark:text-rose-300 flex items-center justify-center">
+              <i class="fa-solid fa-file-pen text-xs" aria-hidden="true"></i>
             </span>
           </div>
-          <p class="font-display font-bold text-2xl sm:text-3xl text-[#BE123C] dark:text-rose-400 tabular-nums">
+          <p class="font-display font-extrabold text-2xl sm:text-3xl text-[#BE123C] dark:text-rose-400 tabular-nums">
             {{ newsStore.newsStats.draft }}
           </p>
         </div>
       </section>
 
       <!-- Bilah Filter & Pencarian -->
-      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-[#E2E8F0] dark:border-slate-800 p-4 shadow-[var(--shadow-sm)]">
+      <section class="bg-white dark:bg-slate-900 rounded-[20px] border border-slate-200 dark:border-slate-800 p-4">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
           <div class="md:col-span-5 relative">
             <label for="admin-news-search" class="sr-only">Cari berita</label>
-            <i class="fa-solid fa-magnifying-glass text-sm text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+            <i class="fa-solid fa-magnifying-glass text-xs text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true"></i>
             <input
               id="admin-news-search"
               v-model="searchQuery"
               type="search"
               placeholder="Cari judul, ringkasan, atau penulis..."
-              class="w-full min-h-[42px] pl-10 pr-3 py-2 text-sm sm:text-base bg-slate-50 dark:bg-slate-800/80 border border-[#CBD5E1] dark:border-slate-700 rounded-[10px] text-[#0F172A] dark:text-white focus:outline-none focus:border-[#0284C7] focus:ring-4 focus:ring-sky-600/20"
+              class="w-full min-h-[42px] pl-9 pr-3 py-2 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-[#0F172A] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-sky-500/20 transition-colors"
             />
           </div>
 
@@ -533,7 +549,7 @@ onUnmounted(() => {
             </button>
             <span
               v-else
-              class="text-sm font-medium text-[#64748B] dark:text-slate-400 tabular-nums"
+              class="font-mono text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums"
             >
               {{ filteredNewsList.length }} artikel
             </span>
@@ -612,19 +628,19 @@ onUnmounted(() => {
       <!-- Daftar Berita: Tabel Desktop & Kartu Mobile -->
       <section v-else class="space-y-4">
         <!-- Tabel Desktop (md ke atas) -->
-        <div class="hidden md:block bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="hidden md:block bg-white dark:bg-slate-900 rounded-[20px] border border-slate-200 dark:border-slate-800 overflow-hidden">
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
-                <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/40 text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  <th class="py-3.5 px-4">Artikel & Gambar</th>
+                <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/40 font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <th class="py-3.5 px-4">Artikel &amp; Gambar</th>
                   <th class="py-3.5 px-3 w-40">Kategori</th>
                   <th class="py-3.5 px-3 w-36">Status Tayang</th>
                   <th class="py-3.5 px-3 w-36">Headline</th>
                   <th class="py-3.5 px-4 text-right w-40">Aksi</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-sm sm:text-base">
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
                 <tr
                   v-for="item in filteredNewsList"
                   :key="item.id"
@@ -653,19 +669,19 @@ onUnmounted(() => {
                         <button
                           type="button"
                           @click="openPreviewModal(item)"
-                          class="text-left font-display font-bold text-base text-[#0F172A] dark:text-white hover:text-[#0369A1] dark:hover:text-sky-400 line-clamp-1 transition-colors"
+                          class="text-left font-editorial font-semibold text-base sm:text-lg text-[#0F172A] dark:text-white hover:text-[#0369A1] dark:hover:text-sky-400 line-clamp-1 leading-snug transition-colors"
                         >
                           {{ item.title }}
                         </button>
-                        <p class="text-sm text-slate-600 dark:text-slate-400 line-clamp-1 mt-0.5">
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 line-clamp-1 mt-0.5">
                           {{ item.summary }}
                         </p>
-                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1.5 text-xs text-slate-500 dark:text-slate-400">
                           <span>{{ item.author || 'Tim BK SMADA Ngawi' }}</span>
                           <span aria-hidden="true">&bull;</span>
-                          <span>{{ newsStore.formatNewsDate(item.createdAt) }}</span>
+                          <span class="font-mono">{{ newsStore.formatNewsDate(item.createdAt) }}</span>
                           <span aria-hidden="true">&bull;</span>
-                          <span class="tabular-nums">{{ item.views || 0 }} pembaca</span>
+                          <span class="font-mono tabular-nums">{{ item.views || 0 }} pembaca</span>
                         </div>
                       </div>
                     </div>
@@ -757,12 +773,12 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <!-- Kartu Mobile (di bawah md) -->
-        <div class="grid grid-cols-1 gap-3.5 md:hidden">
+        <!-- Kartu Mobile (di bawah md: 1 col di xs, 2 col di sm) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 md:hidden">
           <article
             v-for="item in filteredNewsList"
             :key="item.id"
-            class="bg-white dark:bg-slate-900 rounded-2xl border border-[#E2E8F0] dark:border-slate-800 p-4 shadow-[var(--shadow-sm)] space-y-3"
+            class="bg-white dark:bg-slate-900 rounded-[20px] border border-slate-200 dark:border-slate-800 p-4 space-y-3 flex flex-col justify-between"
           >
             <div class="flex items-start gap-3">
               <div class="w-20 h-16 rounded-xl overflow-hidden shrink-0 border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
@@ -796,10 +812,10 @@ onUnmounted(() => {
                     Headline
                   </span>
                 </div>
-                <h3 class="font-display font-bold text-base text-slate-900 dark:text-white line-clamp-2">
+                <h3 class="font-editorial font-semibold text-base text-slate-900 dark:text-white line-clamp-2 leading-snug">
                   {{ item.title }}
                 </h3>
-                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                <p class="font-mono text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                   {{ newsStore.formatNewsDate(item.createdAt) }} &bull; {{ item.views || 0 }} pembaca
                 </p>
               </div>

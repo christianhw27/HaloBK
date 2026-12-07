@@ -591,28 +591,28 @@ async function handleQuickResetPassword(user) {
 
     <template v-else>
     <!-- Header Halaman Pusat Kelola Data -->
-    <section class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 min-w-0 max-w-full" aria-labelledby="manage-heading">
+    <section class="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 min-w-0 max-w-full" aria-labelledby="manage-heading">
       <div>
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-[#0369A1] dark:text-sky-400">
+        <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0369A1] dark:text-sky-400">
           Kelola Database &amp; Spreadsheet
         </p>
-        <h1 id="manage-heading" class="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white tracking-tight mt-1">
+        <h1 id="manage-heading" class="font-display font-extrabold text-xl sm:text-2xl lg:text-[26px] text-slate-900 dark:text-white tracking-tight mt-1">
           Kelola Data &amp; Excel Alumni
         </h1>
-        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
           Tambah alumni manual, unggah file Excel/CSV secara massal, atau rapikan data yang sudah masuk.
         </p>
       </div>
 
       <div class="flex items-center gap-2 self-start sm:self-auto text-sm flex-wrap">
-        <span class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold tabular-nums">
-          Total Alumni: <strong class="text-[#0369A1] dark:text-sky-400">{{ alumniStore.statistics.total }}</strong>
+        <span class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-mono text-xs font-semibold tabular-nums">
+          TOTAL ALUMNI: <strong class="text-[#0369A1] dark:text-sky-400">{{ alumniStore.statistics.total }}</strong>
         </span>
       </div>
     </section>
 
     <!-- Navigasi Tab Pengelolaan -->
-    <div class="flex overflow-x-auto no-scrollbar items-center gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-semibold w-full max-w-full min-w-0" role="tablist">
+    <div class="flex overflow-x-auto no-scrollbar items-center gap-1.5 p-1.5 bg-white dark:bg-slate-900 rounded-[20px] border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold w-full max-w-full min-w-0" role="tablist">
       
       <!-- 1. Kelola Data (Edit & Hapus Alumni) -->
       <button
@@ -678,13 +678,13 @@ async function handleQuickResetPassword(user) {
     <!-- ======================================================= -->
     <!-- TAB 1: TABEL MANAJEMEN ALUMNI (KELOLA, EDIT & HAPUS)   -->
     <!-- ======================================================= -->
-    <section v-if="activeTab === 'table'" class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+    <section v-if="activeTab === 'table'" class="p-4 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3.5">
         <div>
-          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#0369A1] dark:text-sky-400">
             Data Tracer Study Terverifikasi
           </p>
-          <h2 class="font-display font-semibold text-base sm:text-lg text-slate-900 dark:text-white mt-0.5">
+          <h2 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white mt-0.5">
             Kelola, Perbarui &amp; Hapus Data Alumni
           </h2>
           <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
@@ -801,9 +801,9 @@ async function handleQuickResetPassword(user) {
         </div>
 
         <!-- 2. TAMPILAN DESKTOP: TABEL KOMPREHENSIF (HIDDEN MD:BLOCK) -->
-        <div class="hidden md:block overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+        <div class="hidden md:block overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
           <table class="w-full text-left text-sm">
-            <thead class="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs sm:text-sm border-b border-slate-200 dark:border-slate-700">
+            <thead class="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono font-semibold text-[11px] uppercase tracking-[0.06em] border-b border-slate-200 dark:border-slate-700">
               <tr>
                 <th class="p-3.5 whitespace-nowrap">Nama Alumni</th>
                 <th class="p-3.5 whitespace-nowrap">Kelas / Angkatan</th>

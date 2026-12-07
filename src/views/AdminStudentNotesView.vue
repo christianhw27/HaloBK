@@ -968,14 +968,14 @@ async function confirmDeleteNote() {
           <div class="p-4 border-b border-slate-200 dark:border-slate-800 space-y-2.5 shrink-0 bg-slate-50/50 dark:bg-slate-900">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 flex items-center justify-center text-base shadow-2xs font-bold shrink-0">
+                <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 flex items-center justify-center text-base font-bold shrink-0">
                   <i class="fa-solid fa-book-bookmark"></i>
                 </div>
                 <div class="min-w-0">
-                  <h1 class="font-display font-bold text-sm sm:text-base xl:text-lg text-slate-900 dark:text-white leading-tight">
+                  <h1 class="font-display font-extrabold text-sm sm:text-base xl:text-lg text-slate-900 dark:text-white leading-tight">
                     Buku Catatan Siswa
                   </h1>
-                  <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                  <p class="font-mono text-[11px] text-slate-500 dark:text-slate-400 truncate tabular-nums">
                     {{ filteredStudents.length }} Siswa Tercatat
                   </p>
                 </div>
@@ -1176,14 +1176,14 @@ async function confirmDeleteNote() {
                 </div>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-1.5 min-w-0">
-                    <h3 class="font-bold text-[15px] sm:text-base text-slate-900 dark:text-white truncate">
+                    <h3 class="font-display font-bold text-[15px] text-slate-900 dark:text-white truncate">
                       {{ s.nama }}
                     </h3>
                   </div>
-                  <div class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <div class="flex items-center gap-1.5 font-mono text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                     <span class="font-semibold text-emerald-700 dark:text-emerald-300">{{ s.kelas || 'Siswa' }}</span>
                     <span v-if="s.nisn" class="text-slate-300 dark:text-slate-600">•</span>
-                    <span v-if="s.nisn" class="truncate font-mono text-xs">NISN: {{ s.nisn }}</span>
+                    <span v-if="s.nisn" class="truncate tabular-nums">NISN: {{ s.nisn }}</span>
                   </div>
                 </div>
               </div>
@@ -1191,7 +1191,7 @@ async function confirmDeleteNote() {
               <!-- Badge Jumlah Catatan Siswa -->
               <div class="shrink-0 flex items-center gap-1.5">
                 <span
-                  class="text-xs font-bold px-2 py-0.5 rounded-full border flex items-center gap-1 bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
+                  class="font-mono text-xs font-bold px-2 py-0.5 rounded-md border flex items-center gap-1 bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800 tabular-nums"
                   title="Jumlah catatan konseling"
                 >
                   <i class="fa-solid fa-book-bookmark text-[10px]"></i>
@@ -1767,20 +1767,20 @@ async function confirmDeleteNote() {
 
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2 flex-wrap">
-                      <h2 class="font-bold text-base sm:text-lg lg:text-xl text-slate-900 dark:text-white leading-tight break-words">
+                      <h2 class="font-display font-extrabold text-base sm:text-lg lg:text-xl text-slate-900 dark:text-white leading-tight break-words">
                         {{ selectedStudent.nama }}
                       </h2>
                       <span
                         v-if="selectedStudent.kelas"
-                        class="text-[11px] sm:text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0"
+                        class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0"
                       >
                         {{ selectedStudent.kelas }}
                       </span>
                     </div>
-                    <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                      <span v-if="selectedStudent.nisn" class="font-mono text-xs">NISN: {{ selectedStudent.nisn }}</span>
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
+                      <span v-if="selectedStudent.nisn">NISN: {{ selectedStudent.nisn }}</span>
                       <span v-if="selectedStudent.nisn && selectedStudent.nis" class="text-slate-300 dark:text-slate-600">•</span>
-                      <span v-if="selectedStudent.nis" class="font-mono text-xs">NIS: {{ selectedStudent.nis }}</span>
+                      <span v-if="selectedStudent.nis">NIS: {{ selectedStudent.nis }}</span>
                       <span class="text-slate-300 dark:text-slate-600">•</span>
                       <span class="font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">{{ currentStudentNotes.length }} Catatan Tersimpan</span>
                     </div>
@@ -1816,7 +1816,7 @@ async function confirmDeleteNote() {
             <div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-4 min-h-0 bg-[#F8FAFC] dark:bg-slate-950">
               
               <!-- Info Box Panduan Etika Kerahasiaan BK -->
-              <div class="p-3.5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 text-xs sm:text-sm flex items-start gap-3 shadow-2xs">
+              <div class="p-4 rounded-[20px] bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 text-xs sm:text-sm flex items-start gap-3">
                 <i class="fa-solid fa-user-shield text-amber-600 text-base mt-0.5 shrink-0"></i>
                 <div class="leading-relaxed">
                   <strong class="font-bold block text-amber-950 dark:text-amber-100 mb-0.5">Dossier Rahasia Konseling Siswa</strong>
@@ -1855,14 +1855,14 @@ async function confirmDeleteNote() {
                 <div
                   v-for="note in filteredDossierNotes"
                   :key="note.id"
-                  class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xs space-y-3 transition-all hover:shadow-sm"
+                  class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 transition-colors"
                 >
                   <!-- Baris 1: Kategori + Waktu + Tombol Aksi -->
                   <div class="flex items-start justify-between gap-2.5">
                     <div class="flex items-center gap-2 flex-wrap min-w-0">
                       <!-- Badge Kategori -->
                       <span
-                        class="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider border flex items-center gap-1.5 shrink-0"
+                        class="px-2.5 py-0.5 rounded-md font-mono text-[10px] font-bold uppercase tracking-[0.06em] border flex items-center gap-1.5 shrink-0"
                         :class="getCategoryInfo(note.category).badge"
                       >
                         <i :class="getCategoryInfo(note.category).icon" class="text-[10px]"></i>
@@ -1871,12 +1871,12 @@ async function confirmDeleteNote() {
 
                       <!-- Waktu Dibuat & Modified At -->
                       <div class="flex items-center gap-2 flex-wrap">
-                        <span class="text-xs text-slate-400 dark:text-slate-500 font-semibold tabular-nums">
+                        <span class="font-mono text-[11px] text-slate-400 dark:text-slate-500 font-semibold tabular-nums">
                           {{ formatDateDisplay(note.created_at) }}
                         </span>
                         <span
                           v-if="isNoteModified(note)"
-                          class="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/70 px-2 py-0.5 rounded-md tabular-nums"
+                          class="inline-flex items-center gap-1 font-mono text-[10px] font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/70 px-2 py-0.5 rounded-md tabular-nums"
                           title="Terakhir diperbarui"
                         >
                           <i class="fa-solid fa-pen text-[9px]"></i>
@@ -1907,7 +1907,7 @@ async function confirmDeleteNote() {
                   </div>
 
                   <!-- Judul Catatan -->
-                  <h4 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-snug">
+                  <h4 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-snug">
                     {{ note.title }}
                   </h4>
 

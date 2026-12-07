@@ -145,17 +145,17 @@ function openWhatsApp(phone, name, inst) {
   <div class="space-y-6 w-full max-w-full min-w-0">
     
     <!-- Header Halaman & Filter Pengendali Direktori -->
-    <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden min-w-0 max-w-full" aria-labelledby="directory-heading">
+    <section class="rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden min-w-0 max-w-full" aria-labelledby="directory-heading">
       <!-- Baris 1: Header Judul & Tombol Aksi -->
       <div class="p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200 dark:border-slate-800 min-w-0">
         <div>
-          <p class="text-[11px] font-semibold uppercase tracking-wider text-[#0369A1] dark:text-sky-400">
-            Direktori Alumni • Tracer Study
+          <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0369A1] dark:text-sky-400">
+            Direktori Alumni &bull; Tracer Study
           </p>
-          <h1 id="directory-heading" class="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white tracking-tight mt-1">
+          <h1 id="directory-heading" class="font-display font-extrabold text-xl sm:text-2xl lg:text-[26px] text-slate-900 dark:text-white tracking-tight mt-1">
             Kenalan &amp; Jejak Alumni SMADA
           </h1>
-          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
             Jelajahi tempat kuliah, kampus tujuan, serta kisah karir lulusan SMA Negeri 2 Ngawi.
           </p>
         </div>
@@ -269,22 +269,16 @@ function openWhatsApp(phone, name, inst) {
           :key="cat"
           @click="setCategory(cat)"
           type="button"
-          class="px-3.5 py-1.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all flex items-center gap-2 shrink-0 border"
+          class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all flex items-center gap-2 shrink-0 border cursor-pointer"
           :class="alumniStore.selectedCategory === cat
-            ? 'bg-[#0369A1] text-white border-[#0369A1] font-semibold shadow-xs'
+            ? 'bg-[#0369A1] text-white border-[#0369A1] font-semibold'
             : 'bg-white dark:bg-slate-900 text-[#334155] dark:text-slate-400 border-slate-200/80 dark:border-slate-800 hover:bg-sky-50/70 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'"
         >
-          <span
-            v-if="cat !== 'ALL'"
-            class="w-2 h-2 rounded-full shrink-0"
-            :class="alumniStore.selectedCategory === cat ? 'bg-white/90' : (CATEGORY_COLORS[cat]?.dot || 'bg-slate-400')"
-            aria-hidden="true"
-          ></span>
           <span>{{ cat === 'ALL' ? 'Semua Kategori' : cat }}</span>
           <span
-            class="px-2 py-0.5 rounded-full text-xs font-semibold"
+            class="px-1.5 py-0.5 rounded-md font-mono text-[11px] font-semibold tabular-nums"
             :class="alumniStore.selectedCategory === cat
-              ? 'bg-[#075985] text-white'
+              ? 'bg-white/20 text-white'
               : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'"
           >
             <span v-if="alumniStore.isLoading" class="inline-block w-4 h-2 bg-slate-300/70 dark:bg-slate-700 rounded animate-pulse align-middle"></span>
@@ -371,12 +365,12 @@ function openWhatsApp(phone, name, inst) {
     <!-- KONTEN: Tampilan Grid Kartu (Lebar Optimal 3–4 Kolom di Layar Lebar) -->
     <div
       v-else-if="paginatedList.length > 0 && viewMode === 'grid'"
-      class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4"
+      class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5 sm:gap-4"
     >
       <div
         v-for="alumni in paginatedList"
         :key="alumni.id"
-        class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-colors flex flex-col justify-between"
+        class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-colors flex flex-col justify-between"
         :class="CATEGORY_COLORS[alumni.category]?.cardAccent"
       >
         <div class="space-y-3">
@@ -393,11 +387,11 @@ function openWhatsApp(phone, name, inst) {
                 {{ alumni.name ? alumni.name.charAt(0) : 'A' }}
               </div>
               <div>
-                <h2 class="font-display font-semibold text-base sm:text-lg text-slate-900 dark:text-white leading-tight">
+                <h2 class="font-display font-bold text-base text-slate-900 dark:text-white leading-tight">
                   {{ alumni.name }}
                 </h2>
-                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                  Angkatan {{ alumni.cohort }} &bull; Kelas {{ alumni.classRoom }}<template v-if="alumni.nisn && alumni.nisn !== '-'"> &bull; <span class="font-mono text-sky-600 dark:text-sky-400 font-medium">NISN: {{ alumni.nisn }}</span></template><template v-if="alumni.nis && alumni.nis !== '-'"> &bull; NIS: {{ alumni.nis }}</template>
+                <p class="font-mono text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
+                  Angkatan {{ alumni.cohort }} &bull; Kelas {{ alumni.classRoom }}<template v-if="alumni.nisn && alumni.nisn !== '-'"> &bull; <span class="text-sky-600 dark:text-sky-400 font-medium">NISN: {{ alumni.nisn }}</span></template><template v-if="alumni.nis && alumni.nis !== '-'"> &bull; NIS: {{ alumni.nis }}</template>
                 </p>
               </div>
             </div>
@@ -491,9 +485,9 @@ function openWhatsApp(phone, name, inst) {
     </div>
 
     <!-- KONTEN: Tampilan Tabel Data Institusional (Full Width) -->
-    <div v-else-if="paginatedList.length > 0 && viewMode === 'table'" class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 w-full">
+    <div v-else-if="paginatedList.length > 0 && viewMode === 'table'" class="overflow-x-auto rounded-[20px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 w-full">
       <table class="w-full text-left text-sm">
-        <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 font-semibold text-xs sm:text-sm border-b border-slate-200 dark:border-slate-700">
+        <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 font-mono text-[11px] uppercase tracking-[0.06em] font-semibold border-b border-slate-200 dark:border-slate-700">
           <tr>
             <th class="p-3.5 whitespace-nowrap">Nama Alumni</th>
             <th class="p-3.5 whitespace-nowrap">Kelas / Angkatan</th>

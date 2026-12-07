@@ -226,54 +226,56 @@ async function handleDelete(cert) {
     <AdminOnlyGuard v-if="authStore.userRole !== 'admin'" />
 
     <main v-else class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-      <!-- Header -->
-      <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="flex items-start gap-3.5">
-          <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 flex items-center justify-center text-xl shrink-0">
-            <i class="fa-solid fa-trophy"></i>
-          </div>
+      <!-- Bento Top Row: Header (6 cols) + 4 KPI Tiles (6 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+        <section class="lg:col-span-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 flex flex-col justify-between gap-4">
           <div>
-            <h1 class="font-display font-extrabold text-xl sm:text-2xl text-slate-900 dark:text-white">
-              Data Prestasi &amp; Sertifikat Siswa
+            <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-700 dark:text-amber-400">
+              Validasi Prestasi &bull; Guru BK &amp; Admin
+            </p>
+            <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white tracking-tight mt-1">
+              Data Prestasi &amp; Sertifikat
             </h1>
-            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
-              Validasi (ACC / Tolak) sertifikat unggahan siswa dan tambahkan sertifikat tambahan jika kuota mandiri siswa sudah penuh (5 sertifikat).
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+              Validasi (ACC / Tolak) sertifikat unggahan siswa dan tambahkan sertifikat tambahan jika kuota mandiri (5 sertifikat) sudah penuh.
             </p>
           </div>
-        </div>
 
-        <button
-          type="button"
-          @click="openAddModal"
-          class="px-5 py-2.5 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white font-bold text-sm shadow-sm flex items-center gap-2 shrink-0 self-start md:self-center cursor-pointer"
-        >
-          <i class="fa-solid fa-plus"></i>
-          <span>Tambah Prestasi Siswa</span>
-        </button>
-      </section>
+          <div>
+            <button
+              type="button"
+              @click="openAddModal"
+              class="min-h-[40px] px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-2 transition-colors cursor-pointer"
+            >
+              <i class="fa-solid fa-plus text-xs"></i>
+              <span>Tambah Prestasi Siswa</span>
+            </button>
+          </div>
+        </section>
 
-      <!-- Kartu Ringkasan -->
-      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Prestasi</p>
-          <p class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">{{ stats.total }}</p>
-        </div>
-        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Menunggu ACC</p>
-          <p class="text-2xl font-extrabold text-amber-700 dark:text-amber-400 mt-1 tabular-nums">{{ stats.pending }}</p>
-        </div>
-        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Disetujui (ACC)</p>
-          <p class="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">{{ stats.approved }}</p>
-        </div>
-        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-rose-600">Ditolak</p>
-          <p class="text-2xl font-extrabold text-rose-700 dark:text-rose-400 mt-1 tabular-nums">{{ stats.rejected }}</p>
-        </div>
-      </section>
+        <!-- 4 Bento KPI Tiles (2x2) -->
+        <section aria-label="Statistik Prestasi" class="lg:col-span-6 grid grid-cols-2 gap-3 sm:gap-4">
+          <div class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+            <p class="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Prestasi</p>
+            <p class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-2 tabular-nums">{{ stats.total }}</p>
+          </div>
+          <div class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+            <p class="font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">Menunggu ACC</p>
+            <p class="font-display text-2xl sm:text-3xl font-extrabold text-amber-700 dark:text-amber-400 mt-2 tabular-nums">{{ stats.pending }}</p>
+          </div>
+          <div class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+            <p class="font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Disetujui (ACC)</p>
+            <p class="font-display text-2xl sm:text-3xl font-extrabold text-emerald-700 dark:text-emerald-400 mt-2 tabular-nums">{{ stats.approved }}</p>
+          </div>
+          <div class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+            <p class="font-mono text-[11px] font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">Ditolak</p>
+            <p class="font-display text-2xl sm:text-3xl font-extrabold text-rose-700 dark:text-rose-400 mt-2 tabular-nums">{{ stats.rejected }}</p>
+          </div>
+        </section>
+      </div>
 
       <!-- Filter -->
-      <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+      <section class="rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div class="relative lg:col-span-1">
             <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
@@ -329,11 +331,11 @@ async function handleDelete(cert) {
           Tidak ada data prestasi yang sesuai dengan filter.
         </div>
 
-        <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <article
             v-for="cert in filteredCertificates"
             :key="cert.id"
-            class="rounded-2xl border bg-slate-50/50 dark:bg-slate-800/40 overflow-hidden flex flex-col"
+            class="rounded-[20px] border bg-slate-50/50 dark:bg-slate-800/40 overflow-hidden flex flex-col hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
             :class="cert.status === 'approved'
               ? 'border-emerald-200 dark:border-emerald-800/70'
               : cert.status === 'rejected'

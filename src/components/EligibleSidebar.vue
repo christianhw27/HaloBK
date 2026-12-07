@@ -126,7 +126,7 @@ function selectTab(tabKey) {
             <span class="font-display font-bold text-sm text-slate-900 dark:text-white leading-tight block">
               Siswa Eligible
             </span>
-            <p class="text-[11px] text-purple-700 dark:text-purple-300 font-semibold mt-0.5">
+            <p class="font-mono text-[11px] text-purple-700 dark:text-purple-300 font-medium mt-0.5">
               Seleksi SNBP
             </p>
           </div>
@@ -146,37 +146,37 @@ function selectTab(tabKey) {
       <!-- Kartu Status Akun Pengguna -->
       <div class="p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/30">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-bold text-slate-600 dark:text-slate-400 tracking-wide">
+          <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
             Masuk Sebagai
           </span>
           <span
-            class="text-xs font-bold px-2.5 py-0.5 rounded-full border"
+            class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md border"
             :class="authStore.userRole === 'admin'
-              ? 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-950/80 dark:text-purple-300 dark:border-purple-800'
-              : 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/80 dark:text-amber-300 dark:border-amber-800'"
+              ? 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800'
+              : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'"
           >
             {{ authStore.userRole === 'admin' ? 'Guru BK' : 'Siswa Eligible' }}
           </span>
         </div>
 
-        <div class="w-full py-2.5 px-3.5 rounded-2xl text-sm font-semibold flex items-center justify-between border bg-white dark:bg-slate-900 border-purple-200/80 dark:border-slate-700 text-slate-800 dark:text-slate-200 shadow-2xs">
+        <div class="w-full py-2 px-3 rounded-xl text-sm font-semibold flex items-center justify-between border bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200">
           <div class="flex items-center gap-2 truncate">
             <span
-              class="w-2.5 h-2.5 rounded-full shrink-0"
+              class="w-2 h-2 rounded-full shrink-0"
               :class="authStore.userRole === 'admin' ? 'bg-purple-600' : 'bg-amber-500'"
               aria-hidden="true"
             ></span>
             <span class="truncate font-semibold">{{ authStore.userName }}</span>
           </div>
-          <span class="text-[11px] font-medium px-2 py-0.5 rounded-full text-purple-700 bg-purple-50 dark:text-purple-300 dark:bg-purple-950/50">
+          <span class="font-mono text-[11px] font-medium text-purple-700 dark:text-purple-300 shrink-0">
             {{ eligibleStore.currentAcademicYear }}
           </span>
         </div>
       </div>
 
       <!-- Menu Navigasi Utama Modul Eligible -->
-      <nav class="p-3.5 space-y-1.5 flex-1" aria-label="Menu Modul Eligible">
-        <div class="text-xs font-bold text-slate-400 dark:text-slate-500 tracking-wider uppercase px-2 py-1">
+      <nav class="p-3.5 space-y-1 flex-1" aria-label="Menu Modul Eligible">
+        <div class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500 px-2.5 py-1.5">
           Menu Seleksi SNBP
         </div>
 
@@ -186,23 +186,23 @@ function selectTab(tabKey) {
           <button
             type="button"
             @click="selectTab('siswa')"
-            class="w-full px-3 py-2.5 rounded-2xl text-sm font-semibold flex items-center justify-between transition-all border text-left"
+            class="w-full px-3 py-2 rounded-xl text-sm font-semibold flex items-center justify-between transition-colors border text-left cursor-pointer"
             :class="props.activeTab === 'siswa'
-              ? 'bg-purple-100 text-purple-900 border-purple-300 dark:bg-purple-950/70 dark:text-purple-200 dark:border-purple-800 shadow-2xs font-bold'
-              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-purple-50/70 dark:hover:bg-slate-800/80 hover:text-purple-700 dark:hover:text-purple-300'"
+              ? 'bg-purple-50 text-purple-800 border-purple-200 dark:bg-purple-950/60 dark:text-purple-200 dark:border-purple-800'
+              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'"
           >
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-3 min-w-0">
               <span
-                class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+                class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors"
                 :class="props.activeTab === 'siswa'
                   ? 'bg-purple-700 text-white'
-                  : 'bg-purple-100/80 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300'"
+                  : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'"
               >
-                <i class="fa-solid fa-users-gear text-sm" aria-hidden="true"></i>
+                <i class="fa-solid fa-users-gear text-xs" aria-hidden="true"></i>
               </span>
-              <span>Daftar Siswa &amp; Kuota</span>
+              <span class="truncate">Daftar Siswa &amp; Kuota</span>
             </div>
-            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-white dark:bg-slate-800 border border-purple-200 dark:border-slate-700 text-purple-700 dark:text-purple-300">
+            <span class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold tabular-nums bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300">
               {{ eligibleStore.allEligibleStudents.length }}
             </span>
           </button>
@@ -211,103 +211,102 @@ function selectTab(tabKey) {
           <button
             type="button"
             @click="selectTab('validasi')"
-            class="w-full px-3 py-2.5 rounded-2xl text-sm font-semibold flex items-center justify-between transition-all border text-left"
+            class="w-full px-3 py-2 rounded-xl text-sm font-semibold flex items-center justify-between transition-colors border text-left cursor-pointer"
             :class="props.activeTab === 'validasi'
-              ? 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-800 shadow-2xs font-bold'
-              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-amber-50/70 dark:hover:bg-slate-800/80 hover:text-amber-800 dark:hover:text-amber-300'"
+              ? 'bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800'
+              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'"
           >
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-3 min-w-0">
               <span
-                class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+                class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors"
                 :class="props.activeTab === 'validasi'
                   ? 'bg-amber-600 text-white'
-                  : 'bg-amber-100/80 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'"
+                  : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'"
               >
-                <i class="fa-solid fa-check-double text-sm" aria-hidden="true"></i>
+                <i class="fa-solid fa-check-double text-xs" aria-hidden="true"></i>
               </span>
-              <span>Validasi / ACC Ganda</span>
+              <span class="truncate">Validasi / ACC Ganda</span>
             </div>
-            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
           </button>
 
           <!-- 3. Matriks Nilai & Ranking -->
           <button
             type="button"
             @click="selectTab('ranking')"
-            class="w-full px-3 py-2.5 rounded-2xl text-sm font-semibold flex items-center gap-3 transition-all border text-left"
+            class="w-full px-3 py-2 rounded-xl text-sm font-semibold flex items-center gap-3 transition-colors border text-left cursor-pointer"
             :class="props.activeTab === 'ranking'
-              ? 'bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-200 dark:border-emerald-800 shadow-2xs font-bold'
-              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-emerald-50/70 dark:hover:bg-slate-800/80 hover:text-emerald-700 dark:hover:text-emerald-300'"
+              ? 'bg-emerald-50 text-emerald-900 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800'
+              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'"
           >
             <span
-              class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+              class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors"
               :class="props.activeTab === 'ranking'
                 ? 'bg-emerald-700 text-white'
-                : 'bg-emerald-100/80 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'"
+                : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'"
             >
-              <i class="fa-solid fa-table-list text-sm" aria-hidden="true"></i>
+              <i class="fa-solid fa-table-list text-xs" aria-hidden="true"></i>
             </span>
-            <span>Matriks &amp; Auto-Ranking</span>
+            <span class="truncate">Matriks &amp; Auto-Ranking</span>
           </button>
 
           <!-- 4. Master Mata Pelajaran -->
           <button
             type="button"
             @click="selectTab('mapel')"
-            class="w-full px-3 py-2.5 rounded-2xl text-sm font-semibold flex items-center gap-3 transition-all border text-left"
+            class="w-full px-3 py-2 rounded-xl text-sm font-semibold flex items-center gap-3 transition-colors border text-left cursor-pointer"
             :class="props.activeTab === 'mapel'
-              ? 'bg-indigo-100 text-indigo-900 border-indigo-300 dark:bg-indigo-950/70 dark:text-indigo-200 dark:border-indigo-800 shadow-2xs font-bold'
-              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-indigo-50/70 dark:hover:bg-slate-800/80 hover:text-indigo-700 dark:hover:text-indigo-300'"
+              ? 'bg-indigo-50 text-indigo-900 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-200 dark:border-indigo-800'
+              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'"
           >
             <span
-              class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+              class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors"
               :class="props.activeTab === 'mapel'
                 ? 'bg-indigo-700 text-white'
-                : 'bg-indigo-100/80 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'"
+                : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'"
             >
-              <i class="fa-solid fa-book-open text-sm" aria-hidden="true"></i>
+              <i class="fa-solid fa-book-open text-xs" aria-hidden="true"></i>
             </span>
-            <span>Master Mata Pelajaran</span>
+            <span class="truncate">Master Mata Pelajaran</span>
           </button>
 
           <!-- 5. Sinkronisasi Data SNPMB -->
           <button
             type="button"
             @click="selectTab('sync')"
-            class="w-full px-3 py-2.5 rounded-2xl text-sm font-semibold flex items-center gap-3 transition-all border text-left"
+            class="w-full px-3 py-2 rounded-xl text-sm font-semibold flex items-center gap-3 transition-colors border text-left cursor-pointer"
             :class="props.activeTab === 'sync'
-              ? 'bg-sky-100 text-sky-900 border-sky-300 dark:bg-sky-950/70 dark:text-sky-200 dark:border-sky-800 shadow-2xs font-bold'
-              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-sky-50/70 dark:hover:bg-slate-800/80 hover:text-sky-700 dark:hover:text-sky-300'"
+              ? 'bg-sky-50 text-[#0369A1] border-sky-200 dark:bg-sky-950/60 dark:text-sky-200 dark:border-sky-800'
+              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'"
           >
             <span
-              class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+              class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors"
               :class="props.activeTab === 'sync'
                 ? 'bg-sky-700 text-white'
-                : 'bg-sky-100/80 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300'"
+                : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'"
             >
-              <i class="fa-solid fa-cloud-arrow-down text-sm" aria-hidden="true"></i>
+              <i class="fa-solid fa-cloud-arrow-down text-xs" aria-hidden="true"></i>
             </span>
-            <span>Sinkronisasi SNPMB</span>
+            <span class="truncate">Sinkronisasi SNPMB</span>
           </button>
 
           <!-- 6. Arsip Eligible Tahunan -->
           <button
             type="button"
             @click="selectTab('arsip')"
-            class="w-full px-3 py-2.5 rounded-2xl text-sm font-semibold flex items-center gap-3 transition-all border text-left"
+            class="w-full px-3 py-2 rounded-xl text-sm font-semibold flex items-center gap-3 transition-colors border text-left cursor-pointer"
             :class="props.activeTab === 'arsip'
-              ? 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-800 shadow-2xs font-bold'
-              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-amber-50/70 dark:hover:bg-slate-800/80 hover:text-amber-800 dark:hover:text-amber-300'"
+              ? 'bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800'
+              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'"
           >
             <span
-              class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+              class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors"
               :class="props.activeTab === 'arsip'
                 ? 'bg-amber-600 text-white'
-                : 'bg-amber-100/80 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'"
+                : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'"
             >
-              <i class="fa-solid fa-folder-open text-sm" aria-hidden="true"></i>
+              <i class="fa-solid fa-folder-open text-xs" aria-hidden="true"></i>
             </span>
-            <span>Arsip Eligible</span>
+            <span class="truncate">Arsip Eligible</span>
           </button>
         </template>
 
@@ -317,27 +316,26 @@ function selectTab(tabKey) {
           <button
             type="button"
             @click="selectTab('pilihan')"
-            class="w-full px-3 py-2.5 rounded-2xl text-sm font-semibold flex items-center justify-between gap-2 transition-all border text-left"
+            class="w-full px-3 py-2 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition-colors border text-left cursor-pointer"
             :class="props.activeTab === 'pilihan'
-              ? 'bg-purple-100 text-purple-900 border-purple-300 dark:bg-purple-950/70 dark:text-purple-200 dark:border-purple-800 shadow-2xs font-bold'
-              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-purple-50/70 dark:hover:bg-slate-800/80 hover:text-purple-700 dark:hover:text-purple-300'"
+              ? 'bg-purple-50 text-purple-900 border-purple-200 dark:bg-purple-950/60 dark:text-purple-200 dark:border-purple-800'
+              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'"
           >
             <div class="flex items-center gap-3 min-w-0">
               <span
-                class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+                class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors"
                 :class="props.activeTab === 'pilihan'
                   ? 'bg-purple-700 text-white'
-                  : 'bg-purple-100/80 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300'"
+                  : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'"
               >
-                <i class="fa-solid fa-building-columns text-sm" aria-hidden="true"></i>
+                <i class="fa-solid fa-building-columns text-xs" aria-hidden="true"></i>
               </span>
               <span class="truncate">1. Pilihan PTN &amp; Prodi</span>
             </div>
             <span
               v-if="eligibleStore.myEligibleData?.choice_status === 'rejected'"
-              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0"
+              class="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0"
             >
-              <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
               Revisi
             </span>
           </button>
@@ -346,27 +344,26 @@ function selectTab(tabKey) {
           <button
             type="button"
             @click="selectTab('nilai')"
-            class="w-full px-3 py-2.5 rounded-2xl text-sm font-semibold flex items-center justify-between gap-2 transition-all border text-left"
+            class="w-full px-3 py-2 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition-colors border text-left cursor-pointer"
             :class="props.activeTab === 'nilai'
-              ? 'bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-200 dark:border-emerald-800 shadow-2xs font-bold'
-              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-emerald-50/70 dark:hover:bg-slate-800/80 hover:text-emerald-700 dark:hover:text-emerald-300'"
+              ? 'bg-emerald-50 text-emerald-900 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800'
+              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'"
           >
             <div class="flex items-center gap-3 min-w-0">
               <span
-                class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+                class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors"
                 :class="props.activeTab === 'nilai'
                   ? 'bg-emerald-700 text-white'
-                  : 'bg-emerald-100/80 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'"
+                  : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'"
               >
-                <i class="fa-solid fa-graduation-cap text-sm" aria-hidden="true"></i>
+                <i class="fa-solid fa-graduation-cap text-xs" aria-hidden="true"></i>
               </span>
               <span class="truncate">2. Nilai Rapor S1–S5</span>
             </div>
             <span
               v-if="eligibleStore.myEligibleData?.grade_status === 'rejected'"
-              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0"
+              class="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0"
             >
-              <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
               Revisi
             </span>
           </button>
@@ -375,27 +372,26 @@ function selectTab(tabKey) {
           <button
             type="button"
             @click="selectTab('sertifikat')"
-            class="w-full px-3 py-2.5 rounded-2xl text-sm font-semibold flex items-center justify-between gap-2 transition-all border text-left"
+            class="w-full px-3 py-2 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition-colors border text-left cursor-pointer"
             :class="props.activeTab === 'sertifikat'
-              ? 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-800 shadow-2xs font-bold'
-              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-amber-50/70 dark:hover:bg-slate-800/80 hover:text-amber-700 dark:hover:text-amber-300'"
+              ? 'bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800'
+              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'"
           >
             <div class="flex items-center gap-3 min-w-0">
               <span
-                class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+                class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors"
                 :class="props.activeTab === 'sertifikat'
                   ? 'bg-amber-600 text-white'
-                  : 'bg-amber-100/80 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'"
+                  : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'"
               >
-                <i class="fa-solid fa-certificate text-sm" aria-hidden="true"></i>
+                <i class="fa-solid fa-certificate text-xs" aria-hidden="true"></i>
               </span>
               <span class="truncate">3. Portofolio Sertifikat</span>
             </div>
             <span
               v-if="eligibleStore.myCertificates.some(c => c.status === 'rejected')"
-              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0"
+              class="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0"
             >
-              <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
               Revisi
             </span>
           </button>
@@ -404,20 +400,20 @@ function selectTab(tabKey) {
           <button
             type="button"
             @click="selectTab('arsip')"
-            class="w-full px-3 py-2.5 rounded-2xl text-sm font-semibold flex items-center gap-3 transition-all border text-left"
+            class="w-full px-3 py-2 rounded-xl text-sm font-semibold flex items-center gap-3 transition-colors border text-left cursor-pointer"
             :class="props.activeTab === 'arsip'
-              ? 'bg-sky-100 text-sky-900 border-sky-300 dark:bg-sky-950/70 dark:text-sky-200 dark:border-sky-800 shadow-2xs font-bold'
-              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-sky-50/70 dark:hover:bg-slate-800/80 hover:text-sky-700 dark:hover:text-sky-300'"
+              ? 'bg-sky-50 text-[#0369A1] border-sky-200 dark:bg-sky-950/60 dark:text-sky-200 dark:border-sky-800'
+              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'"
           >
             <span
-              class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+              class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors"
               :class="props.activeTab === 'arsip'
                 ? 'bg-sky-700 text-white'
-                : 'bg-sky-100/80 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300'"
+                : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'"
             >
-              <i class="fa-solid fa-folder-open text-sm" aria-hidden="true"></i>
+              <i class="fa-solid fa-folder-open text-xs" aria-hidden="true"></i>
             </span>
-            <span>4. Arsip Eligible</span>
+            <span class="truncate">4. Arsip Eligible</span>
           </button>
         </template>
       </nav>

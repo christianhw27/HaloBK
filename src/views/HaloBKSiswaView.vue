@@ -474,7 +474,7 @@ function getCategoryData(catId) {
         >
           <!-- HEADER CHAT -->
           <div class="h-16 px-4 sm:px-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
-            <h1 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center gap-2.5">
+            <h1 class="font-display font-extrabold text-base sm:text-lg text-slate-900 dark:text-white flex items-center gap-2.5">
               <i class="fa-solid fa-comments text-amber-600 text-lg"></i>
               <span>Chat BK SMADA</span>
             </h1>
@@ -483,7 +483,7 @@ function getCategoryData(catId) {
               type="button"
               @click="handleOpenCompose"
               :disabled="isMaxActiveSessionsReached"
-              class="px-3.5 sm:px-4 py-2 rounded-full font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-xs transition-all"
+              class="px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-all"
               :class="[
                 isMaxActiveSessionsReached
                   ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed border border-slate-300 dark:border-slate-700'
@@ -497,10 +497,10 @@ function getCategoryData(catId) {
               <span>Konsultasi Baru</span>
               <span
                 v-if="activeSessionsCount > 0"
-                class="ml-0.5 text-xs px-2 py-0.5 rounded-full font-bold"
+                class="ml-0.5 font-mono text-[11px] px-1.5 py-0.5 rounded-md font-bold tabular-nums"
                 :class="isMaxActiveSessionsReached
                   ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                  : 'bg-white/25 text-white'"
+                  : 'bg-slate-950/15 text-slate-950'"
               >
                 {{ activeSessionsCount }}/2
               </span>
@@ -524,7 +524,7 @@ function getCategoryData(catId) {
               <button
                 type="button"
                 @click="activeFilter = 'ALL'"
-                class="px-3 py-1.5 rounded-full transition-colors whitespace-nowrap cursor-pointer"
+                class="px-3 py-1.5 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
                 :class="activeFilter === 'ALL'
                   ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold'
                   : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'"
@@ -534,30 +534,30 @@ function getCategoryData(catId) {
               <button
                 type="button"
                 @click="activeFilter = 'menunggu'"
-                class="px-3 py-1.5 rounded-full transition-colors whitespace-nowrap cursor-pointer"
+                class="px-3 py-1.5 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
                 :class="activeFilter === 'menunggu'
                   ? 'bg-amber-500 text-slate-950 font-bold'
-                  : 'bg-slate-100 text-amber-700 dark:bg-slate-800 dark:text-amber-400'"
+                  : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400'"
               >
                 Menunggu
               </button>
               <button
                 type="button"
                 @click="activeFilter = 'ditindaklanjuti'"
-                class="px-3 py-1.5 rounded-full transition-colors whitespace-nowrap cursor-pointer"
+                class="px-3 py-1.5 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
                 :class="activeFilter === 'ditindaklanjuti'
                   ? 'bg-amber-500 text-slate-950 font-bold'
-                  : 'bg-slate-100 text-amber-700 dark:bg-slate-800 dark:text-amber-300'"
+                  : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'"
               >
                 Diproses
               </button>
               <button
                 type="button"
                 @click="activeFilter = 'selesai'"
-                class="px-3 py-1.5 rounded-full transition-colors whitespace-nowrap cursor-pointer"
+                class="px-3 py-1.5 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
                 :class="activeFilter === 'selesai'
                   ? 'bg-emerald-600 text-white font-bold'
-                  : 'bg-slate-100 text-emerald-700 dark:bg-slate-800 dark:text-emerald-400'"
+                  : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'"
               >
                 Selesai
               </button>
@@ -618,13 +618,13 @@ function getCategoryData(catId) {
                     <span v-if="s.is_pinned_by_student" class="text-amber-500 text-sm shrink-0" title="Disematkan">
                       <i class="fa-solid fa-thumbtack rotate-45"></i>
                     </span>
-                    <h3 class="text-sm sm:text-[15px] font-bold text-slate-900 dark:text-slate-100 truncate">
+                    <h3 class="font-display text-sm sm:text-[15px] font-bold text-slate-900 dark:text-slate-100 truncate">
                       {{ s.counselor_name }}
                     </h3>
                   </div>
 
                   <div class="flex items-center gap-1 shrink-0">
-                    <span class="text-xs text-slate-400 font-semibold tabular-nums">
+                    <span class="font-mono text-[11px] text-slate-400 font-semibold tabular-nums">
                       {{ formatListTime(s.last_message_at || s.created_at) }}
                     </span>
                     <!-- Tombol Titik Tiga (Desktop Hover) -->
@@ -649,11 +649,11 @@ function getCategoryData(catId) {
 
                 <!-- Baris 3: Badges Kategori + Status + Ruang BK -->
                 <div class="flex items-center gap-1.5 mt-2 flex-wrap">
-                  <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border" :class="getCategoryData(s.category)?.badge">
+                  <span class="font-mono text-[10px] font-bold uppercase tracking-[0.06em] px-2 py-0.5 rounded-md border" :class="getCategoryData(s.category)?.badge">
                     {{ s.category }}
                   </span>
                   <span
-                    class="px-2 py-0.5 rounded-md text-[11px] sm:text-xs font-bold border"
+                    class="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold border"
                     :class="STATUS_CONFIG[s.status]?.badge"
                   >
                     {{ STATUS_CONFIG[s.status]?.label }}
@@ -700,7 +700,7 @@ function getCategoryData(catId) {
           <div v-else class="flex-1 flex flex-col h-full min-h-0">
             
             <!-- 1. TOP HEADER ROOM CHAT -->
-            <div class="h-14 sm:h-18 px-3 sm:px-6 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2.5 sm:gap-3 shrink-0 shadow-2xs">
+            <div class="h-14 sm:h-18 px-3 sm:px-6 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2.5 sm:gap-3 shrink-0">
               <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                 <!-- Tombol Kembali Ala Shopee (Arrow) -->
                 <button
@@ -723,7 +723,7 @@ function getCategoryData(catId) {
                     <span v-if="chatStore.activeSession.is_pinned_by_student" class="text-amber-500 text-xs sm:text-sm shrink-0" title="Disematkan">
                       <i class="fa-solid fa-thumbtack rotate-45"></i>
                     </span>
-                    <h2 class="font-bold text-sm sm:text-lg lg:text-xl text-slate-900 dark:text-white truncate leading-tight">
+                    <h2 class="font-display font-bold text-sm sm:text-lg text-slate-900 dark:text-white truncate leading-tight">
                       {{ chatStore.activeSession.counselor_name }}
                     </h2>
                   </div>

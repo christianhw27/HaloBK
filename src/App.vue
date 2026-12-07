@@ -76,7 +76,7 @@ watch(
 
     <!-- Konten Utama Aplikasi (Full Width dengan offset sidebar desktop) -->
     <div class="flex-1 flex flex-col min-w-0 w-full max-w-full overflow-x-clip lg:pl-64 xl:pl-72">
-      <main id="main-content" class="flex-1 w-full max-w-full min-w-0 px-3.5 sm:px-6 lg:px-8 xl:px-10 py-4 sm:py-8">
+      <main id="main-content" class="flex-1 w-full max-w-full min-w-0 px-4 sm:px-6 lg:px-8 xl:px-10 py-6 sm:py-8">
         <router-view v-slot="{ Component }">
           <transition name="fade" mode="out-in">
             <component :is="Component" />

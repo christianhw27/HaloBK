@@ -914,25 +914,27 @@ const filteredRankingList = computed(() => {
     <div class="flex-1 flex flex-col min-w-0 w-full max-w-full overflow-x-clip lg:pl-64 xl:pl-72 pb-16">
       
       <!-- TOP BAR RINGKAS MODUL -->
-      <div class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 w-full max-w-full">
+      <div class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 w-full max-w-full">
         <div>
-          <h1 class="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white tracking-tight">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-purple-700 dark:text-purple-400">
+              Modul SNBP &bull; TA {{ eligibleStore.currentAcademicYear }}
+            </span>
+          </div>
+          <h1 class="font-display font-extrabold text-xl sm:text-2xl text-slate-900 dark:text-white tracking-tight mt-0.5">
             Kelola Siswa Eligible SNBP
           </h1>
-          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Ruang BK SMA Negeri 2 Ngawi &bull; Tahun Ajaran {{ eligibleStore.currentAcademicYear }}
-          </p>
         </div>
 
         <div class="flex items-center gap-2 sm:gap-2.5">
           <span
             v-if="isSyncingSnpmb"
-            class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-sky-50 text-[#0369A1] dark:bg-sky-950 dark:text-sky-300 border border-sky-200 dark:border-sky-800 inline-flex items-center gap-2"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-50 text-[#0369A1] dark:bg-sky-950 dark:text-sky-300 border border-sky-200 dark:border-sky-800 inline-flex items-center gap-2"
           >
             <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
             <span class="hidden sm:inline">Sinkronisasi SNPMB...</span>
           </span>
-          <span class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+          <span class="px-3.5 py-1.5 rounded-xl font-mono text-xs font-semibold bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800 tabular-nums">
             {{ eligibleStore.allEligibleStudents.length }} Siswa Eligible
           </span>
 
@@ -958,12 +960,12 @@ const filteredRankingList = computed(() => {
       <section v-if="activeTab === 'siswa'" class="space-y-6">
         
         <!-- PENCARIAN SISWA UNTUK ADD ELIGIBLE -->
-        <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-[var(--shadow-sm)] space-y-4">
+        <div class="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
           <div class="border-b border-slate-100 dark:border-slate-800 pb-3.5">
             <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
               Tambahkan Siswa ke Kuota Eligible
             </h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
               Cari nama siswa aktif, NISN, atau NIS dari database sekolah, lalu klik tombol "Add Eligible".
             </p>
           </div>
@@ -1053,14 +1055,19 @@ const filteredRankingList = computed(() => {
         </div>
 
         <!-- TABEL SELURUH SISWA ELIGIBLE SAAT INI -->
-        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-[var(--shadow-sm)] overflow-hidden">
-          <div class="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-              Daftar Siswa Eligible Aktif ({{ eligibleStore.allEligibleStudents.length }})
-            </h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-              Siswa dalam daftar ini memiliki akses ke menu pemilihan PTN dan pengisian nilai rapor SNBP.
-            </p>
+        <div class="rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+          <div class="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                Daftar Siswa Eligible Aktif
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                Siswa dalam daftar ini memiliki akses ke menu pemilihan PTN dan pengisian nilai rapor SNBP.
+              </p>
+            </div>
+            <span class="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums self-start sm:self-center">
+              {{ eligibleStore.allEligibleStudents.length }} terdaftar
+            </span>
           </div>
 
           <div v-if="eligibleStore.isLoading && eligibleStore.allEligibleStudents.length === 0" class="p-10 text-center text-sm text-slate-500">
@@ -1073,9 +1080,110 @@ const filteredRankingList = computed(() => {
             <p class="text-sm text-slate-500 dark:text-slate-400">Gunakan kolom pencarian di atas untuk menambahkan siswa ke kuota SNBP.</p>
           </div>
 
-          <div v-else class="overflow-x-auto">
+          <template v-else>
+            <!-- Mobile & Tablet Bento Cards -->
+            <div class="md:hidden p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <article
+                v-for="item in eligibleStore.allEligibleStudents"
+                :key="'m-elg-' + item.id"
+                class="p-4 rounded-2xl border flex flex-col justify-between gap-3"
+                :class="item.is_withdrawn
+                  ? 'bg-rose-50/70 dark:bg-rose-950/25 border-rose-200 dark:border-rose-900'
+                  : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800'"
+              >
+                <div class="space-y-2.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <img
+                        v-if="item.users?.foto_url"
+                        :src="item.users.foto_url"
+                        :alt="item.users?.nama"
+                        width="36"
+                        height="36"
+                        class="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                        onerror="this.style.display='none'"
+                      />
+                      <div
+                        v-else
+                        class="w-9 h-9 rounded-xl bg-sky-50 dark:bg-slate-800 text-[#0369A1] dark:text-sky-300 border border-sky-200/80 dark:border-slate-700 font-bold text-xs flex items-center justify-center shrink-0"
+                      >
+                        {{ getInitials(item.users?.nama) }}
+                      </div>
+                      <div class="min-w-0">
+                        <h3 class="font-display font-bold text-sm text-slate-900 dark:text-white truncate">{{ item.users?.nama }}</h3>
+                        <p class="font-mono text-[11px] text-slate-500 dark:text-slate-400 truncate tabular-nums">
+                          {{ item.users?.kelas || '-' }} · {{ item.users?.nisn || '-' }}
+                        </p>
+                      </div>
+                    </div>
+                    <span class="font-mono text-xs font-bold text-slate-800 dark:text-slate-200 tabular-nums shrink-0 px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                      {{ hasGrades(item) || Number(item.overall_average) > 0 ? formatAverage(getStudentAverage(item)) : '-' }}
+                    </span>
+                  </div>
+
+                  <div class="flex flex-wrap gap-1.5 text-[11px]">
+                    <span
+                      v-if="item.is_withdrawn"
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300"
+                    >
+                      Mundur SNBP
+                    </span>
+                    <span
+                      v-else-if="item.snbp_result === 'passed'"
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300"
+                    >
+                      Lolos Pil {{ item.snbp_passed_choice || 1 }}
+                    </span>
+                    <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-medium" :class="hasChoices(item) ? getChoiceStatusMeta(item.choice_status).text : 'text-slate-400'">
+                      Pilihan: {{ hasChoices(item) ? getChoiceStatusMeta(item.choice_status).label : 'Belum' }}
+                    </span>
+                    <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-medium" :class="hasGrades(item) || item.grade_status === 'approved' ? getGradeStatusMeta(item.grade_status).text : 'text-slate-400'">
+                      Nilai: {{ hasGrades(item) || item.grade_status === 'approved' ? getGradeStatusMeta(item.grade_status).label : 'Belum' }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/60">
+                  <button
+                    v-if="!item.is_withdrawn"
+                    type="button"
+                    @click="openSnbpModal(item)"
+                    class="flex-1 px-2.5 py-1.5 rounded-lg text-emerald-700 dark:text-emerald-300 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold cursor-pointer"
+                  >
+                    Hasil SNBP
+                  </button>
+                  <button
+                    v-if="!item.is_withdrawn"
+                    type="button"
+                    @click="openWithdrawModal(item)"
+                    class="px-2.5 py-1.5 rounded-lg text-rose-700 dark:text-rose-300 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-semibold cursor-pointer"
+                  >
+                    Mundur
+                  </button>
+                  <button
+                    v-else
+                    type="button"
+                    @click="cancelWithdrawal(item)"
+                    class="flex-1 px-2.5 py-1.5 rounded-lg text-emerald-700 dark:text-emerald-300 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold cursor-pointer"
+                  >
+                    Aktifkan
+                  </button>
+                  <button
+                    type="button"
+                    @click="handleRemoveEligible(item)"
+                    class="px-2.5 py-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-xs font-semibold cursor-pointer"
+                    aria-label="Hapus siswa eligible"
+                  >
+                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </article>
+            </div>
+
+            <!-- Desktop Table -->
+            <div class="hidden md:block overflow-x-auto">
             <table class="w-full text-left text-sm">
-              <thead class="bg-sky-50/70 dark:bg-slate-800/80 text-[#0369A1] dark:text-sky-200 font-semibold text-sm border-b border-sky-100 dark:border-slate-700">
+              <thead class="bg-slate-50/80 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 font-mono font-semibold text-[11px] uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
                 <tr>
                   <th class="px-6 py-4">Nama Siswa</th>
                   <th class="px-4 py-4">Kelas / NISN</th>
@@ -1203,6 +1311,7 @@ const filteredRankingList = computed(() => {
               </tbody>
             </table>
           </div>
+          </template>
         </div>
 
       </section>
@@ -1211,7 +1320,7 @@ const filteredRankingList = computed(() => {
       <section v-if="activeTab === 'validasi'" class="space-y-5">
 
         <!-- TOOLBAR PENCARIAN, FILTER & PILIHAN TAMPILAN (KARTU / TABEL) -->
-        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-[var(--shadow-sm)] overflow-hidden">
+        <div class="rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
           <div class="px-5 sm:px-6 py-4 sm:py-5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">

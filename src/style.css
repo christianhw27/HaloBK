@@ -4,7 +4,7 @@
 
 :root {
   /* Token Tipografi & Warna Portal BK */
-  --font-display: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
   /* Brand Tokens */
   --color-primary: #0284C7;
@@ -42,6 +42,7 @@
   body {
     -webkit-tap-highlight-color: transparent;
     background-color: var(--color-bg);
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     overflow-x: clip;
     max-width: 100vw;
     width: 100%;

@@ -319,32 +319,32 @@ watch(() => [route.params.slug, route.params.id], async () => {
         
         <!-- HEADER ARTIKEL: KATEGORI, TANGGAL & METADATA -->
         <header class="space-y-3.5">
-          <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3 font-mono text-[11px] sm:text-xs">
             <span
-              class="px-3 py-1 rounded-full font-semibold border shadow-2xs"
+              class="px-2.5 py-1 rounded-md font-semibold uppercase tracking-[0.06em] border"
               :class="categoryStyle.badge"
             >
               {{ article.category }}
             </span>
             <span class="text-slate-400" aria-hidden="true">&bull;</span>
-            <span class="text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+            <span class="text-slate-600 dark:text-slate-400 flex items-center gap-1.5 tabular-nums">
               <i class="fa-regular fa-calendar text-xs" aria-hidden="true"></i>
               <span>{{ newsStore.formatNewsDate(article.createdAt) }}</span>
             </span>
             <span class="text-slate-400" aria-hidden="true">&bull;</span>
-            <span class="text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+            <span class="text-slate-600 dark:text-slate-400 flex items-center gap-1.5 tabular-nums">
               <i class="fa-regular fa-clock text-xs" aria-hidden="true"></i>
               <span>{{ newsStore.estimateReadTime(article.content) }}</span>
             </span>
             <span class="text-slate-400 hidden sm:inline" aria-hidden="true">&bull;</span>
-            <span class="text-slate-600 dark:text-slate-400 hidden sm:inline-flex items-center gap-1.5">
+            <span class="text-slate-600 dark:text-slate-400 hidden sm:inline-flex items-center gap-1.5 tabular-nums">
               <i class="fa-regular fa-eye text-xs" aria-hidden="true"></i>
               <span>{{ article.views }} kali dibaca</span>
             </span>
           </div>
 
           <!-- JUDUL UTAMA (H1) -->
-          <h1 class="font-display font-bold text-2xl sm:text-3xl lg:text-4xl text-slate-900 dark:text-white leading-[1.25] tracking-tight">
+          <h1 class="font-editorial font-semibold text-2xl sm:text-4xl lg:text-[40px] text-slate-900 dark:text-white leading-[1.18] tracking-tight">
             {{ article.title }}
           </h1>
 
@@ -361,7 +361,7 @@ watch(() => [route.params.slug, route.params.id], async () => {
         </header>
 
         <!-- GAMBAR SAMPUL ARTIKEL -->
-        <div v-if="article.imageUrl" class="rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-md bg-slate-100 dark:bg-slate-800">
+        <div v-if="article.imageUrl" class="rounded-[20px] overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800">
           <img
             :src="article.imageUrl"
             :alt="article.title"
@@ -372,9 +372,9 @@ watch(() => [route.params.slug, route.params.id], async () => {
         <!-- CALLOUT RINGKASAN ARTIKEL -->
         <div
           v-if="article.summary"
-          class="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border-l-4 border-[#0369A1] dark:border-sky-400"
+          class="p-4 sm:p-5 rounded-[20px] bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 border-l-4 border-l-[#0369A1] dark:border-l-sky-400"
         >
-          <div class="text-xs font-bold uppercase tracking-wider text-[#0369A1] dark:text-sky-300 mb-1 flex items-center gap-1.5">
+          <div class="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0369A1] dark:text-sky-300 mb-1 flex items-center gap-1.5">
             <i class="fa-solid fa-quote-left" aria-hidden="true"></i>
             <span>Ringkasan Berita</span>
           </div>
@@ -395,9 +395,9 @@ watch(() => [route.params.slug, route.params.id], async () => {
         </div>
 
         <!-- KOTAK BAGIKAN DI AKHIR ARTIKEL -->
-        <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-sky-100 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div class="space-y-1 text-center sm:text-left">
-            <p class="font-bold text-slate-900 dark:text-white text-base">
+            <p class="font-display font-bold text-slate-900 dark:text-white text-base">
               Bagikan Kabar Ini
             </p>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
@@ -442,21 +442,21 @@ watch(() => [route.params.slug, route.params.id], async () => {
             </router-link>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             <router-link
               v-for="item in otherNews"
               :key="item.id"
               :to="getNewsUrl(item)"
-              class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between group"
+              class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-sky-300 dark:hover:border-sky-700 transition-colors flex flex-col justify-between group"
             >
               <div class="space-y-2">
                 <span
-                  class="px-2 py-0.5 rounded text-[11px] font-semibold border"
+                  class="px-2 py-0.5 rounded-md font-mono text-[10px] font-semibold uppercase tracking-[0.06em] border inline-block"
                   :class="NEWS_CATEGORY_STYLES[item.category]?.badge || 'bg-slate-100 text-slate-700 border-slate-200'"
                 >
                   {{ item.category }}
                 </span>
-                <h3 class="font-display font-semibold text-sm text-slate-900 dark:text-white group-hover:text-[#0369A1] dark:group-hover:text-sky-400 transition-colors line-clamp-2 leading-snug">
+                <h3 class="font-editorial font-semibold text-base text-slate-900 dark:text-white group-hover:text-[#0369A1] dark:group-hover:text-sky-400 transition-colors line-clamp-2 leading-snug">
                   {{ item.title }}
                 </h3>
                 <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
@@ -464,9 +464,9 @@ watch(() => [route.params.slug, route.params.id], async () => {
                 </p>
               </div>
 
-              <div class="pt-3 mt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+              <div class="pt-3 mt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between font-mono text-[11px] text-slate-400 tabular-nums">
                 <span>{{ newsStore.formatNewsDate(item.createdAt) }}</span>
-                <span class="font-semibold text-[#0369A1] dark:text-sky-400 flex items-center gap-1">
+                <span class="font-semibold text-[#0369A1] dark:text-sky-400 flex items-center gap-1 font-sans">
                   <span>Baca</span>
                   <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
                 </span>

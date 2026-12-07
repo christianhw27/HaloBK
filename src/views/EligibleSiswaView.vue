@@ -629,87 +629,90 @@ async function handleDeleteCert(id) {
 
     <!-- KONTEN UTAMA DENGAN OFFSET SIDEBAR lg:pl-64 xl:pl-72 -->
     <div class="flex-1 flex flex-col min-w-0 w-full max-w-full overflow-x-clip lg:pl-64 xl:pl-72 pb-16">
-      <main class="w-full max-w-full min-w-0 px-3.5 sm:px-6 lg:px-8 xl:px-10 py-5 sm:py-6 space-y-6">
+      <main class="w-full max-w-full min-w-0 px-4 sm:px-6 lg:px-8 xl:px-10 py-6 sm:py-8 space-y-6">
       
-      <!-- HEADER STATUS ELIGIBLE -->
-      <section class="p-4 sm:p-6 lg:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0 max-w-full">
-        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div class="space-y-1.5">
-            <div class="flex items-center gap-2">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800">
-                <i class="fa-solid fa-crown text-amber-500"></i>
-                <span>Siswa Eligible SNBP {{ eligibleStore.currentAcademicYear }}</span>
-              </span>
-              <span class="text-xs text-slate-400 font-medium">SMA Negeri 2 Ngawi</span>
+      <!-- HEADER STATUS ELIGIBLE (BENTO 12 KOLOM) -->
+      <section class="space-y-4 min-w-0 max-w-full">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+          <!-- Identitas Siswa Eligible (7 cols) -->
+          <div class="xl:col-span-7 p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-4 min-w-0">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold uppercase tracking-wider bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800">
+                  <i class="fa-solid fa-crown text-[10px] text-amber-500"></i>
+                  <span>Eligible SNBP {{ eligibleStore.currentAcademicYear }}</span>
+                </span>
+                <span class="font-mono text-[11px] text-slate-400 font-medium">SMA Negeri 2 Ngawi</span>
+              </div>
+
+              <h1 class="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 dark:text-white tracking-tight">
+                {{ authStore.userName }}
+              </h1>
             </div>
 
-            <h1 class="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white">
-              {{ authStore.userName }}
-            </h1>
-
-            <p class="text-sm text-slate-500 dark:text-slate-400">
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
               NISN: <span class="font-mono font-semibold text-slate-700 dark:text-slate-300">{{ authStore.userNisn || '-' }}</span> &bull;
               Kelas: <span class="font-semibold text-slate-700 dark:text-slate-300">{{ authStore.currentUser?.kelas || '-' }}</span>
             </p>
           </div>
 
-          <!-- STATUS BADGE DOUBLE ACC -->
-          <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 bg-slate-50 dark:bg-slate-800/80 p-3 sm:p-4 rounded-2xl border border-slate-200/70 dark:border-slate-700/80">
-            <div class="text-xs space-y-1">
-              <div class="text-slate-400 text-[11px] font-semibold uppercase">Status Pilihan:</div>
+          <!-- STATUS DOUBLE ACC & RATA-RATA (5 cols, 3 Bento Tiles) -->
+          <div class="xl:col-span-5 grid grid-cols-3 gap-2.5 sm:gap-3">
+            <div class="p-3.5 sm:p-4 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-2">
+              <div class="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-400">
+                Pilihan
+              </div>
               <span
-                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold"
+                class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold self-start"
                 :class="eligibleStore.myEligibleData?.is_withdrawn
-                  ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-300/80 dark:border-rose-800'
+                  ? 'bg-rose-50 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
                   : eligibleStore.myEligibleData?.choice_status === 'approved'
-                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300/60'
+                    ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
                     : (eligibleStore.myEligibleData?.choice_status === 'rejected'
-                      ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-300/80 dark:border-rose-800'
-                      : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300/60')"
+                      ? 'bg-rose-50 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                      : 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800')"
               >
-                <span v-if="!eligibleStore.myEligibleData?.is_withdrawn && eligibleStore.myEligibleData?.choice_status === 'rejected'" class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
-                <i v-else :class="eligibleStore.myEligibleData?.is_withdrawn ? 'fa-solid fa-user-xmark' : (eligibleStore.myEligibleData?.choice_status === 'approved' ? 'fa-solid fa-check-double' : 'fa-solid fa-clock')"></i>
+                <i :class="eligibleStore.myEligibleData?.is_withdrawn ? 'fa-solid fa-user-xmark' : (eligibleStore.myEligibleData?.choice_status === 'approved' ? 'fa-solid fa-check-double' : (eligibleStore.myEligibleData?.choice_status === 'rejected' ? 'fa-solid fa-rotate-left' : 'fa-solid fa-clock'))"></i>
                 <span>
                   {{
                     eligibleStore.myEligibleData?.is_withdrawn
-                      ? 'Mengundurkan Diri (Dikunci)'
+                      ? 'Mundur'
                       : eligibleStore.myEligibleData?.choice_status === 'approved'
-                        ? 'ACC Guru BK'
-                        : (eligibleStore.myEligibleData?.choice_status === 'rejected' ? 'Perlu Revisi' : 'Belum ACC')
+                        ? 'ACC BK'
+                        : (eligibleStore.myEligibleData?.choice_status === 'rejected' ? 'Revisi' : 'Pending')
                   }}
                 </span>
               </span>
             </div>
 
-            <div class="w-px h-8 bg-slate-200 dark:bg-slate-700"></div>
-
-            <div class="text-xs space-y-1">
-              <div class="text-slate-400 text-[11px] font-semibold uppercase">Status Nilai:</div>
+            <div class="p-3.5 sm:p-4 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-2">
+              <div class="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-400">
+                Nilai
+              </div>
               <span
-                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold"
+                class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold self-start"
                 :class="eligibleStore.myEligibleData?.grade_status === 'approved'
-                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300/60'
+                  ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
                   : (eligibleStore.myEligibleData?.grade_status === 'rejected'
-                    ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-300/80 dark:border-rose-800'
-                    : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300/60')"
+                    ? 'bg-rose-50 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                    : 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800')"
               >
-                <span v-if="eligibleStore.myEligibleData?.grade_status === 'rejected'" class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
-                <i v-else :class="eligibleStore.myEligibleData?.grade_status === 'approved' ? 'fa-solid fa-lock' : 'fa-solid fa-pen-to-square'"></i>
+                <i :class="eligibleStore.myEligibleData?.grade_status === 'approved' ? 'fa-solid fa-lock' : (eligibleStore.myEligibleData?.grade_status === 'rejected' ? 'fa-solid fa-rotate-left' : 'fa-solid fa-pen-to-square')"></i>
                 <span>
                   {{
                     eligibleStore.myEligibleData?.grade_status === 'approved'
-                      ? 'ACC & Terkunci'
-                      : (eligibleStore.myEligibleData?.grade_status === 'rejected' ? 'Perlu Revisi' : 'Belum ACC')
+                      ? 'Terkunci'
+                      : (eligibleStore.myEligibleData?.grade_status === 'rejected' ? 'Revisi' : 'Pending')
                   }}
                 </span>
               </span>
             </div>
 
-            <div class="w-px h-8 bg-slate-200 dark:bg-slate-700"></div>
-
-            <div class="text-xs space-y-1">
-              <div class="text-slate-400 text-[11px] font-semibold uppercase">Rata-Rata:</div>
-              <span class="font-mono font-extrabold text-base text-[#0284C7] dark:text-sky-400">
+            <div class="p-3.5 sm:p-4 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-2">
+              <div class="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-400">
+                Rata-Rata
+              </div>
+              <span class="font-mono font-extrabold text-xl sm:text-2xl text-purple-700 dark:text-purple-400 tabular-nums">
                 {{ Number(eligibleStore.myEligibleData?.overall_average || calculatedOverallAverage || 0).toFixed(2) }}
               </span>
             </div>
@@ -811,12 +814,12 @@ async function handleDeleteCert(id) {
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           
           <!-- PILIHAN 1 -->
-          <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-sm space-y-4">
+          <div class="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-purple-200/80 dark:border-slate-800 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-extrabold bg-[#0284C7] text-white">
-                PILIHAN 1 (UTAMA)
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold uppercase tracking-wider bg-purple-700 text-white">
+                Pilihan 1 (Utama)
               </span>
-              <span class="text-xs text-rose-500 font-bold">*Wajib Diisi</span>
+              <span class="text-xs text-rose-600 dark:text-rose-400 font-semibold">*Wajib Diisi</span>
             </div>
 
             <div class="space-y-3">
@@ -868,10 +871,10 @@ async function handleDeleteCert(id) {
           </div>
 
           <!-- PILIHAN 2 -->
-          <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+          <div class="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-extrabold bg-slate-700 text-white">
-                PILIHAN 2 (OPSIONAL)
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold uppercase tracking-wider bg-slate-800 dark:bg-slate-700 text-white">
+                Pilihan 2 (Opsional)
               </span>
               <span class="text-xs text-slate-400 font-medium">Boleh Dikosongkan</span>
             </div>
@@ -947,7 +950,7 @@ async function handleDeleteCert(id) {
           <span>{{ gradeFeedback.text }}</span>
         </div>
 
-        <div class="p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="p-4 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
           <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
             <div>
               <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
@@ -1180,7 +1183,7 @@ async function handleDeleteCert(id) {
         </div>
 
         <!-- FORM UPLOAD SERTIFIKAT -->
-        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">

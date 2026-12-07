@@ -324,7 +324,7 @@ function handleMobileHaloBKClick() {
                   class="w-full text-left px-3 py-2.5 rounded-xl border border-purple-200/80 dark:border-purple-900/60 bg-gradient-to-r from-purple-50/70 to-white dark:from-slate-900 dark:to-purple-950/30 hover:border-purple-400 hover:shadow-sm transition-all group flex items-center gap-3"
                   role="menuitem"
                 >
-                  <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-purple-600 to-indigo-700 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                  <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-purple-600 to-purple-700 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
                     <i class="fa-solid fa-award text-sm" aria-hidden="true"></i>
                   </div>
                   <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
@@ -361,119 +361,119 @@ function handleMobileHaloBKClick() {
                 <router-link
                   to="/kelola-akun"
                   @click="closeDropdown"
-                  class="w-full text-left px-3 py-2.5 rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-gradient-to-r from-indigo-50/70 to-white dark:from-slate-900 dark:to-indigo-950/30 hover:border-indigo-400 hover:shadow-sm transition-all group flex items-center gap-3"
+                  class="w-full text-left px-3 py-2.5 rounded-xl border border-teal-200/80 dark:border-teal-900/60 bg-gradient-to-r from-teal-50/70 to-white dark:from-slate-900 dark:to-teal-950/30 hover:border-teal-400 hover:shadow-sm transition-all group flex items-center gap-3"
                   role="menuitem"
                 >
-                  <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-600 to-indigo-700 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                  <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-teal-600 to-teal-700 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
                     <i class="fa-solid fa-users-gear text-sm" aria-hidden="true"></i>
                   </div>
                   <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
-                    <span class="font-display font-bold text-sm sm:text-[15px] text-indigo-950 dark:text-indigo-200 leading-snug">
+                    <span class="font-display font-bold text-sm sm:text-[15px] text-teal-950 dark:text-teal-200 leading-snug">
                       Kelola Akun &amp; Kenaikan Kelas
                     </span>
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 shrink-0">
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300 shrink-0">
                       Guru BK
                     </span>
                   </div>
-                  <i class="fa-solid fa-chevron-right text-xs text-indigo-400 group-hover:translate-x-0.5 transition-all shrink-0"></i>
+                  <i class="fa-solid fa-chevron-right text-xs text-teal-500 group-hover:translate-x-0.5 transition-all shrink-0"></i>
                 </router-link>
               </template>
 
               <!-- Pilihan Non-Admin (Siswa / Pengunjung) -->
               <template v-else>
-                <!-- Pilihan 2: Menu Prestasi & Sertifikat (Untuk Semua Siswa Aktif) -->
+                <!-- Pilihan 2a: Khusus Siswa Terdaftar Eligible (Urutan 1: Atas, sama dengan Admin) -->
+                <router-link
+                  v-if="authStore.isLoggedIn && eligibleStore.isEligible"
+                  to="/eligible"
+                  @click="closeDropdown"
+                  class="w-full text-left px-3 py-2.5 rounded-xl border border-purple-200/80 dark:border-purple-900/60 bg-gradient-to-r from-purple-50/70 to-white dark:from-slate-900 dark:to-purple-950/30 hover:border-purple-400 hover:shadow-sm transition-all group flex items-center gap-3"
+                  role="menuitem"
+                >
+                  <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-purple-600 to-purple-700 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-award text-sm" aria-hidden="true"></i>
+                  </div>
+                  <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                    <span class="font-display font-bold text-sm sm:text-[15px] text-purple-900 dark:text-purple-200 leading-snug">
+                      Portal Siswa Eligible
+                    </span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 shrink-0">
+                      Eligible
+                    </span>
+                  </div>
+                  <i class="fa-solid fa-chevron-right text-xs text-purple-500 group-hover:translate-x-0.5 transition-all shrink-0"></i>
+                </router-link>
+
+                <!-- Loading State: Sedang Memeriksa Status Eligible -->
+                <div
+                  v-else-if="authStore.isLoggedIn && !isGuruOrAdmin && eligibleStore.isCheckingEligible"
+                  class="w-full p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-850 flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400"
+                >
+                  <i class="fa-solid fa-spinner fa-spin text-purple-600 text-base"></i>
+                  <span>Memeriksa status Siswa Eligible Anda...</span>
+                </div>
+
+                <!-- Pilihan 2b: Pengunjung / Siswa Non-Eligible (Locked Info Modal) -->
+                <button
+                  v-else
+                  type="button"
+                  @click="openEligibleModal"
+                  class="w-full text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 hover:bg-purple-50/70 dark:bg-slate-850 dark:hover:bg-slate-800/80 transition-all cursor-pointer group block"
+                  role="menuitem"
+                >
+                  <div class="flex items-start gap-3.5">
+                    <div class="relative w-12 h-12 rounded-xl bg-gradient-to-br from-purple-600 to-purple-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+                      <i class="fa-solid fa-award text-xl" aria-hidden="true"></i>
+                      <span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center text-[10px] shadow-sm border-2 border-white dark:border-slate-900">
+                        <i class="fa-solid fa-lock text-[9px]" aria-hidden="true"></i>
+                      </span>
+                    </div>
+
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white group-hover:text-purple-700 dark:group-hover:text-purple-300 transition-colors">
+                          Eligible Siswa
+                        </span>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200 dark:border-rose-900 shrink-0">
+                          <i class="fa-solid fa-lock text-[9px]"></i>
+                          <span>Terkunci</span>
+                        </span>
+                      </div>
+                      <p class="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                        Pemeringkatan kuota siswa eligible untuk pendaftaran jalur SNBP.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="mt-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between text-[11px] font-semibold text-purple-700 dark:text-purple-300">
+                    <span class="flex items-center gap-1.5">
+                      <i class="fa-solid fa-circle-info text-[10px]"></i>
+                      Status &amp; info pembukaan
+                    </span>
+                    <span class="text-slate-400 dark:text-slate-500 font-normal text-[10px]">Klik untuk melihat</span>
+                  </div>
+                </button>
+
+                <!-- Pilihan 3: Menu Prestasi & Sertifikat (Urutan 2: Bawah, sama dengan Admin) -->
                 <router-link
                   v-if="authStore.isLoggedIn"
                   to="/prestasi"
-                @click="closeDropdown"
-                class="w-full text-left px-3 py-2.5 rounded-xl border border-sky-200/80 dark:border-sky-900/60 bg-gradient-to-r from-sky-50/70 to-white dark:from-slate-900 dark:to-sky-950/30 hover:border-sky-400 hover:shadow-sm transition-all group flex items-center gap-3"
-                role="menuitem"
-              >
-                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-[#0284C7] to-[#0369A1] text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
-                  <i class="fa-solid fa-trophy text-sm" aria-hidden="true"></i>
-                </div>
-                <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
-                  <span class="font-display font-bold text-sm sm:text-[15px] text-slate-900 dark:text-white leading-snug">
-                    Prestasi &amp; Sertifikat
-                  </span>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-[#0369A1] dark:bg-sky-950 dark:text-sky-300 shrink-0">
-                    Siswa
-                  </span>
-                </div>
-                <i class="fa-solid fa-chevron-right text-xs text-sky-400 group-hover:translate-x-0.5 transition-all shrink-0"></i>
-              </router-link>
-
-              <!-- Pilihan 2b: Khusus Siswa Terdaftar Eligible -->
-              <router-link
-                v-if="authStore.isLoggedIn && eligibleStore.isEligible"
-                to="/eligible"
-                @click="closeDropdown"
-                class="w-full text-left px-3 py-2.5 rounded-xl border border-amber-200/80 dark:border-amber-900/60 bg-gradient-to-r from-amber-50/70 to-white dark:from-slate-900 dark:to-amber-950/30 hover:border-amber-400 hover:shadow-sm transition-all group flex items-center gap-3"
-                role="menuitem"
-              >
-                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-500 to-amber-600 text-slate-950 flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
-                  <i class="fa-solid fa-star text-sm" aria-hidden="true"></i>
-                </div>
-                <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
-                  <span class="font-display font-bold text-sm sm:text-[15px] text-amber-900 dark:text-amber-200 leading-snug">
-                    Portal Siswa Eligible
-                  </span>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">
-                    Eligible
-                  </span>
-                </div>
-                <i class="fa-solid fa-chevron-right text-xs text-amber-500 group-hover:translate-x-0.5 transition-all shrink-0"></i>
-              </router-link>
-
-              <!-- Loading State: Sedang Memeriksa Status Eligible -->
-              <div
-                v-else-if="authStore.isLoggedIn && !isGuruOrAdmin && eligibleStore.isCheckingEligible"
-                class="w-full p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-850 flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400"
-              >
-                <i class="fa-solid fa-spinner fa-spin text-amber-500 text-base"></i>
-                <span>Memeriksa status Siswa Eligible Anda...</span>
-              </div>
-
-              <!-- Pilihan 3: Pengunjung / Siswa Non-Eligible (Locked Info Modal) -->
-              <button
-                v-else
-                type="button"
-                @click="openEligibleModal"
-                class="w-full text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 hover:bg-amber-50/70 dark:bg-slate-850 dark:hover:bg-slate-800/80 transition-all cursor-pointer group block"
-                role="menuitem"
-              >
-                <div class="flex items-start gap-3.5">
-                  <div class="relative w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 flex items-center justify-center shrink-0 shadow-sm">
-                    <i class="fa-solid fa-award text-xl" aria-hidden="true"></i>
-                    <span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center text-[10px] shadow-sm border-2 border-white dark:border-slate-900">
-                      <i class="fa-solid fa-lock text-[9px]" aria-hidden="true"></i>
+                  @click="closeDropdown"
+                  class="w-full text-left px-3 py-2.5 rounded-xl border border-amber-200/80 dark:border-amber-900/60 bg-gradient-to-r from-amber-50/70 to-white dark:from-slate-900 dark:to-amber-950/30 hover:border-amber-400 hover:shadow-sm transition-all group flex items-center gap-3"
+                  role="menuitem"
+                >
+                  <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-trophy text-sm" aria-hidden="true"></i>
+                  </div>
+                  <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                    <span class="font-display font-bold text-sm sm:text-[15px] text-amber-950 dark:text-amber-200 leading-snug">
+                      Prestasi &amp; Sertifikat
+                    </span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 shrink-0">
+                      Siswa
                     </span>
                   </div>
-
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors">
-                        Eligible Siswa
-                      </span>
-                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200 dark:border-rose-900 shrink-0">
-                        <i class="fa-solid fa-lock text-[9px]"></i>
-                        <span>Terkunci</span>
-                      </span>
-                    </div>
-                    <p class="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                      Pemeringkatan kuota siswa eligible untuk pendaftaran jalur SNBP.
-                    </p>
-                  </div>
-                </div>
-
-                <div class="mt-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                  <span class="flex items-center gap-1.5">
-                    <i class="fa-solid fa-circle-info text-[10px]"></i>
-                    Status &amp; info pembukaan
-                  </span>
-                  <span class="text-slate-400 dark:text-slate-500 font-normal text-[10px]">Klik untuk melihat</span>
-                </div>
-              </button>
+                  <i class="fa-solid fa-chevron-right text-xs text-amber-500 group-hover:translate-x-0.5 transition-all shrink-0"></i>
+                </router-link>
               </template>
             </div>
           </Transition>
@@ -1058,40 +1058,8 @@ function handleMobileHaloBKClick() {
                 </button>
 
                 <div v-if="mobileOpenSection === 'akademik'" class="p-3 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                  <!-- Prestasi & Sertifikat (Semua Siswa) -->
-                  <router-link
-                    v-if="authStore.isLoggedIn && !isGuruOrAdmin"
-                    to="/prestasi"
-                    @click="isMobileMenuOpen = false"
-                    class="w-full p-2.5 rounded-xl border border-sky-200 dark:border-sky-900/60 bg-sky-50 dark:bg-sky-950/40 text-left flex items-center gap-2.5 block"
-                  >
-                    <div class="w-8 h-8 rounded-lg bg-[#0284C7] text-white flex items-center justify-center shrink-0 text-xs">
-                      <i class="fa-solid fa-trophy"></i>
-                    </div>
-                    <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
-                      <span class="font-bold text-sm text-slate-900 dark:text-white leading-snug">Prestasi &amp; Sertifikat</span>
-                      <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-sky-100 text-[#0369A1] dark:bg-sky-950 dark:text-sky-300 shrink-0">Siswa</span>
-                    </div>
-                  </router-link>
-
-                  <!-- Siswa Eligible -->
-                  <router-link
-                    v-if="authStore.isLoggedIn && !isGuruOrAdmin && eligibleStore.isEligible"
-                    to="/eligible"
-                    @click="isMobileMenuOpen = false"
-                    class="w-full p-2.5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 text-left flex items-center gap-2.5 block"
-                  >
-                    <div class="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center shrink-0 text-xs">
-                      <i class="fa-solid fa-award"></i>
-                    </div>
-                    <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
-                      <span class="font-bold text-sm text-amber-900 dark:text-amber-200 leading-snug">Portal Eligible</span>
-                      <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">Aktif</span>
-                    </div>
-                  </router-link>
-
                   <!-- Guru BK / Admin -->
-                  <template v-else-if="isGuruOrAdmin">
+                  <template v-if="isGuruOrAdmin">
                     <router-link
                       to="/admin/eligible"
                       @click="isMobileMenuOpen = false"
@@ -1123,33 +1091,68 @@ function handleMobileHaloBKClick() {
                     <router-link
                       to="/kelola-akun"
                       @click="isMobileMenuOpen = false"
-                      class="w-full p-2.5 rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/70 dark:bg-indigo-950/30 text-left flex items-center gap-2.5 block"
+                      class="w-full p-2.5 rounded-xl border border-teal-200 dark:border-teal-900/60 bg-teal-50/70 dark:bg-teal-950/30 text-left flex items-center gap-2.5 block"
                     >
-                      <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 text-xs">
+                      <div class="w-8 h-8 rounded-lg bg-teal-600 text-white flex items-center justify-center shrink-0 text-xs">
                         <i class="fa-solid fa-users-gear"></i>
                       </div>
                       <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
-                        <span class="font-bold text-sm text-indigo-950 dark:text-indigo-200 block leading-snug">Kelola Akun &amp; Kenaikan Kelas</span>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 shrink-0">Guru BK</span>
+                        <span class="font-bold text-sm text-teal-950 dark:text-teal-200 block leading-snug">Kelola Akun &amp; Kenaikan Kelas</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300 shrink-0">Guru BK</span>
                       </div>
                     </router-link>
                   </template>
 
-                  <!-- Non-Eligible / Pengunjung -->
-                  <button
-                    v-else
-                    type="button"
-                    @click="openEligibleModal"
-                    class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 text-left flex items-center gap-2.5"
-                  >
-                    <div class="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center shrink-0 text-xs">
-                      <i class="fa-solid fa-lock"></i>
-                    </div>
-                    <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
-                      <span class="font-bold text-sm text-slate-900 dark:text-white leading-snug">Eligible</span>
-                      <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 shrink-0">Terkunci</span>
-                    </div>
-                  </button>
+                  <!-- Siswa / Pengunjung (Urutan sama: 1. Eligible, 2. Prestasi) -->
+                  <template v-else>
+                    <!-- Siswa Eligible -->
+                    <router-link
+                      v-if="authStore.isLoggedIn && eligibleStore.isEligible"
+                      to="/eligible"
+                      @click="isMobileMenuOpen = false"
+                      class="w-full p-2.5 rounded-xl border border-purple-200 dark:border-purple-900/60 bg-purple-50 dark:bg-purple-950/40 text-left flex items-center gap-2.5 block"
+                    >
+                      <div class="w-8 h-8 rounded-lg bg-purple-600 text-white flex items-center justify-center shrink-0 text-xs">
+                        <i class="fa-solid fa-award"></i>
+                      </div>
+                      <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                        <span class="font-bold text-sm text-purple-900 dark:text-purple-200 leading-snug">Portal Siswa Eligible</span>
+                        <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 shrink-0">Eligible</span>
+                      </div>
+                    </router-link>
+
+                    <!-- Non-Eligible / Pengunjung -->
+                    <button
+                      v-else
+                      type="button"
+                      @click="openEligibleModal"
+                      class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 text-left flex items-center gap-2.5"
+                    >
+                      <div class="w-8 h-8 rounded-lg bg-purple-600 text-white flex items-center justify-center shrink-0 text-xs">
+                        <i class="fa-solid fa-lock"></i>
+                      </div>
+                      <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                        <span class="font-bold text-sm text-slate-900 dark:text-white leading-snug">Eligible</span>
+                        <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 shrink-0">Terkunci</span>
+                      </div>
+                    </button>
+
+                    <!-- Prestasi & Sertifikat (Semua Siswa) -->
+                    <router-link
+                      v-if="authStore.isLoggedIn"
+                      to="/prestasi"
+                      @click="isMobileMenuOpen = false"
+                      class="w-full p-2.5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 text-left flex items-center gap-2.5 block"
+                    >
+                      <div class="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0 text-xs">
+                        <i class="fa-solid fa-trophy"></i>
+                      </div>
+                      <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                        <span class="font-bold text-sm text-amber-950 dark:text-amber-200 leading-snug">Prestasi &amp; Sertifikat</span>
+                        <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 shrink-0">Siswa</span>
+                      </div>
+                    </router-link>
+                  </template>
                 </div>
               </div>
 

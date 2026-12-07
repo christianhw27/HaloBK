@@ -411,7 +411,7 @@ onMounted(() => {
       </Transition>
 
       <!-- SPINNER LOADING JIKA DATA SEDANG DIAMBIL -->
-      <div v-if="isLoading" class="p-16 text-center space-y-3 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
+      <div v-if="isLoading" class="p-16 text-center space-y-3 bg-white dark:bg-slate-900 rounded-[20px] border border-slate-200 dark:border-slate-800">
         <i class="fa-solid fa-circle-notch fa-spin text-4xl text-[#0284C7]"></i>
         <p class="text-sm text-slate-500 dark:text-slate-400 font-medium">Memuat biodata siswa untuk pengeditan...</p>
       </div>
@@ -420,7 +420,7 @@ onMounted(() => {
       <form v-else @submit.prevent="handleSave" class="space-y-6">
         
         <!-- CARD HEADER HERO: PROFIL & FOTO SISWA -->
-        <div class="rounded-2xl bg-[#0369A1] dark:bg-slate-900 dark:border dark:border-slate-800 text-white p-6 sm:p-8 relative overflow-hidden">
+        <div class="rounded-[20px] bg-[#0369A1] dark:bg-slate-900 dark:border dark:border-slate-800 text-white p-6 sm:p-8 relative overflow-hidden">
 
           <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5">
@@ -452,13 +452,13 @@ onMounted(() => {
               <!-- Info Identitas Ringkas -->
               <div class="space-y-1.5 min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-white border border-white/20">
+                  <span class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-white/15 text-white border border-white/20">
                     Kelas {{ form.classRoom || '-' }}
                   </span>
-                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-400/90 text-slate-950">
+                  <span class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-amber-400 text-slate-950">
                     Angkatan {{ form.angkatan || 61 }} (Lulusan {{ form.cohort }})
                   </span>
-                  <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/80 text-white">
+                  <span class="font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-emerald-500/85 text-white">
                     {{ form.category }}
                   </span>
                 </div>
@@ -514,7 +514,7 @@ onMounted(() => {
           <div class="space-y-6">
 
             <!-- KARTU 1: IDENTITAS POKOK SISWA (NAMA BISA DIUBAH) -->
-            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-[var(--shadow-card)] space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-[20px] p-5 sm:p-6 border border-slate-200 dark:border-slate-800 space-y-4">
               <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div class="w-8 h-8 rounded-lg bg-sky-100 text-[#0284C7] dark:bg-sky-950 dark:text-sky-300 flex items-center justify-center text-sm">
                   <i class="fa-solid fa-id-card"></i>
@@ -634,7 +634,7 @@ onMounted(() => {
             </div>
 
             <!-- KARTU 2: DOMISILI & TRANSPORTASI -->
-            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-[var(--shadow-card)] space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-[20px] p-5 sm:p-6 border border-slate-200 dark:border-slate-800 space-y-4">
               <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 flex items-center justify-center text-sm">
                   <i class="fa-solid fa-house-chimney-user"></i>
@@ -704,7 +704,7 @@ onMounted(() => {
             </div>
 
             <!-- KARTU 3: KONTAK SISWA & ORANG TUA -->
-            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-[var(--shadow-card)] space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-[20px] p-5 sm:p-6 border border-slate-200 dark:border-slate-800 space-y-4">
               <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 flex items-center justify-center text-sm">
                   <i class="fa-solid fa-address-book"></i>
@@ -795,7 +795,7 @@ onMounted(() => {
           <div class="space-y-6">
 
             <!-- KARTU 4: STATUS KELULUSAN & TRACER STUDY -->
-            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-[var(--shadow-card)] space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-[20px] p-5 sm:p-6 border border-slate-200 dark:border-slate-800 space-y-4">
               <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div class="w-8 h-8 rounded-lg bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 flex items-center justify-center text-sm">
                   <i class="fa-solid fa-graduation-cap"></i>
@@ -897,7 +897,7 @@ onMounted(() => {
             </div>
 
             <!-- KARTU 5: KEAMANAN & RESET KATA SANDI AKUN (KHUSUS ANGKATAN 2027 KE ATAS YANG MEMILIKI AKUN) -->
-            <div v-if="hasUserAccount" class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-[var(--shadow-card)] space-y-4">
+            <div v-if="hasUserAccount" class="bg-white dark:bg-slate-900 rounded-[20px] p-5 sm:p-6 border border-slate-200 dark:border-slate-800 space-y-4">
               <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div class="w-8 h-8 rounded-lg bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 flex items-center justify-center text-sm">
                   <i class="fa-solid fa-key"></i>
@@ -940,7 +940,7 @@ onMounted(() => {
             </div>
 
             <!-- TOMBOL SIMPAN UTAMA DI BAGIAN BAWAH -->
-            <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div class="text-xs text-slate-500 dark:text-slate-400">
                 Pastikan seluruh data telah diperiksa dengan benar sebelum menekan tombol simpan.
               </div>

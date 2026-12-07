@@ -456,19 +456,19 @@ watch(selectedChartCohort, async () => {
   <div class="space-y-4 sm:space-y-5 w-full max-w-full min-w-0">
     
     <!-- Header Ringkas Dashboard Tracer Study -->
-    <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden min-w-0 max-w-full" aria-labelledby="banner-heading">
-      <div class="p-4 sm:p-5 lg:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
+    <section class="rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden min-w-0 max-w-full" aria-labelledby="banner-heading">
+      <div class="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
         <div class="min-w-0">
-          <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#0369A1] dark:text-sky-400 mb-1">
+          <div class="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0369A1] dark:text-sky-400 mb-1.5">
             <span>Dashboard Tracer Study</span>
             <span class="text-slate-300 dark:text-slate-600">&bull;</span>
             <span class="text-slate-500 dark:text-slate-400">Ruang BK SMADA</span>
           </div>
 
-          <h1 id="banner-heading" class="font-display font-bold text-lg sm:text-xl lg:text-2xl tracking-tight text-slate-900 dark:text-white leading-tight">
+          <h1 id="banner-heading" class="font-display font-extrabold text-xl sm:text-2xl lg:text-[26px] tracking-tight text-slate-900 dark:text-white leading-tight">
             Sebaran Jejak &amp; Karir Alumni SMADA
           </h1>
-          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-2xl leading-relaxed">
             Data kampus tujuan, sekolah kedinasan, dan karir lulusan SMA Negeri 2 Ngawi lintas angkatan.
           </p>
         </div>
@@ -509,64 +509,64 @@ watch(selectedChartCohort, async () => {
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 min-w-0">
         
         <!-- Total Data Terverifikasi -->
-        <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0">
+        <div class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 truncate">Total Terdata</span>
+            <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 truncate">Total Terdata</span>
             <i class="fa-solid fa-graduation-cap text-sm text-[#0369A1] dark:text-sky-400 shrink-0" aria-hidden="true"></i>
           </div>
-          <div class="font-display font-bold text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight tabular-nums">
+          <div class="font-mono font-bold text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight tabular-nums">
             <span v-if="alumniStore.isLoading" class="inline-block h-8 w-20 bg-slate-200 dark:bg-slate-800 rounded-lg animate-pulse align-middle"></span>
             <template v-else>{{ filteredChartStats.total }}</template>
           </div>
-          <div class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 truncate">
+          <div class="font-mono text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 truncate">
             <span v-if="alumniStore.isLoading" class="inline-block h-3.5 w-32 bg-slate-100 dark:bg-slate-800 rounded animate-pulse align-middle"></span>
             <template v-else>{{ selectedChartCohort === 'ALL' ? 'Lintas angkatan terverifikasi' : `Lulusan Angkatan ${selectedChartCohort}` }}</template>
           </div>
         </div>
 
         <!-- Kuliah PTN & PTS -->
-        <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0">
+        <div class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 truncate">Perguruan Tinggi</span>
+            <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 truncate">Perguruan Tinggi</span>
             <i class="fa-solid fa-building-columns text-sm text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true"></i>
           </div>
-          <div class="font-display font-bold text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight tabular-nums">
+          <div class="font-mono font-bold text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight tabular-nums">
             <span v-if="alumniStore.isLoading" class="inline-block h-8 w-16 bg-slate-200 dark:bg-slate-800 rounded-lg animate-pulse align-middle"></span>
             <template v-else>{{ filteredChartStats.ptnCount + filteredChartStats.ptsCount }}</template>
           </div>
-          <div class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 truncate tabular-nums">
+          <div class="font-mono text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 truncate tabular-nums">
             <span v-if="alumniStore.isLoading" class="inline-block h-3.5 w-28 bg-slate-100 dark:bg-slate-800 rounded animate-pulse align-middle"></span>
             <template v-else>{{ filteredChartStats.ptnCount }} PTN &bull; {{ filteredChartStats.ptsCount }} PTS</template>
           </div>
         </div>
 
         <!-- Kedinasan & Militer -->
-        <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0">
+        <div class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 truncate">Kedinasan &amp; Militer</span>
+            <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 truncate">Kedinasan &amp; Militer</span>
             <i class="fa-solid fa-shield-halved text-sm text-rose-600 dark:text-rose-400 shrink-0" aria-hidden="true"></i>
           </div>
-          <div class="font-display font-bold text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight tabular-nums">
+          <div class="font-mono font-bold text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight tabular-nums">
             <span v-if="alumniStore.isLoading" class="inline-block h-8 w-14 bg-slate-200 dark:bg-slate-800 rounded-lg animate-pulse align-middle"></span>
             <template v-else>{{ filteredChartStats.kedinasanCount + filteredChartStats.tniPolriCount }}</template>
           </div>
-          <div class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 truncate tabular-nums">
+          <div class="font-mono text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 truncate tabular-nums">
             <span v-if="alumniStore.isLoading" class="inline-block h-3.5 w-32 bg-slate-100 dark:bg-slate-800 rounded animate-pulse align-middle"></span>
             <template v-else>{{ filteredChartStats.kedinasanCount }} Dinas &bull; {{ filteredChartStats.tniPolriCount }} TNI/Polri</template>
           </div>
         </div>
 
         <!-- Karir & Wirausaha -->
-        <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0">
+        <div class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 truncate">Karir &amp; Wirausaha</span>
+            <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 truncate">Karir &amp; Wirausaha</span>
             <i class="fa-solid fa-briefcase text-sm text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true"></i>
           </div>
-          <div class="font-display font-bold text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight tabular-nums">
+          <div class="font-mono font-bold text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight tabular-nums">
             <span v-if="alumniStore.isLoading" class="inline-block h-8 w-14 bg-slate-200 dark:bg-slate-800 rounded-lg animate-pulse align-middle"></span>
             <template v-else>{{ filteredChartStats.kerjaCount + filteredChartStats.wirausahaCount }}</template>
           </div>
-          <div class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 truncate tabular-nums">
+          <div class="font-mono text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 truncate tabular-nums">
             <span v-if="alumniStore.isLoading" class="inline-block h-3.5 w-28 bg-slate-100 dark:bg-slate-800 rounded animate-pulse align-middle"></span>
             <template v-else>{{ filteredChartStats.kerjaCount }} Kerja &bull; {{ filteredChartStats.wirausahaCount }} Bisnis</template>
           </div>
@@ -579,7 +579,7 @@ watch(selectedChartCohort, async () => {
     <section class="space-y-4 min-w-0 max-w-full" aria-labelledby="charts-heading">
       
       <!-- Toolbar Header Diagram & Filter Angkatan Terpadu -->
-      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:px-5 sm:py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 min-w-0 max-w-full">
+      <div class="rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:px-5 sm:py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 min-w-0 max-w-full">
         <div class="flex items-center gap-3 min-w-0">
           <div class="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#0369A1] dark:text-sky-400 flex items-center justify-center shrink-0 text-sm">
             <i class="fa-solid fa-chart-pie" aria-hidden="true"></i>
@@ -649,7 +649,7 @@ watch(selectedChartCohort, async () => {
       <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5 min-w-0 max-w-full">
         
         <!-- Donut Chart: Komposisi Kategori -->
-        <div class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-w-0 max-w-full overflow-hidden">
+        <div class="p-4 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-w-0 max-w-full overflow-hidden">
           <div class="border-b border-slate-100 dark:border-slate-800 pb-3.5 mb-4 flex items-center justify-between gap-3">
             <div class="min-w-0">
               <h3 class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">
@@ -703,7 +703,7 @@ watch(selectedChartCohort, async () => {
         </div>
 
         <!-- Bar Chart: Top 5 Kampus Pilihan Alumni -->
-        <div class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-w-0 max-w-full overflow-hidden">
+        <div class="p-4 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-w-0 max-w-full overflow-hidden">
           <div class="border-b border-slate-100 dark:border-slate-800 pb-3.5 mb-4 flex items-center justify-between gap-3">
             <div class="min-w-0">
               <h3 class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">
@@ -756,11 +756,12 @@ watch(selectedChartCohort, async () => {
     </section>
 
     <!-- Bagian Kabar Alumni Terbaru -->
-    <section class="pt-4 min-w-0 max-w-full" aria-labelledby="recent-heading">
-      <div class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 min-w-0 max-w-full">
+    <section class="pt-2 min-w-0 max-w-full" aria-labelledby="recent-heading">
+      <div class="p-4 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 min-w-0 max-w-full">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-100 dark:border-slate-800">
           <div>
-            <h2 id="recent-heading" class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">
+            <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#0369A1] dark:text-sky-400">Aktivitas Terkini</p>
+            <h2 id="recent-heading" class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white mt-0.5">
               Kabar Alumni Terbaru
             </h2>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
@@ -769,15 +770,15 @@ watch(selectedChartCohort, async () => {
           </div>
           <router-link
             to="/data"
-            class="px-3.5 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-[#0369A1] dark:text-sky-300 self-start sm:self-auto transition-colors"
+            class="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 font-mono text-xs font-semibold text-[#0369A1] dark:text-sky-300 self-start sm:self-auto transition-colors tabular-nums"
           >
-            Lihat Semua ({{ alumniStore.isLoading ? '...' : alumniStore.alumniList.length }})
+            Lihat Semua ({{ alumniStore.isLoading ? '...' : alumniStore.alumniList.length }}) &rarr;
           </router-link>
         </div>
 
         <!-- Skeleton Loading State untuk Kabar Alumni Terbaru -->
-        <div v-if="alumniStore.isLoading" class="divide-y divide-slate-100 dark:divide-slate-800">
-          <div v-for="i in 4" :key="i" class="py-3.5 px-3 flex items-center justify-between gap-4 animate-pulse">
+        <div v-if="alumniStore.isLoading" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div v-for="i in 4" :key="i" class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 animate-pulse">
             <div class="flex items-center gap-3.5 min-w-0">
               <div class="w-11 h-11 rounded-xl bg-slate-200 dark:bg-slate-800 shrink-0"></div>
               <div class="space-y-1.5 min-w-0">
@@ -785,25 +786,22 @@ watch(selectedChartCohort, async () => {
                 <div class="h-3 w-48 sm:w-64 bg-slate-100 dark:bg-slate-800/60 rounded"></div>
               </div>
             </div>
-            <div class="flex items-center gap-2.5 shrink-0">
-              <div class="h-6 w-20 rounded-full bg-slate-200 dark:bg-slate-800"></div>
-              <div class="h-3.5 w-16 rounded bg-slate-100 dark:bg-slate-800 hidden sm:block"></div>
-            </div>
+            <div class="h-6 w-20 rounded-full bg-slate-200 dark:bg-slate-800 shrink-0"></div>
           </div>
         </div>
 
-        <div v-else-if="recentAlumni.length > 0" class="divide-y divide-slate-100 dark:divide-slate-800">
+        <div v-else-if="recentAlumni.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div
             v-for="alumni in recentAlumni"
             :key="alumni.id"
             @click="openDetail(alumni)"
-            class="py-3.5 px-3 rounded-xl hover:bg-sky-50/70 dark:hover:bg-slate-800/60 cursor-pointer transition-colors flex items-center justify-between gap-4"
+            class="p-3.5 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 hover:border-sky-300 dark:hover:border-sky-700 hover:bg-sky-50/50 dark:hover:bg-slate-800/70 cursor-pointer transition-colors flex items-center justify-between gap-3 min-w-0"
             role="button"
             tabindex="0"
             @keydown.enter="openDetail(alumni)"
             @keydown.space.prevent="openDetail(alumni)"
           >
-            <div class="flex items-center gap-3.5 min-w-0">
+            <div class="flex items-center gap-3 min-w-0">
               <img
                 v-if="alumni.photo"
                 :src="alumni.photo"
@@ -820,24 +818,24 @@ watch(selectedChartCohort, async () => {
               </div>
 
               <div class="min-w-0">
-                <div class="font-display font-semibold text-sm sm:text-base text-slate-900 dark:text-white truncate">
+                <div class="font-display font-bold text-sm text-slate-900 dark:text-white truncate">
                   {{ alumni.name }}
                 </div>
-                <div class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate">
+                <div class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                   {{ alumni.institution || '-' }} &bull; {{ alumni.major || '-' }}
+                </div>
+                <div class="font-mono text-[10px] text-slate-400 dark:text-slate-500 mt-1 tabular-nums">
+                  Angkatan {{ alumni.cohort }}
                 </div>
               </div>
             </div>
 
-            <div class="flex items-center gap-2.5 shrink-0">
+            <div class="flex items-center gap-2 shrink-0">
               <span
-                class="px-2.5 py-1 rounded-full text-xs font-semibold border"
+                class="px-2.5 py-1 rounded-full text-[11px] font-semibold border whitespace-nowrap"
                 :class="CATEGORY_COLORS[alumni.category]?.badge || 'bg-slate-100 text-slate-700 border-slate-200'"
               >
                 {{ alumni.category === 'Masa Tunggu' ? 'Belum Lapor' : alumni.category }}
-              </span>
-              <span class="text-xs text-slate-400 dark:text-slate-500 hidden sm:inline">
-                Angkatan {{ alumni.cohort }}
               </span>
               <i class="fa-solid fa-chevron-right text-xs text-slate-400" aria-hidden="true"></i>
             </div>

@@ -564,40 +564,40 @@ function getCategoryData(catId) {
             </div>
 
             <!-- Status Chips dengan counter -->
-            <div class="flex items-center gap-1.5 overflow-x-auto text-xs sm:text-sm font-semibold no-scrollbar pt-0.5">
+            <div class="flex items-center gap-1.5 overflow-x-auto text-xs font-semibold no-scrollbar pt-0.5">
               <button
                 type="button" @click="selectedStatusFilter = 'ALL'"
-                class="px-3 py-1.5 rounded-xl transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5"
+                class="px-3 py-1.5 rounded-xl transition-colors whitespace-nowrap cursor-pointer flex items-center gap-1.5"
                 :class="selectedStatusFilter === 'ALL'
-                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70 dark:bg-slate-800 dark:text-slate-300'"
               >
                 <span>Semua</span>
-                <span class="text-[11px] px-1.5 py-0.2 rounded-full font-bold" :class="selectedStatusFilter === 'ALL' ? 'bg-white/20' : 'bg-slate-200 dark:bg-slate-700'">{{ chatStore.sortedSessions.length }}</span>
+                <span class="font-mono text-[11px] px-1.5 py-0.5 rounded-md font-bold tabular-nums" :class="selectedStatusFilter === 'ALL' ? 'bg-white/20' : 'bg-slate-200 dark:bg-slate-700'">{{ chatStore.sortedSessions.length }}</span>
               </button>
               <button
                 type="button" @click="selectedStatusFilter = 'menunggu'"
-                class="px-3 py-1.5 rounded-xl transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5"
+                class="px-3 py-1.5 rounded-xl transition-colors whitespace-nowrap cursor-pointer flex items-center gap-1.5"
                 :class="selectedStatusFilter === 'menunggu'
                   ? 'bg-amber-500 text-slate-950 font-bold'
                   : 'bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-400'"
               >
                 <span>Menunggu</span>
-                <span v-if="statusCounts.menunggu" class="text-[10px] px-1.5 py-0.2 rounded-full font-bold" :class="selectedStatusFilter === 'menunggu' ? 'bg-slate-950/20' : 'bg-amber-200 dark:bg-amber-900/60'">{{ statusCounts.menunggu }}</span>
+                <span v-if="statusCounts.menunggu" class="font-mono text-[10px] px-1.5 py-0.5 rounded-md font-bold tabular-nums" :class="selectedStatusFilter === 'menunggu' ? 'bg-slate-950/15 text-slate-950' : 'bg-amber-200 dark:bg-amber-900/60'">{{ statusCounts.menunggu }}</span>
               </button>
               <button
                 type="button" @click="selectedStatusFilter = 'ditindaklanjuti'"
-                class="px-3 py-1.5 rounded-xl transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5"
+                class="px-3 py-1.5 rounded-xl transition-colors whitespace-nowrap cursor-pointer flex items-center gap-1.5"
                 :class="selectedStatusFilter === 'ditindaklanjuti'
                   ? 'bg-amber-500 text-slate-950 font-bold'
                   : 'bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-400'"
               >
                 <span>Diproses</span>
-                <span v-if="statusCounts.ditindaklanjuti" class="text-[10px] px-1.5 py-0.2 rounded-full font-bold" :class="selectedStatusFilter === 'ditindaklanjuti' ? 'bg-white/25' : 'bg-amber-200 dark:bg-amber-900/60'">{{ statusCounts.ditindaklanjuti }}</span>
+                <span v-if="statusCounts.ditindaklanjuti" class="font-mono text-[10px] px-1.5 py-0.5 rounded-md font-bold tabular-nums" :class="selectedStatusFilter === 'ditindaklanjuti' ? 'bg-slate-950/15 text-slate-950' : 'bg-amber-200 dark:bg-amber-900/60'">{{ statusCounts.ditindaklanjuti }}</span>
               </button>
               <button
                 type="button" @click="selectedStatusFilter = 'selesai'"
-                class="px-3 py-1.5 rounded-xl transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5"
+                class="px-3 py-1.5 rounded-xl transition-colors whitespace-nowrap cursor-pointer flex items-center gap-1.5"
                 :class="selectedStatusFilter === 'selesai'
                   ? 'bg-emerald-600 text-white font-bold'
                   : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400'"
@@ -670,15 +670,15 @@ function getCategoryData(catId) {
                       </span>
 
                       <span
-                        class="text-sm sm:text-[15px] truncate"
+                        class="font-display text-sm sm:text-[15px] truncate"
                         :class="s.status === 'menunggu' ? 'font-bold text-slate-900 dark:text-white' : 'font-semibold text-slate-700 dark:text-slate-300'"
                       >{{ s.student_name }}</span>
-                      <span v-if="s.student_class" class="text-xs text-slate-400 dark:text-slate-500 shrink-0 font-medium">({{ s.student_class }})</span>
+                      <span v-if="s.student_class" class="font-mono text-[11px] text-slate-400 dark:text-slate-500 shrink-0 font-medium">({{ s.student_class }})</span>
                     </div>
 
                     <!-- Waktu & Tombol Titik Tiga (Desktop Hover) -->
                     <div class="flex items-center gap-1 shrink-0">
-                      <span class="text-xs font-semibold tabular-nums" :class="s.status === 'menunggu' ? 'text-amber-600' : 'text-slate-400'">
+                      <span class="font-mono text-[11px] font-semibold tabular-nums" :class="s.status === 'menunggu' ? 'text-amber-600' : 'text-slate-400'">
                         {{ formatListTime(s.last_message_at || s.created_at) }}
                       </span>
 
@@ -704,10 +704,10 @@ function getCategoryData(catId) {
 
                   <!-- Baris 3: Badges Kategori + Status + Guru Tujuan -->
                   <div class="flex items-center gap-1.5 mt-2 flex-wrap">
-                    <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border" :class="getCategoryData(s.category)?.badge">
+                    <span class="font-mono text-[10px] font-bold uppercase tracking-[0.06em] px-2 py-0.5 rounded-md border" :class="getCategoryData(s.category)?.badge">
                       {{ s.category }}
                     </span>
-                    <span class="text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-md border" :class="STATUS_CONFIG[s.status]?.badge">
+                    <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-md border" :class="STATUS_CONFIG[s.status]?.badge">
                       {{ STATUS_CONFIG[s.status]?.label }}
                     </span>
                     <span
@@ -778,12 +778,12 @@ function getCategoryData(catId) {
                       >
                         <i class="fa-solid fa-thumbtack rotate-45"></i>
                       </span>
-                      <h2 class="font-bold text-sm sm:text-lg lg:text-xl text-slate-900 dark:text-white truncate leading-tight">
+                      <h2 class="font-display font-bold text-sm sm:text-lg text-slate-900 dark:text-white truncate leading-tight">
                         {{ chatStore.activeSession.student_name }}
                       </h2>
                       <span
                         v-if="chatStore.activeSession.student_class"
-                        class="text-[10px] sm:text-xs font-semibold px-1.5 sm:px-2.5 py-0.2 sm:py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0 border border-slate-200/60 dark:border-slate-700/60"
+                        class="font-mono text-[10px] sm:text-xs font-semibold px-1.5 sm:px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0 border border-slate-200/60 dark:border-slate-700/60"
                       >
                         {{ chatStore.activeSession.student_class }}
                       </span>
