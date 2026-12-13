@@ -187,10 +187,11 @@ export const useChatStore = defineStore('chat', () => {
         .from('counseling_sessions')
         .select('*')
         .eq('student_id', authStore.currentUser.id)
+        .or('deleted_by_student.is.null,deleted_by_student.eq.false')
+        .or('is_deleted_for_everyone.is.null,is_deleted_for_everyone.eq.false')
         .order('last_message_at', { ascending: false })
 
       if (error) throw error
-      // Filter out yang dihapus untuk siswa
       sessions.value = (data || []).filter(s => !s.deleted_by_student && !s.is_deleted_for_everyone)
       await checkDailyToken()
     } catch (e) {
@@ -209,10 +210,11 @@ export const useChatStore = defineStore('chat', () => {
       const { data, error } = await supabase
         .from('counseling_sessions')
         .select('*')
+        .or('deleted_by_admin.is.null,deleted_by_admin.eq.false')
+        .or('is_deleted_for_everyone.is.null,is_deleted_for_everyone.eq.false')
         .order('last_message_at', { ascending: false })
 
       if (error) throw error
-      // Filter out yang dihapus untuk admin
       sessions.value = (data || []).filter(s => !s.deleted_by_admin && !s.is_deleted_for_everyone)
     } catch (e) {
       console.error('Error fetchAllSessionsAdmin:', e)
@@ -221,22 +223,39 @@ export const useChatStore = defineStore('chat', () => {
     }
   }
 
-  // Ambil pesan dalam satu sesi
+  const MESSAGE_PAGE_SIZE = 40
+  const hasMoreMessages = ref(false)
+  const isLoadingOlderMessages = ref(false)
+  const lastMessageWasPrepend = ref(false)
+
+  // Ambil 40 pesan terbaru dalam satu sesi (pagination agar hemat egress & ringan di HP)
   async function fetchMessages(sessionId) {
     if (!isSupabaseConfigured || !supabase || !sessionId) return
 
     isLoadingMessages.value = true
+    hasMoreMessages.value = false
+    lastMessageWasPrepend.value = false
     try {
-      const { data, error } = await supabase
+      const isGuru = authStore.userRole === 'admin'
+      let query = supabase
         .from('counseling_messages')
         .select('*')
         .eq('session_id', sessionId)
-        .order('created_at', { ascending: true })
+        .order('created_at', { ascending: false })
+        .limit(MESSAGE_PAGE_SIZE + 1)
 
+      query = isGuru
+        ? query.or('deleted_for_guru.is.null,deleted_for_guru.eq.false')
+        : query.or('deleted_for_siswa.is.null,deleted_for_siswa.eq.false')
+
+      const { data, error } = await query
       if (error) throw error
-      
-      const isGuru = authStore.userRole === 'admin'
-      messages.value = (data || []).filter(m => {
+
+      const rows = data || []
+      hasMoreMessages.value = rows.length > MESSAGE_PAGE_SIZE
+      const pageRows = rows.slice(0, MESSAGE_PAGE_SIZE).reverse()
+
+      messages.value = pageRows.filter(m => {
         if (isGuru && m.deleted_for_guru) return false
         if (!isGuru && m.deleted_for_siswa) return false
         return true
@@ -245,6 +264,58 @@ export const useChatStore = defineStore('chat', () => {
       console.error('Error fetchMessages:', e)
     } finally {
       isLoadingMessages.value = false
+    }
+  }
+
+  // Muat pesan lebih lama (cursor-based pagination, tidak mengganggu chat realtime di bawah)
+  async function loadOlderMessages(sessionId = activeSession.value?.id) {
+    if (!isSupabaseConfigured || !supabase || !sessionId) return
+    if (isLoadingOlderMessages.value || !hasMoreMessages.value || messages.value.length === 0) return
+
+    const oldestCreatedAt = messages.value[0]?.created_at
+    if (!oldestCreatedAt) {
+      hasMoreMessages.value = false
+      return
+    }
+
+    isLoadingOlderMessages.value = true
+    lastMessageWasPrepend.value = true
+    try {
+      const isGuru = authStore.userRole === 'admin'
+      let query = supabase
+        .from('counseling_messages')
+        .select('*')
+        .eq('session_id', sessionId)
+        .lt('created_at', oldestCreatedAt)
+        .order('created_at', { ascending: false })
+        .limit(MESSAGE_PAGE_SIZE + 1)
+
+      query = isGuru
+        ? query.or('deleted_for_guru.is.null,deleted_for_guru.eq.false')
+        : query.or('deleted_for_siswa.is.null,deleted_for_siswa.eq.false')
+
+      const { data, error } = await query
+      if (error) throw error
+
+      const rows = data || []
+      hasMoreMessages.value = rows.length > MESSAGE_PAGE_SIZE
+      const olderRows = rows.slice(0, MESSAGE_PAGE_SIZE).reverse()
+
+      const existingIds = new Set(messages.value.map(m => m.id))
+      const filteredOlder = olderRows.filter(m => {
+        if (existingIds.has(m.id)) return false
+        if (isGuru && m.deleted_for_guru) return false
+        if (!isGuru && m.deleted_for_siswa) return false
+        return true
+      })
+
+      if (filteredOlder.length > 0) {
+        messages.value = [...filteredOlder, ...messages.value]
+      }
+    } catch (e) {
+      console.error('Error loadOlderMessages:', e)
+    } finally {
+      isLoadingOlderMessages.value = false
     }
   }
 
@@ -1035,6 +1106,9 @@ export const useChatStore = defineStore('chat', () => {
     messages,
     isLoadingSessions,
     isLoadingMessages,
+    hasMoreMessages,
+    isLoadingOlderMessages,
+    lastMessageWasPrepend,
     isSending,
     canCreateToday,
     todaySessionCount,
@@ -1051,6 +1125,7 @@ export const useChatStore = defineStore('chat', () => {
     fetchMySessions,
     fetchAllSessionsAdmin,
     fetchMessages,
+    loadOlderMessages,
     selectSession,
     createSession,
     sendMessage,

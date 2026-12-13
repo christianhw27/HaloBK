@@ -112,7 +112,7 @@ export const useEligibleStore = defineStore('eligible', () => {
   let lastCheckedUserId = null
   let lastCheckedAt = 0
   let inFlightStatusCheck = null
-  const ELIGIBLE_CACHE_TTL_MS = 60 * 1000
+  const ELIGIBLE_CACHE_TTL_MS = 2 * 60 * 1000
 
   function resetMyEligibleState() {
     myEligibleData.value = null
@@ -139,7 +139,6 @@ export const useEligibleStore = defineStore('eligible', () => {
 
     if (
       !force &&
-      myEligibleData.value &&
       lastCheckedUserId === uid &&
       Date.now() - lastCheckedAt < ELIGIBLE_CACHE_TTL_MS
     ) {
@@ -150,7 +149,7 @@ export const useEligibleStore = defineStore('eligible', () => {
       return inFlightStatusCheck
     }
 
-    const hasCached = Boolean(myEligibleData.value && lastCheckedUserId === uid)
+    const hasCached = Boolean(lastCheckedUserId === uid && lastCheckedAt > 0)
     if (!hasCached) {
       isCheckingEligible.value = true
     }
@@ -807,6 +806,7 @@ export const useEligibleStore = defineStore('eligible', () => {
   // ----------------------------------------------------
 
   async function fetchMasterSubjects() {
+    if (masterSubjects.value.length > 0) return masterSubjects.value
     if (!isSupabaseConfigured || !supabase) return []
     try {
       const { data } = await supabase

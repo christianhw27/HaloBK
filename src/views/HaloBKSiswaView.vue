@@ -173,7 +173,13 @@ function scrollToBottom() {
   })
 }
 
-watch(() => chatStore.messages.length, () => { scrollToBottom() })
+watch(() => chatStore.messages.length, () => {
+  if (chatStore.lastMessageWasPrepend) {
+    chatStore.lastMessageWasPrepend = false
+    return
+  }
+  scrollToBottom()
+})
 watch(() => chatStore.activeSession?.id, () => { scrollToBottom() })
 
 onMounted(async () => {
@@ -799,6 +805,18 @@ function getCategoryData(catId) {
               ref="chatScrollArea"
               class="flex-1 overflow-y-auto p-3 sm:p-6 lg:p-8 space-y-3.5 sm:space-y-4 min-h-0"
             >
+              <div v-if="chatStore.hasMoreMessages" class="flex justify-center pt-1 pb-2">
+                <button
+                  type="button"
+                  :disabled="chatStore.isLoadingOlderMessages"
+                  @click="chatStore.loadOlderMessages()"
+                  class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition-colors inline-flex items-center gap-2 disabled:opacity-60 cursor-pointer shadow-2xs"
+                >
+                  <i v-if="chatStore.isLoadingOlderMessages" class="fa-solid fa-spinner fa-spin text-[11px]" aria-hidden="true"></i>
+                  <i v-else class="fa-solid fa-clock-rotate-left text-[11px]" aria-hidden="true"></i>
+                  <span>{{ chatStore.isLoadingOlderMessages ? 'Memuat...' : 'Muat pesan sebelumnya' }}</span>
+                </button>
+              </div>
               <div
                 v-for="msg in chatStore.messages"
                 :key="msg.id"

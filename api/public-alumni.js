@@ -101,8 +101,8 @@ export default async function handler(req, res) {
     const alumni = (alumniRes.data || []).map(sanitizeAlumniRow)
     const students = (studentsRes.data || []).map(sanitizeStudentRow)
 
-    // Vercel Edge CDN Cache: 10 menit fresh + 30 menit stale-while-revalidate
-    res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=1800')
+    // Vercel Edge CDN Cache: 30 menit fresh + 60 menit stale-while-revalidate
+    res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=3600')
     res.setHeader('Content-Type', 'application/json; charset=utf-8')
     return res.status(200).json({ alumni, students })
   } catch (err) {
