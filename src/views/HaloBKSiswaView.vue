@@ -362,6 +362,10 @@ function handleDeleteFromMenu() {
 
 // Modal Hapus Sesi Siswa
 function openDeleteModal(session) {
+  if (session?.status !== 'menunggu') {
+    alert('Percakapan hanya dapat dihapus saat status masih Menunggu.')
+    return
+  }
   sessionToDelete.value = session
   selectedDeleteType.value = 'for_me'
   isDeleteModalOpen.value = true
@@ -404,6 +408,10 @@ function handleDeleteMessageFromMenu() {
 }
 
 function openDeleteMessageModal(msg) {
+  if (chatStore.activeSession?.status !== 'menunggu') {
+    alert('Pesan hanya dapat dihapus saat status konsultasi masih Menunggu.')
+    return
+  }
   messageToDelete.value = msg
   selectedDeleteMessageType.value = 'for_me'
   isDeleteMessageModalOpen.value = true
@@ -991,8 +999,9 @@ function getCategoryData(catId) {
             </div>
           </button>
 
-          <!-- Tombol Hapus Percakapan -->
+          <!-- Tombol Hapus Percakapan (Hanya saat status masih 'menunggu') -->
           <button
+            v-if="actionMenuSession.status === 'menunggu'"
             type="button"
             @click="handleDeleteFromMenu"
             class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold text-rose-600 dark:text-rose-400 transition-colors cursor-pointer"
@@ -1007,6 +1016,14 @@ function getCategoryData(catId) {
               </span>
             </div>
           </button>
+
+          <div
+            v-else
+            class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2"
+          >
+            <i class="fa-solid fa-lock text-slate-400 shrink-0"></i>
+            <span>Percakapan yang sedang ditindaklanjuti atau selesai tidak dapat dihapus.</span>
+          </div>
         </div>
 
         <button
@@ -1050,8 +1067,9 @@ function getCategoryData(catId) {
             <span>Salin Teks Pesan</span>
           </button>
 
-          <!-- Hapus Pesan -->
+          <!-- Hapus Pesan (Hanya saat status sesi masih 'menunggu') -->
           <button
+            v-if="chatStore.activeSession?.status === 'menunggu'"
             type="button"
             @click="handleDeleteMessageFromMenu"
             class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold text-rose-600 dark:text-rose-400 transition-colors cursor-pointer"
@@ -1061,6 +1079,14 @@ function getCategoryData(catId) {
             </div>
             <span>Hapus Pesan</span>
           </button>
+
+          <div
+            v-else
+            class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2"
+          >
+            <i class="fa-solid fa-lock text-slate-400 shrink-0"></i>
+            <span>Pesan hanya dapat dihapus saat status masih Menunggu.</span>
+          </div>
         </div>
 
         <button

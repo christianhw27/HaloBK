@@ -1,12 +1,15 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import PublicNavbar from '@/components/PublicNavbar.vue'
 import AdminOnlyGuard from '@/components/AdminOnlyGuard.vue'
 import Toast from '@/components/Toast.vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useSessionsStore } from '@/stores/sessions'
 import {
   useAchievementsStore,
+  CERTIFICATE_TYPES,
+  COMPETITION_CATEGORIES,
   ACHIEVEMENT_LEVELS,
   ACHIEVEMENT_RANKS
 } from '@/stores/achievements'
@@ -14,23 +17,31 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { getOptimizedImageUrl } from '@/lib/imageOptimizer'
 
 const authStore = useAuthStore()
+const sessionsStore = useSessionsStore()
 const achievementsStore = useAchievementsStore()
 const toast = ref(null)
 const confirmModal = ref(null)
 
+const isPrestasiSessionOpen = computed(() => sessionsStore.isSessionOpen('prestasi'))
+const isTogglingPrestasiSession = computed(() => Boolean(sessionsStore.isUpdating.prestasi))
+
 // Filter
 const searchQuery = ref('')
+const filterType = ref('ALL')
+const filterCategory = ref('ALL')
 const filterLevel = ref('ALL')
 const filterRank = ref('ALL')
 const filterStatus = ref('ALL')
 const filterClass = ref('ALL')
 const lightboxUrl = ref('')
 
-// Modal Tambah Prestasi oleh Guru BK (bebas > 5 sertifikat per siswa)
+// Modal Tambah Prestasi oleh Guru BK (bebas > 3 sertifikat per siswa)
 const isAddModalOpen = ref(false)
 const allStudents = ref([])
 const studentSearch = ref('')
 const selectedStudentId = ref('')
+const formCertificateType = ref('Lomba / Kejuaraan')
+const formCompetitionCategory = ref('Individu')
 const formTitle = ref('')
 const formOrganizer = ref('')
 const formLevel = ref('Kabupaten/Kota')
@@ -38,6 +49,21 @@ const formRank = ref('Juara 1')
 const formFile = ref(null)
 const formPreviewUrl = ref('')
 const isSavingAdmin = ref(false)
+
+const DEFAULT_RANK_BY_TYPE = {
+  'Lomba / Kejuaraan': 'Juara 1',
+  Organisasi: 'Pengurus / Anggota',
+  Seminar: 'Peserta',
+  Kursus: 'Lulusan / Tersertifikasi',
+  Khusus: 'Penghargaan Khusus'
+}
+
+watch(formCertificateType, (newType, oldType) => {
+  const prevDefault = DEFAULT_RANK_BY_TYPE[oldType]
+  if (!formRank.value || formRank.value === prevDefault) {
+    formRank.value = DEFAULT_RANK_BY_TYPE[newType] || 'Peserta'
+  }
+})
 
 // Modal Tolak Sertifikat (opsional catatan alasan)
 const rejectTarget = ref(null)
@@ -56,21 +82,38 @@ const stats = computed(() => {
 const availableClasses = computed(() => {
   const set = new Set()
   for (const c of achievementsStore.allCertificates || []) {
-    const cls = c.users?.kelas
-    if (cls) set.add(cls)
+    const certType = c.certificate_type || 'Lomba / Kejuaraan'
+    const certCategory = c.competition_category || 'Individu'
+    if (filterType.value !== 'ALL' && certType !== filterType.value) continue
+    if (filterCategory.value !== 'ALL' && certCategory !== filterCategory.value) continue
+    if (filterLevel.value !== 'ALL' && (c.level || '') !== filterLevel.value) continue
+    if (filterRank.value !== 'ALL' && (c.rank || '') !== filterRank.value) continue
+    if (filterStatus.value !== 'ALL' && (c.status || 'pending') !== filterStatus.value) continue
+    const cls = String(c.users?.kelas || '').trim()
+    if (cls && cls !== '-') set.add(cls)
   }
-  return Array.from(set).sort()
+  return Array.from(set).sort((a, b) => a.localeCompare(b, 'id', { numeric: true, sensitivity: 'base' }))
+})
+
+watch(availableClasses, (classes) => {
+  if (filterClass.value !== 'ALL' && !classes.includes(filterClass.value)) {
+    filterClass.value = 'ALL'
+  }
 })
 
 const filteredCertificates = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   return (achievementsStore.allCertificates || []).filter((c) => {
+    const certType = c.certificate_type || 'Lomba / Kejuaraan'
+    const certCategory = c.competition_category || 'Individu'
+    if (filterType.value !== 'ALL' && certType !== filterType.value) return false
+    if (filterCategory.value !== 'ALL' && certCategory !== filterCategory.value) return false
     if (filterLevel.value !== 'ALL' && (c.level || '') !== filterLevel.value) return false
     if (filterRank.value !== 'ALL' && (c.rank || '') !== filterRank.value) return false
     if (filterStatus.value !== 'ALL' && (c.status || 'pending') !== filterStatus.value) return false
-    if (filterClass.value !== 'ALL' && (c.users?.kelas || '') !== filterClass.value) return false
+    if (filterClass.value !== 'ALL' && String(c.users?.kelas || '').trim() !== filterClass.value) return false
     if (q) {
-      const hay = `${c.title || ''} ${c.organizer || ''} ${c.level || ''} ${c.rank || ''} ${c.users?.nama || ''} ${c.users?.nis || ''}`.toLowerCase()
+      const hay = `${c.title || ''} ${c.organizer || ''} ${certType} ${certCategory} ${c.level || ''} ${c.rank || ''} ${c.users?.nama || ''} ${c.users?.nis || ''}`.toLowerCase()
       if (!hay.includes(q)) return false
     }
     return true
@@ -112,15 +155,42 @@ async function loadStudents() {
 onMounted(async () => {
   if (authStore.userRole === 'admin') {
     await Promise.all([
+      sessionsStore.fetchSessions(),
       achievementsStore.fetchAllCertificates(),
       loadStudents()
     ])
   }
 })
 
+async function handleTogglePrestasiSession() {
+  const nextOpen = !isPrestasiSessionOpen.value
+  const ok = await confirmModal.value?.open({
+    title: nextOpen ? 'Buka Sesi Pengisian Prestasi?' : 'Tutup Sesi Pengisian Prestasi?',
+    message: nextOpen
+      ? 'Setelah dibuka, siswa dapat mengisi dan mengunggah sertifikat prestasi (maks. 3 sertifikat).'
+      : 'Setelah ditutup, halaman Prestasi tetap dapat dibuka siswa untuk melihat data mereka, tetapi mereka tidak bisa mengisi atau mengunggah sertifikat baru.',
+    confirmText: nextOpen ? 'Buka Sesi' : 'Tutup Sesi',
+    cancelText: 'Batal',
+    type: nextOpen ? 'info' : 'warning'
+  })
+  if (!ok) return
+
+  const res = await sessionsStore.setSessionOpen('prestasi', nextOpen)
+  if (res.success) {
+    toast.value?.show(
+      nextOpen ? 'Sesi pengisian prestasi berhasil dibuka.' : 'Sesi pengisian prestasi berhasil ditutup.',
+      'success'
+    )
+  } else {
+    toast.value?.show(res.message || 'Gagal mengubah status sesi.', 'error')
+  }
+}
+
 function openAddModal() {
   studentSearch.value = ''
   selectedStudentId.value = ''
+  formCertificateType.value = 'Lomba / Kejuaraan'
+  formCompetitionCategory.value = 'Individu'
   formTitle.value = ''
   formOrganizer.value = ''
   formLevel.value = 'Kabupaten/Kota'
@@ -152,7 +222,7 @@ function clearFormFile() {
 
 async function handleAdminAddSubmit() {
   if (!selectedStudentId.value || !formTitle.value.trim() || !formOrganizer.value.trim() || !formFile.value) {
-    toast.value?.show('Siswa, nama kejuaraan, penyelenggara, dan foto sertifikat wajib diisi!', 'error')
+    toast.value?.show('Siswa, nama kejuaraan / kegiatan, penyelenggara, dan foto sertifikat wajib diisi!', 'error')
     return
   }
 
@@ -163,6 +233,8 @@ async function handleAdminAddSubmit() {
     organizer: formOrganizer.value,
     level: formLevel.value,
     rank: formRank.value,
+    certificateType: formCertificateType.value,
+    competitionCategory: formCompetitionCategory.value,
     file: formFile.value,
     status: 'approved'
   })
@@ -237,11 +309,11 @@ async function handleDelete(cert) {
               Data Prestasi &amp; Sertifikat
             </h1>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
-              Validasi (ACC / Tolak) sertifikat unggahan siswa dan tambahkan sertifikat tambahan jika kuota mandiri (5 sertifikat) sudah penuh.
+              Validasi (ACC / Tolak) sertifikat unggahan siswa dan tambahkan sertifikat tambahan jika kuota mandiri siswa (3 sertifikat) sudah penuh.
             </p>
           </div>
 
-          <div>
+          <div class="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               @click="openAddModal"
@@ -250,6 +322,32 @@ async function handleDelete(cert) {
               <i class="fa-solid fa-plus text-xs"></i>
               <span>Tambah Prestasi Siswa</span>
             </button>
+
+            <div
+              class="flex items-center gap-2 rounded-xl border px-2.5 py-1 min-h-[40px]"
+              :class="isPrestasiSessionOpen
+                ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30'
+                : 'border-rose-200 bg-rose-50/70 dark:border-rose-800 dark:bg-rose-950/30'"
+            >
+              <span
+                class="inline-flex items-center gap-1.5 text-xs font-bold px-1"
+                :class="isPrestasiSessionOpen ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'"
+              >
+                <span class="w-2 h-2 rounded-full" :class="isPrestasiSessionOpen ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+                <span>{{ isPrestasiSessionOpen ? 'Sesi Dibuka' : 'Sesi Ditutup' }}</span>
+              </span>
+              <button
+                type="button"
+                :disabled="isTogglingPrestasiSession"
+                @click="handleTogglePrestasiSession"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold text-white transition-colors disabled:opacity-60 inline-flex items-center gap-1.5 cursor-pointer"
+                :class="isPrestasiSessionOpen ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'"
+              >
+                <i v-if="isTogglingPrestasiSession" class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+                <i v-else :class="isPrestasiSessionOpen ? 'fa-solid fa-lock' : 'fa-solid fa-lock-open'" aria-hidden="true"></i>
+                <span>{{ isPrestasiSessionOpen ? 'Tutup Sesi' : 'Buka Sesi' }}</span>
+              </button>
+            </div>
           </div>
         </section>
 
@@ -276,16 +374,32 @@ async function handleDelete(cert) {
 
       <!-- Filter -->
       <section class="rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <div class="relative lg:col-span-1">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="relative sm:col-span-2 lg:col-span-2">
             <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
             <input
               v-model="searchQuery"
               type="text"
-              placeholder="Cari siswa, kejuaraan, penyelenggara..."
+              placeholder="Cari siswa, kegiatan, penyelenggara..."
               class="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
             />
           </div>
+
+          <select
+            v-model="filterType"
+            class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+          >
+            <option value="ALL">Semua Jenis Sertifikat</option>
+            <option v-for="ctype in CERTIFICATE_TYPES" :key="ctype" :value="ctype">{{ ctype }}</option>
+          </select>
+
+          <select
+            v-model="filterCategory"
+            class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+          >
+            <option value="ALL">Semua Kategori (Individu / Kelompok)</option>
+            <option v-for="cat in COMPETITION_CATEGORIES" :key="cat" :value="cat">{{ cat }}</option>
+          </select>
 
           <select
             v-model="filterLevel"
@@ -299,7 +413,7 @@ async function handleDelete(cert) {
             v-model="filterRank"
             class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
           >
-            <option value="ALL">Semua Peringkat</option>
+            <option value="ALL">Semua Peringkat / Peran</option>
             <option v-for="rk in ACHIEVEMENT_RANKS" :key="rk" :value="rk">{{ rk }}</option>
           </select>
 
@@ -374,6 +488,12 @@ async function handleDelete(cert) {
                   <i class="fa-solid fa-building-columns text-slate-400 mr-1"></i>{{ cert.organizer || '-' }}
                 </p>
                 <div class="flex flex-wrap gap-1.5 pt-0.5">
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
+                    {{ cert.certificate_type || 'Lomba / Kejuaraan' }}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300">
+                    {{ cert.competition_category || 'Individu' }}
+                  </span>
                   <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">
                     {{ cert.level || '-' }}
                   </span>
@@ -434,7 +554,7 @@ async function handleDelete(cert) {
         <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Tambah Prestasi Siswa</h2>
-            <p class="text-xs text-slate-500">Guru BK dapat menambahkan lebih dari 5 sertifikat dan langsung berstatus ACC.</p>
+            <p class="text-xs text-slate-500">Guru BK / Admin dapat menambahkan lebih dari 3 sertifikat dan langsung berstatus ACC.</p>
           </div>
           <button type="button" @click="isAddModalOpen = false" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 flex items-center justify-center cursor-pointer">
             <i class="fa-solid fa-xmark"></i>
@@ -462,9 +582,40 @@ async function handleDelete(cert) {
             </select>
           </div>
 
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Jenis Sertifikat</label>
+              <select v-model="formCertificateType" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                <option v-for="ctype in CERTIFICATE_TYPES" :key="ctype" :value="ctype">{{ ctype }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                {{ formCertificateType === 'Lomba / Kejuaraan' ? 'Kategori Lomba' : 'Kategori Kepesertaan' }}
+              </label>
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  v-for="cat in COMPETITION_CATEGORIES"
+                  :key="cat"
+                  type="button"
+                  @click="formCompetitionCategory = cat"
+                  class="px-3 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  :class="formCompetitionCategory === cat
+                    ? 'bg-amber-600 text-white border-amber-600'
+                    : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/70'"
+                >
+                  <i :class="cat === 'Individu' ? 'fa-solid fa-user' : 'fa-solid fa-users'"></i>
+                  <span>{{ cat }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Kejuaraan</label>
-            <input v-model="formTitle" type="text" required placeholder="Contoh: Juara 1 OSN Biologi" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              {{ formCertificateType === 'Lomba / Kejuaraan' ? 'Nama Kejuaraan' : 'Nama Kegiatan / Sertifikat' }}
+            </label>
+            <input v-model="formTitle" type="text" required placeholder="Contoh: Juara 1 OSN Biologi / Ketua OSIS" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
           </div>
 
           <div>
@@ -480,7 +631,7 @@ async function handleDelete(cert) {
               </select>
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Peringkat</label>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Peringkat / Peran</label>
               <select v-model="formRank" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
                 <option v-for="rk in ACHIEVEMENT_RANKS" :key="rk" :value="rk">{{ rk }}</option>
               </select>
@@ -511,7 +662,7 @@ async function handleDelete(cert) {
             <button
               type="submit"
               :disabled="isSavingAdmin"
-              class="px-5 py-2 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white text-sm font-bold flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+              class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold flex items-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               <i v-if="isSavingAdmin" class="fa-solid fa-spinner fa-spin"></i>
               <span>{{ isSavingAdmin ? 'Menyimpan...' : 'Simpan & ACC' }}</span>

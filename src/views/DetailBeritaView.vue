@@ -6,6 +6,7 @@ import { useNewsStore } from '@/stores/news'
 import { NEWS_CATEGORY_STYLES } from '@/lib/starterNews'
 import { slugify, getNewsUrl } from '@/lib/slugify'
 import PublicNavbar from '@/components/PublicNavbar.vue'
+import PublicFooter from '@/components/PublicFooter.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -178,6 +179,9 @@ onMounted(async () => {
   if (newsStore.newsList.length === 0) {
     await newsStore.fetchNews()
   }
+  if (article.value?.id && !article.value.content) {
+    await newsStore.fetchNewsContent(article.value.id)
+  }
   updatePageMetadata()
 
   nextTick(() => {
@@ -194,6 +198,9 @@ watch(() => [route.params.slug, route.params.id], async () => {
   window.scrollTo({ top: 0, behavior: 'smooth' })
   if (newsStore.newsList.length === 0) {
     await newsStore.fetchNews()
+  }
+  if (article.value?.id && !article.value.content) {
+    await newsStore.fetchNewsContent(article.value.id)
   }
   updatePageMetadata()
   nextTick(() => {
@@ -480,22 +487,7 @@ watch(() => [route.params.slug, route.params.id], async () => {
     </main>
 
     <!-- FOOTER INSTITUSIONAL (TANPA LOGIN) -->
-    <footer class="border-t border-sky-200/70 dark:border-slate-800 bg-white/90 dark:bg-slate-900 text-[#64748B] dark:text-slate-400 text-sm py-6 px-4 sm:px-6 lg:px-8 mt-12">
-      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-        <div class="space-y-1">
-          <p class="font-semibold text-[#0F172A] dark:text-white flex items-center justify-center sm:justify-start gap-2">
-            <span>Ruang BK Smada &bull; SMA Negeri 2 Ngawi</span>
-          </p>
-          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Jalan Ahmad Yani Tromol Pos 7, Klitik, Kecamatan Geneng, Kabupaten Ngawi, Jawa Timur 63217
-          </p>
-        </div>
-
-        <div class="text-xs text-slate-500 dark:text-slate-400">
-          <span>&copy; 2026 Bimbingan Konseling SMA Negeri 2 Ngawi. Hak cipta dilindungi.</span>
-        </div>
-      </div>
-    </footer>
+    <PublicFooter class="mt-12" />
 
   </div>
 </template>

@@ -94,9 +94,15 @@ function openCreateModal() {
   isFormModalOpen.value = true
 }
 
-function openEditModal(item) {
+async function openEditModal(item) {
   editingArticle.value = { ...item }
   isFormModalOpen.value = true
+  if (item?.id && !item.content) {
+    const fullContent = await newsStore.fetchNewsContent(item.id)
+    if (editingArticle.value?.id === item.id) {
+      editingArticle.value = { ...editingArticle.value, content: fullContent }
+    }
+  }
 }
 
 function closeFormModal() {
@@ -295,7 +301,7 @@ onUnmounted(() => {
 
             <button
               type="button"
-              @click="newsStore.fetchNews()"
+              @click="newsStore.fetchNews({ force: true })"
               :disabled="newsStore.isLoading"
               class="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-60 transition-colors"
             >
@@ -437,7 +443,7 @@ onUnmounted(() => {
         </div>
         <button
           type="button"
-          @click="newsStore.fetchNews()"
+          @click="newsStore.fetchNews({ force: true })"
           class="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold self-start sm:self-center"
         >
           Coba Lagi

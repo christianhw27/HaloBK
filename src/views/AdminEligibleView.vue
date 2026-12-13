@@ -76,6 +76,53 @@ const selectedEligibleDetail = computed(() => {
   )
 })
 
+const sortedDetailGrades = computed(() => {
+  const grades = selectedEligibleDetail.value?.eligible_grades || []
+  return [...grades].sort((a, b) => {
+    const avgA = computeSubjectAverage(a)
+    const avgB = computeSubjectAverage(b)
+    if (avgA === null && avgB === null) {
+      return String(a.subjects?.name || '').localeCompare(String(b.subjects?.name || ''), 'id')
+    }
+    if (avgA === null) return 1
+    if (avgB === null) return -1
+    if (avgB !== avgA) return avgB - avgA
+    return String(a.subjects?.name || '').localeCompare(String(b.subjects?.name || ''), 'id')
+  })
+})
+
+function getSubjectRankMeta(idx, gradeRow) {
+  if (computeSubjectAverage(gradeRow) === null || idx > 4) return null
+  const styles = [
+    {
+      badge: 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/80 dark:text-amber-200 dark:border-amber-700',
+      icon: 'fa-solid fa-trophy text-amber-500 dark:text-amber-400',
+      title: 'Peringkat 1 (Emas)'
+    },
+    {
+      badge: 'bg-slate-200/90 text-slate-700 border-slate-300 dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600',
+      icon: 'fa-solid fa-medal text-slate-500 dark:text-slate-300',
+      title: 'Peringkat 2 (Perak)'
+    },
+    {
+      badge: 'bg-orange-100 text-orange-800 border-orange-300 dark:bg-orange-950/80 dark:text-orange-200 dark:border-orange-700',
+      icon: 'fa-solid fa-medal text-orange-600 dark:text-orange-400',
+      title: 'Peringkat 3 (Perunggu)'
+    },
+    {
+      badge: 'bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800',
+      icon: 'fa-solid fa-award text-sky-600 dark:text-sky-400',
+      title: 'Peringkat 4'
+    },
+    {
+      badge: 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-950/70 dark:text-teal-300 dark:border-teal-800',
+      icon: 'fa-solid fa-award text-teal-600 dark:text-teal-400',
+      title: 'Peringkat 5'
+    }
+  ]
+  return styles[idx] || null
+}
+
 function openWithdrawModal(item) {
   withdrawModalStudent.value = item
   withdrawReasonInput.value = item?.withdrawn_reason || ''
@@ -263,6 +310,14 @@ function openCertModal(item) {
 }
 function closeCertModal() {
   certModalStudent.value = null
+}
+
+const kipModalStudent = ref(null)
+function openKipModal(item) {
+  kipModalStudent.value = item
+}
+function closeKipModal() {
+  kipModalStudent.value = null
 }
 
 function getCertSummary(studentId) {
@@ -727,14 +782,22 @@ async function handleExportExcel() {
   }
 }
 
-// Daftar kelas unik (diurutkan natural: XI 1, XI 2, ..., XI 11)
+// Daftar kelas unik yang memiliki anggota sesuai status kepesertaan (diurutkan natural)
 const rankingAvailableClasses = computed(() => {
   const set = new Set()
   eligibleStore.allEligibleStudents.forEach(s => {
+    if (rankingStatusFilter.value === 'active' && s.is_withdrawn) return
+    if (rankingStatusFilter.value === 'withdrawn' && !s.is_withdrawn) return
     const k = String(s.users?.kelas || '').trim()
-    if (k) set.add(k)
+    if (k && k !== '-') set.add(k)
   })
-  return Array.from(set).sort((a, b) => a.localeCompare(b, 'id', { numeric: true }))
+  return Array.from(set).sort((a, b) => a.localeCompare(b, 'id', { numeric: true, sensitivity: 'base' }))
+})
+
+watch(rankingAvailableClasses, (classes) => {
+  if (rankingClassFilter.value !== 'ALL' && !classes.includes(rankingClassFilter.value)) {
+    rankingClassFilter.value = 'ALL'
+  }
 })
 
 // Daftar PTN unik yang dipilih siswa eligible beserta jumlah peminatnya
@@ -1882,6 +1945,17 @@ const filteredRankingList = computed(() => {
                       </button>
                     </div>
                     <span v-else class="text-sm text-slate-400 italic">Belum ada sertifikat</span>
+
+                    <div v-if="item.kip_photo_url" class="mt-2.5">
+                      <button
+                        type="button"
+                        @click="openKipModal(item)"
+                        class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-700 text-teal-800 hover:text-white border border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800 text-xs font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <i class="fa-solid fa-id-card text-xs"></i>
+                        <span>Lihat Foto KIP</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               </tbody>
@@ -2043,7 +2117,12 @@ const filteredRankingList = computed(() => {
                   :options="[
                     { value: 'score_desc', label: selectedRankingSubjectObj ? `Nilai ${selectedRankingSubjectObj.name} Tertinggi` : 'Nilai Rapor Tertinggi' },
                     { value: 'score_asc', label: selectedRankingSubjectObj ? `Nilai ${selectedRankingSubjectObj.name} Terendah` : 'Nilai Rapor Terendah' },
-                    { value: 'class_asc', label: 'Kelas (XII 1 → XII 12)' },
+                    {
+                      value: 'class_asc',
+                      label: rankingAvailableClasses.length >= 2
+                        ? `Kelas (${rankingAvailableClasses[0]} → ${rankingAvailableClasses[rankingAvailableClasses.length - 1]})`
+                        : 'Kelas (Terurut)'
+                    },
                     { value: 'campus_asc', label: 'Kampus Pilihan 1 (A–Z)' },
                     { value: 'name_asc', label: 'Nama Siswa (A–Z)' }
                   ]"
@@ -2199,9 +2278,9 @@ const filteredRankingList = computed(() => {
                               <span
                                 v-if="getChoiceClashCount(c) > 1"
                                 class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800"
-                                :title="`Dipilih oleh ${getChoiceClashCount(c)} siswa eligible`"
+                                :title="`Pilihan kembar oleh ${getChoiceClashCount(c)} siswa eligible`"
                               >
-                                Bentrok ({{ getChoiceClashCount(c) }})
+                                Kembar ({{ getChoiceClashCount(c) }})
                               </span>
                             </div>
                             <div class="text-xs text-slate-500 dark:text-slate-400">
@@ -2224,19 +2303,36 @@ const filteredRankingList = computed(() => {
                       </span>
                     </td>
 
-                    <!-- SERTIFIKAT PRESTASI -->
+                    <!-- SERTIFIKAT PRESTASI & KIP -->
                     <td class="px-4 py-4 text-center">
-                      <button
-                        v-if="(certificatesByStudent[item.student_id] || []).length > 0"
-                        type="button"
-                        @click="openCertModal(item)"
-                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 cursor-pointer transition-colors"
-                        title="Lihat daftar sertifikat prestasi siswa"
-                      >
-                        <i class="fa-solid fa-award text-[11px]"></i>
-                        <span>{{ certificatesByStudent[item.student_id].length }} Sertifikat</span>
-                      </button>
-                      <span v-else class="text-xs text-slate-400 dark:text-slate-600">-</span>
+                      <div class="flex flex-col items-center gap-1.5">
+                        <button
+                          v-if="(certificatesByStudent[item.student_id] || []).length > 0"
+                          type="button"
+                          @click="openCertModal(item)"
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 cursor-pointer transition-colors"
+                          title="Lihat daftar sertifikat prestasi siswa"
+                        >
+                          <i class="fa-solid fa-award text-[11px]"></i>
+                          <span>{{ certificatesByStudent[item.student_id].length }} Sertifikat</span>
+                        </button>
+                        <button
+                          v-if="item.kip_photo_url"
+                          type="button"
+                          @click="openKipModal(item)"
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800 cursor-pointer transition-colors"
+                          title="Lihat foto Kartu KIP siswa"
+                        >
+                          <i class="fa-solid fa-id-card text-[11px]"></i>
+                          <span>KIP</span>
+                        </button>
+                        <span
+                          v-if="(certificatesByStudent[item.student_id] || []).length === 0 && !item.kip_photo_url"
+                          class="text-xs text-slate-400 dark:text-slate-600"
+                        >
+                          -
+                        </span>
+                      </div>
                     </td>
 
                     <!-- NILAI RATA-RATA (TOTAL ATAU PER MAPEL + S1-S5) -->
@@ -2362,7 +2458,7 @@ const filteredRankingList = computed(() => {
                         v-if="getChoiceClashCount(c) > 1"
                         class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900"
                       >
-                        Bentrok ({{ getChoiceClashCount(c) }})
+                        Kembar ({{ getChoiceClashCount(c) }})
                       </span>
                     </div>
                   </div>
@@ -2378,13 +2474,24 @@ const filteredRankingList = computed(() => {
                     <span>{{ getGradeStatusMeta(item.grade_status).label }}</span>
                   </span>
 
-                  <button
-                    type="button"
-                    @click="openGradeDetail(item)"
-                    class="px-3.5 py-1.5 rounded-xl bg-sky-50 text-[#0369A1] border border-sky-200 text-xs sm:text-sm font-semibold cursor-pointer"
-                  >
-                    Lihat Nilai
-                  </button>
+                  <div class="flex items-center gap-2">
+                    <button
+                      v-if="item.kip_photo_url"
+                      type="button"
+                      @click="openKipModal(item)"
+                      class="px-2.5 py-1.5 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold cursor-pointer inline-flex items-center gap-1"
+                    >
+                      <i class="fa-solid fa-id-card text-[11px]"></i>
+                      <span>KIP</span>
+                    </button>
+                    <button
+                      type="button"
+                      @click="openGradeDetail(item)"
+                      class="px-3.5 py-1.5 rounded-xl bg-sky-50 text-[#0369A1] border border-sky-200 text-xs sm:text-sm font-semibold cursor-pointer"
+                    >
+                      Lihat Nilai
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2632,8 +2739,24 @@ const filteredRankingList = computed(() => {
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                <tr v-for="g in selectedEligibleDetail.eligible_grades" :key="g.id" class="hover:bg-sky-50/35 dark:hover:bg-slate-800/40">
-                  <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-200">{{ g.subjects?.name }}</td>
+                <tr v-for="(g, idx) in sortedDetailGrades" :key="g.id" class="hover:bg-sky-50/35 dark:hover:bg-slate-800/40">
+                  <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-200">
+                    <div class="flex items-center gap-2.5">
+                      <span
+                        v-if="getSubjectRankMeta(idx, g)"
+                        class="w-10 h-6 rounded-md border inline-flex items-center justify-center gap-1 font-mono text-[11px] font-bold tabular-nums shrink-0"
+                        :class="getSubjectRankMeta(idx, g).badge"
+                        :title="getSubjectRankMeta(idx, g).title"
+                      >
+                        <i :class="getSubjectRankMeta(idx, g).icon" class="text-[10px]" aria-hidden="true"></i>
+                        <span>{{ idx + 1 }}</span>
+                      </span>
+                      <span v-else class="w-10 text-center font-mono text-[11px] font-medium text-slate-400 dark:text-slate-500 tabular-nums shrink-0">
+                        {{ idx + 1 }}
+                      </span>
+                      <span>{{ g.subjects?.name }}</span>
+                    </div>
+                  </td>
                   <td class="px-3 py-3 text-center font-mono tabular-nums">{{ formatSemScore(g.sem_1) }}</td>
                   <td class="px-3 py-3 text-center font-mono tabular-nums">{{ formatSemScore(g.sem_2) }}</td>
                   <td class="px-3 py-3 text-center font-mono tabular-nums">{{ formatSemScore(g.sem_3) }}</td>
@@ -2777,8 +2900,22 @@ const filteredRankingList = computed(() => {
                   </span>
                 </div>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Diunggah: {{ new Date(cert.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) }}
+                  {{ cert.organizer || '-' }} &bull; Diunggah: {{ new Date(cert.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) }}
                 </p>
+                <div class="flex flex-wrap gap-1.5 mt-1.5">
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
+                    {{ cert.certificate_type || 'Lomba / Kejuaraan' }}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300">
+                    {{ cert.competition_category || 'Individu' }}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">
+                    {{ cert.level || '-' }}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                    {{ cert.rank || '-' }}
+                  </span>
+                </div>
               </div>
               <a
                 v-if="cert.image_url"
@@ -3023,6 +3160,64 @@ const filteredRankingList = computed(() => {
             >
               <i v-if="isSubmittingWithdraw" class="fa-solid fa-spinner fa-spin"></i>
               <span>Simpan Status Mundur</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Preview Foto Kartu KIP Siswa -->
+    <div
+      v-if="kipModalStudent"
+      @click.self="closeKipModal"
+      class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+    >
+      <div class="w-full max-w-xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+        <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h3 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white truncate">
+              Foto Kartu KIP &bull; {{ kipModalStudent.users?.nama }}
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Kelas {{ kipModalStudent.users?.kelas || '-' }}
+              <template v-if="kipModalStudent.kip_uploaded_at">
+                &bull; Diunggah {{ new Date(kipModalStudent.kip_uploaded_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) }}
+              </template>
+            </p>
+          </div>
+          <button
+            type="button"
+            @click="closeKipModal"
+            class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="p-5 overflow-y-auto space-y-4">
+          <img
+            v-if="kipModalStudent.kip_photo_url"
+            :src="kipModalStudent.kip_photo_url"
+            :alt="'Foto KIP ' + (kipModalStudent.users?.nama || '')"
+            class="w-full max-h-[60vh] object-contain rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-900"
+          />
+          <div class="flex justify-end gap-2">
+            <a
+              v-if="kipModalStudent.kip_photo_url"
+              :href="kipModalStudent.kip_photo_url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5"
+            >
+              <i class="fa-solid fa-up-right-from-square text-xs"></i>
+              <span>Buka Penuh</span>
+            </a>
+            <button
+              type="button"
+              @click="closeKipModal"
+              class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+            >
+              Tutup
             </button>
           </div>
         </div>

@@ -4,14 +4,16 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useEligibleStore } from '@/stores/eligible'
 import { useChatStore } from '@/stores/chat'
+import { usePreferencesStore } from '@/stores/preferences'
+import AccountSettingsMenu from '@/components/AccountSettingsMenu.vue'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const eligibleStore = useEligibleStore()
 const chatStore = useChatStore()
+const prefs = usePreferencesStore()
 
-const isDark = ref(false)
 const isScrolled = ref(false)
 const isMobileMenuOpen = ref(false)
 const activeDropdown = ref(null) // 'berita' | 'akademik' | 'alumni' | null
@@ -25,27 +27,6 @@ function handleWindowScroll() {
 
 // Mobile Accordion
 const mobileOpenSection = ref(null)
-
-function syncTheme() {
-  if (localStorage.getItem('theme') === 'dark') {
-    isDark.value = true
-    document.documentElement.classList.add('dark')
-  } else {
-    isDark.value = false
-    document.documentElement.classList.remove('dark')
-  }
-}
-
-function toggleDarkMode() {
-  isDark.value = !isDark.value
-  if (isDark.value) {
-    document.documentElement.classList.add('dark')
-    localStorage.setItem('theme', 'dark')
-  } else {
-    document.documentElement.classList.remove('dark')
-    localStorage.setItem('theme', 'light')
-  }
-}
 
 function toggleDropdown(name) {
   if (activeDropdown.value === name) {
@@ -77,19 +58,13 @@ function handleKeydown(e) {
   }
 }
 
-async function handleNavbarLogout() {
-  closeDropdown()
-  isMobileMenuOpen.value = false
-  await authStore.logout()
-}
-
 watch(() => route.fullPath, () => {
   closeDropdown()
   isMobileMenuOpen.value = false
 })
 
 onMounted(() => {
-  syncTheme()
+  prefs.initPreferences()
   handleWindowScroll()
   window.addEventListener('scroll', handleWindowScroll, { passive: true })
   document.addEventListener('click', handleClickOutside)
@@ -339,6 +314,26 @@ function handleMobileHaloBKClick() {
                 </router-link>
 
                 <router-link
+                  to="/admin/snbt"
+                  @click="closeDropdown"
+                  class="w-full text-left px-3 py-2.5 rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-gradient-to-r from-indigo-50/70 to-white dark:from-slate-900 dark:to-indigo-950/30 hover:border-indigo-400 hover:shadow-sm transition-all group flex items-center gap-3"
+                  role="menuitem"
+                >
+                  <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-600 to-indigo-700 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-table-cells text-sm" aria-hidden="true"></i>
+                  </div>
+                  <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                    <span class="font-display font-bold text-sm sm:text-[15px] text-indigo-900 dark:text-indigo-200 leading-snug">
+                      Data &amp; Matriks SNBT
+                    </span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 shrink-0">
+                      Guru BK
+                    </span>
+                  </div>
+                  <i class="fa-solid fa-chevron-right text-xs text-indigo-400 group-hover:translate-x-0.5 transition-all shrink-0"></i>
+                </router-link>
+
+                <router-link
                   to="/admin/prestasi"
                   @click="closeDropdown"
                   class="w-full text-left px-3 py-2.5 rounded-xl border border-amber-200/80 dark:border-amber-900/60 bg-gradient-to-r from-amber-50/70 to-white dark:from-slate-900 dark:to-amber-950/30 hover:border-amber-400 hover:shadow-sm transition-all group flex items-center gap-3"
@@ -453,7 +448,29 @@ function handleMobileHaloBKClick() {
                   </div>
                 </button>
 
-                <!-- Pilihan 3: Menu Prestasi & Sertifikat (Urutan 2: Bawah, sama dengan Admin) -->
+                <!-- Pilihan 2c: Portal SNBT (Semua Siswa Login) -->
+                <router-link
+                  v-if="authStore.isLoggedIn"
+                  to="/snbt"
+                  @click="closeDropdown"
+                  class="w-full text-left px-3 py-2.5 rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-gradient-to-r from-indigo-50/70 to-white dark:from-slate-900 dark:to-indigo-950/30 hover:border-indigo-400 hover:shadow-sm transition-all group flex items-center gap-3"
+                  role="menuitem"
+                >
+                  <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-600 to-indigo-700 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-file-signature text-sm" aria-hidden="true"></i>
+                  </div>
+                  <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                    <span class="font-display font-bold text-sm sm:text-[15px] text-indigo-900 dark:text-indigo-200 leading-snug">
+                      Portal SNBT
+                    </span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 shrink-0">
+                      Siswa
+                    </span>
+                  </div>
+                  <i class="fa-solid fa-chevron-right text-xs text-indigo-500 group-hover:translate-x-0.5 transition-all shrink-0"></i>
+                </router-link>
+
+                <!-- Pilihan 3: Menu Prestasi & Sertifikat (Urutan 3: Bawah, sama dengan Admin) -->
                 <router-link
                   v-if="authStore.isLoggedIn"
                   to="/prestasi"
@@ -714,18 +731,10 @@ function handleMobileHaloBKClick() {
         </template>
       </nav>
 
-      <!-- AKSI KANAN NAVBAR -->
-      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
-        <!-- Toggle Tema Gelap / Terang -->
-        <button
-          type="button"
-          @click="toggleDarkMode"
-          class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-[#334155] dark:text-slate-200 border border-[#E2E8F0] dark:border-slate-700 flex items-center justify-center transition-colors shrink-0"
-          :aria-label="isDark ? 'Ubah ke tampilan terang' : 'Ubah ke tampilan gelap'"
-        >
-          <i v-if="isDark" class="fa-solid fa-sun text-amber-400 text-xs sm:text-sm" aria-hidden="true"></i>
-          <i v-else class="fa-solid fa-moon text-[#334155] text-xs sm:text-sm" aria-hidden="true"></i>
-        </button>
+      <!-- AKSI KANAN NAVBAR (Rapi: 1 Tombol Akun/Pengaturan + Login tamu + Hamburger) -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Menu Akun, Pengaturan Aksesibilitas & Tema -->
+        <AccountSettingsMenu />
 
         <!-- Tombol Masuk / Login (Jika Belum Login) -->
         <router-link
@@ -738,54 +747,14 @@ function handleMobileHaloBKClick() {
           <span>Masuk / Login</span>
         </router-link>
 
-        <!-- Jika Sudah Login: Profil Avatar Lingkaran & Tombol Keluar -->
-        <div v-else class="flex items-center gap-1 sm:gap-2">
-          <!-- Avatar Lingkaran Profil -->
-          <router-link
-            to="/profil"
-            class="relative w-9 h-9 sm:w-11 sm:h-11 rounded-full overflow-hidden border-2 transition-all duration-200 shadow-xs shrink-0 flex items-center justify-center group focus:outline-none"
-            :class="route.path === '/profil'
-              ? 'border-[#0284C7] ring-2 ring-[#0284C7]/40 ring-offset-2 dark:ring-offset-slate-900 scale-105'
-              : 'border-slate-300 dark:border-slate-700 hover:border-[#0284C7] hover:scale-105'"
-            :title="`Profil Biodata (${authStore.userName})`"
-            :aria-label="`Profil Biodata (${authStore.userName})`"
-          >
-            <!-- Foto Profil Masing-Masing -->
-            <img
-              v-if="authStore.currentUser?.foto_url"
-              :src="authStore.currentUser.foto_url"
-              :alt="'Foto Profil ' + authStore.userName"
-              class="w-full h-full object-cover transition-transform duration-200 group-hover:scale-110"
-            />
-            <!-- Fallback Inisial jika belum upload foto -->
-            <div
-              v-else
-              class="w-full h-full bg-gradient-to-br from-[#0284C7] to-[#0369A1] text-white font-display font-bold text-xs sm:text-base flex items-center justify-center"
-            >
-              {{ authStore.userName ? authStore.userName.charAt(0).toUpperCase() : 'U' }}
-            </div>
-          </router-link>
-
-          <!-- Tombol Keluar Akun -->
-          <button
-            @click="handleNavbarLogout"
-            type="button"
-            class="hidden sm:flex w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-slate-100 hover:bg-rose-50 dark:bg-slate-900 dark:hover:bg-rose-950/40 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 border border-[#E2E8F0] dark:border-slate-700 items-center justify-center transition-colors shrink-0"
-            title="Keluar dari akun"
-            aria-label="Keluar dari akun"
-          >
-            <i class="fa-solid fa-arrow-right-from-bracket text-sm" aria-hidden="true"></i>
-          </button>
-        </div>
-
         <!-- Tombol Menu Mobile Hamburger (Ponsel & Tablet Portrait) -->
         <button
           type="button"
           @click="isMobileMenuOpen = true"
-          class="lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-[#334155] dark:text-slate-200 border border-[#E2E8F0] dark:border-slate-700 flex items-center justify-center transition-colors shrink-0"
+          class="lg:hidden w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-[#334155] dark:text-slate-200 border border-[#E2E8F0] dark:border-slate-700 flex items-center justify-center transition-colors shrink-0"
           aria-label="Buka Menu Navigasi"
         >
-          <i class="fa-solid fa-bars text-sm sm:text-base" aria-hidden="true"></i>
+          <i class="fa-solid fa-bars text-base" aria-hidden="true"></i>
         </button>
       </div>
 
@@ -1075,6 +1044,20 @@ function handleMobileHaloBKClick() {
                     </router-link>
 
                     <router-link
+                      to="/admin/snbt"
+                      @click="isMobileMenuOpen = false"
+                      class="w-full p-2.5 rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/70 dark:bg-indigo-950/30 text-left flex items-center gap-2.5 block"
+                    >
+                      <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 text-xs">
+                        <i class="fa-solid fa-table-cells"></i>
+                      </div>
+                      <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                        <span class="font-bold text-sm text-indigo-900 dark:text-indigo-200 block leading-snug">Data &amp; Matriks SNBT</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 shrink-0">Guru BK</span>
+                      </div>
+                    </router-link>
+
+                    <router-link
                       to="/admin/prestasi"
                       @click="isMobileMenuOpen = false"
                       class="w-full p-2.5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 text-left flex items-center gap-2.5 block"
@@ -1137,6 +1120,22 @@ function handleMobileHaloBKClick() {
                       </div>
                     </button>
 
+                    <!-- Portal SNBT (Semua Siswa) -->
+                    <router-link
+                      v-if="authStore.isLoggedIn"
+                      to="/snbt"
+                      @click="isMobileMenuOpen = false"
+                      class="w-full p-2.5 rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/70 dark:bg-indigo-950/30 text-left flex items-center gap-2.5 block"
+                    >
+                      <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 text-xs">
+                        <i class="fa-solid fa-file-signature"></i>
+                      </div>
+                      <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                        <span class="font-bold text-sm text-indigo-900 dark:text-indigo-200 leading-snug">Portal SNBT</span>
+                        <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 shrink-0">Siswa</span>
+                      </div>
+                    </router-link>
+
                     <!-- Prestasi & Sertifikat (Semua Siswa) -->
                     <router-link
                       v-if="authStore.isLoggedIn"
@@ -1194,10 +1193,9 @@ function handleMobileHaloBKClick() {
             </nav>
           </div>
 
-          <!-- Drawer Footer: Auth Actions -->
-          <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          <!-- Drawer Footer: Login untuk Tamu (Profil/Pengaturan/Logout sudah dipusatkan di menu avatar kanan atas) -->
+          <div v-if="!authStore.isLoggedIn" class="pt-4 border-t border-slate-100 dark:border-slate-800">
             <router-link
-              v-if="!authStore.isLoggedIn"
               to="/login"
               @click="isMobileMenuOpen = false"
               class="w-full py-3 px-4 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white text-sm font-semibold flex items-center justify-center gap-2 min-h-[44px] transition-colors shadow-xs"
@@ -1205,35 +1203,6 @@ function handleMobileHaloBKClick() {
               <i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i>
               <span>Masuk / Login</span>
             </router-link>
-
-            <div v-else class="space-y-2">
-              <!-- Profil Biodata di Mobile Drawer -->
-              <router-link
-                to="/profil"
-                @click="isMobileMenuOpen = false"
-                class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-600 to-sky-700 hover:from-sky-700 hover:to-sky-800 text-white text-sm font-semibold flex items-center justify-center gap-2.5 min-h-[44px] shadow-xs"
-              >
-                <div class="w-6 h-6 rounded-full overflow-hidden bg-white/20 shrink-0 flex items-center justify-center text-xs font-bold">
-                  <img
-                    v-if="authStore.currentUser?.foto_url"
-                    :src="authStore.currentUser.foto_url"
-                    :alt="authStore.userName"
-                    class="w-full h-full object-cover"
-                  />
-                  <span v-else>{{ authStore.userName ? authStore.userName.charAt(0).toUpperCase() : 'U' }}</span>
-                </div>
-                <span>Profil Biodata Saya</span>
-              </router-link>
-
-              <button
-                @click="handleNavbarLogout"
-                type="button"
-                class="w-full py-2.5 px-4 rounded-xl text-rose-600 dark:text-rose-400 text-sm font-semibold flex items-center justify-center gap-2 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-              >
-                <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
-                <span>Keluar dari Akun</span>
-              </button>
-            </div>
           </div>
         </div>
       </div>

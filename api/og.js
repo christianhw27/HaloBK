@@ -41,6 +41,8 @@ export default async function handler(req, res) {
     const { data: list } = await supabase
       .from('berita')
       .select('id, judul, ringkasan, gambar_url, created_at')
+      .eq('is_published', true)
+      .neq('kategori', 'SYSTEM_SETTINGS')
       .order('created_at', { ascending: false })
       .limit(50)
 

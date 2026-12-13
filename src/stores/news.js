@@ -7,14 +7,20 @@ import { useAuthStore } from './auth'
 
 export const useNewsStore = defineStore('news', () => {
   const STORAGE_KEY = 'hallo_berita_smada_v1'
+  const CACHE_META_KEY = 'hallo_berita_cache_meta_v2'
   const SEEDED_KEY = 'hallo_berita_seeded_v1'
   const TICKER_STORAGE_KEY = 'ruangbk_ticker_text_v1'
+  const NEWS_CACHE_TTL_MS = 10 * 60 * 1000 // 10 menit
+  const NEWS_LIST_COLUMNS = 'id, judul, kategori, ringkasan, gambar_url, penulis, is_featured, is_published, views, created_at, updated_at'
   const DEFAULT_TICKER_TEXT = '📢 Selamat datang di Portal Ruang BK SMA Negeri 2 Ngawi • Pendataan Tracer Study Alumni Angkatan 60 Resmi Dibuka • Kunjungi ruang Bimbingan Konseling untuk layanan konsultasi karir & perguruan tinggi • Maju Bersama, Hebat Semua!'
 
   const newsList = ref([])
   const isLoading = ref(false)
   const errorMessage = ref('')
   const isTableMissing = ref(false)
+  const contentCache = new Map()
+  let lastFetchedAt = 0
+  let inFlightFetch = null
 
   // Running Text / Info Terkini Marquee
   const tickerText = ref(localStorage.getItem(TICKER_STORAGE_KEY) || DEFAULT_TICKER_TEXT)
@@ -93,6 +99,43 @@ export const useNewsStore = defineStore('news', () => {
     }
   }
 
+  function saveCacheTimestamp(ts = Date.now()) {
+    lastFetchedAt = ts
+    try {
+      localStorage.setItem(CACHE_META_KEY, String(ts))
+    } catch {
+      // Abaikan jika storage penuh
+    }
+  }
+
+  function invalidateNewsCache() {
+    lastFetchedAt = 0
+    try {
+      localStorage.removeItem(CACHE_META_KEY)
+    } catch {
+      // Abaikan
+    }
+  }
+
+  function hydrateFreshCache() {
+    if (newsList.value.length > 0 && Date.now() - lastFetchedAt < NEWS_CACHE_TTL_MS) {
+      return true
+    }
+    try {
+      const cachedAt = Number(localStorage.getItem(CACHE_META_KEY) || 0)
+      if (!cachedAt || Date.now() - cachedAt >= NEWS_CACHE_TTL_MS) return false
+      const raw = localStorage.getItem(STORAGE_KEY)
+      if (!raw) return false
+      const parsed = JSON.parse(raw)
+      if (!Array.isArray(parsed) || parsed.length === 0) return false
+      newsList.value = parsed.map(mapDbToNews)
+      lastFetchedAt = cachedAt
+      return true
+    } catch {
+      return false
+    }
+  }
+
   function isMissingTableError(error) {
     if (!error) return false
     const msg = (error.message || '').toLowerCase()
@@ -106,46 +149,148 @@ export const useNewsStore = defineStore('news', () => {
     )
   }
 
-  // Ambil seluruh berita (Supabase + fallback LocalStorage jika tabel belum dibuat)
-  async function fetchNews() {
-    isLoading.value = true
-    errorMessage.value = ''
+  // Ambil seluruh berita ringan (tanpa kolom isi lengkap) + cache 10 menit untuk hemat egress
+  async function fetchNews(options = {}) {
+    const force = Boolean(options?.force)
 
-    if (isSupabaseConfigured && supabase) {
-      try {
-        const { data, error } = await supabase
-          .from('berita')
-          .select('*')
-          .order('is_featured', { ascending: false })
-          .order('created_at', { ascending: false })
-
-        if (error) {
-          if (isMissingTableError(error)) {
-            isTableMissing.value = true
-            loadFromLocalStorage()
-            isLoading.value = false
-            return
-          }
-          throw error
-        }
-
-        isTableMissing.value = false
-        // Filter out system configuration records from public/admin news list
-        newsList.value = (data || [])
-          .filter(item => item.kategori !== 'SYSTEM_SETTINGS' && item.judul !== '__TICKER_TEXT__')
-          .map(mapDbToNews)
-      } catch (err) {
-        errorMessage.value = err.message || 'Gagal memuat daftar berita dari server.'
-        loadFromLocalStorage()
-      }
-    } else {
-      loadFromLocalStorage()
+    if (!force && hydrateFreshCache()) {
+      return
     }
 
-    // Ambil juga teks berjalan terkini
-    await fetchTickerText()
+    if (inFlightFetch && !force) {
+      return inFlightFetch
+    }
 
-    isLoading.value = false
+    if (newsList.value.length === 0) {
+      isLoading.value = true
+    }
+    errorMessage.value = ''
+
+    inFlightFetch = (async () => {
+      const authStore = useAuthStore()
+      const isAdmin = authStore.userRole === 'admin'
+      const isLocalDev = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname)
+
+      // 1. Untuk pengunjung / siswa di produksi: baca lewat Vercel CDN Edge Cache (/api/public-news)
+      if (!force && !isAdmin && !isLocalDev) {
+        try {
+          const resp = await fetch('/api/public-news')
+          if (resp.ok) {
+            const payload = await resp.json()
+            if (Array.isArray(payload?.news)) {
+              isTableMissing.value = false
+              newsList.value = payload.news
+                .filter(item => item.kategori !== 'SYSTEM_SETTINGS' && item.judul !== '__TICKER_TEXT__')
+                .map((row) => {
+                  const mapped = mapDbToNews(row)
+                  if (contentCache.has(mapped.id)) {
+                    mapped.content = contentCache.get(mapped.id)
+                  }
+                  return mapped
+                })
+              if (payload.tickerText) {
+                tickerText.value = payload.tickerText
+                localStorage.setItem(TICKER_STORAGE_KEY, payload.tickerText)
+              }
+              saveToLocalStorage()
+              saveCacheTimestamp()
+              return
+            }
+          }
+        } catch {
+          // Fallback diam-diam ke Supabase langsung bila endpoint CDN belum tersedia
+        }
+      }
+
+      // 2. Jalur langsung Supabase (untuk Admin, force refresh, localhost, atau fallback)
+      if (isSupabaseConfigured && supabase) {
+        try {
+          const { data, error } = await supabase
+            .from('berita')
+            .select(NEWS_LIST_COLUMNS)
+            .neq('kategori', 'SYSTEM_SETTINGS')
+            .order('is_featured', { ascending: false })
+            .order('created_at', { ascending: false })
+
+          if (error) {
+            if (isMissingTableError(error)) {
+              isTableMissing.value = true
+              loadFromLocalStorage()
+              return
+            }
+            throw error
+          }
+
+          isTableMissing.value = false
+          newsList.value = (data || [])
+            .filter(item => item.kategori !== 'SYSTEM_SETTINGS' && item.judul !== '__TICKER_TEXT__')
+            .map((row) => {
+              const mapped = mapDbToNews(row)
+              if (contentCache.has(mapped.id)) {
+                mapped.content = contentCache.get(mapped.id)
+              }
+              return mapped
+            })
+          saveToLocalStorage()
+          saveCacheTimestamp()
+        } catch (err) {
+          errorMessage.value = err.message || 'Gagal memuat daftar berita dari server.'
+          loadFromLocalStorage()
+        }
+      } else {
+        loadFromLocalStorage()
+      }
+
+      // Ambil teks berjalan terkini dalam siklus refresh yang sama
+      await fetchTickerText()
+    })()
+
+    try {
+      await inFlightFetch
+    } finally {
+      inFlightFetch = null
+      isLoading.value = false
+    }
+  }
+
+  // Lazy-load isi lengkap artikel hanya saat berita dibuka atau diedit (hemat egress drastis)
+  async function fetchNewsContent(id) {
+    if (!id) return ''
+    if (contentCache.has(id)) {
+      const cached = contentCache.get(id)
+      const target = newsList.value.find(n => String(n.id) === String(id))
+      if (target && !target.content) target.content = cached
+      return cached
+    }
+
+    const existing = newsList.value.find(n => String(n.id) === String(id))
+    if (existing?.content && existing.content.length > 0) {
+      contentCache.set(id, existing.content)
+      return existing.content
+    }
+
+    if (!isSupabaseConfigured || !supabase) {
+      return existing?.content || ''
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('berita')
+        .select('isi')
+        .eq('id', id)
+        .maybeSingle()
+
+      if (error) throw error
+      const isi = data?.isi || ''
+      contentCache.set(id, isi)
+      if (existing) {
+        existing.content = isi
+      }
+      return isi
+    } catch (err) {
+      console.warn('Gagal memuat isi lengkap berita:', err)
+      return existing?.content || ''
+    }
   }
 
   // Daftar berita yang berstatus Tayang (Published)
@@ -239,7 +384,7 @@ export const useNewsStore = defineStore('news', () => {
           .single()
 
         if (error) throw error
-        await fetchNews()
+        await fetchNews({ force: true })
         return { success: true, data: mapDbToNews(data) }
       } catch (err) {
         return { success: false, message: err.message || 'Gagal menyimpan berita.' }
@@ -299,7 +444,7 @@ export const useNewsStore = defineStore('news', () => {
           .eq('id', id)
 
         if (error) throw error
-        await fetchNews()
+        await fetchNews({ force: true })
         return { success: true }
       } catch (err) {
         return { success: false, message: err.message || 'Gagal memperbarui berita.' }
@@ -346,7 +491,7 @@ export const useNewsStore = defineStore('news', () => {
           .eq('id', id)
 
         if (error) throw error
-        await fetchNews()
+        await fetchNews({ force: true })
         return { success: true }
       } catch (err) {
         return { success: false, message: err.message || 'Gagal menghapus berita.' }
@@ -422,7 +567,7 @@ export const useNewsStore = defineStore('news', () => {
 
         const { error } = await supabase.from('berita').insert(records)
         if (error) throw error
-        await fetchNews()
+        await fetchNews({ force: true })
         return { success: true, count: records.length }
       } catch (err) {
         return { success: false, message: err.message }
@@ -536,6 +681,8 @@ export const useNewsStore = defineStore('news', () => {
     formatNewsDate,
     estimateReadTime,
     fetchNews,
+    fetchNewsContent,
+    invalidateNewsCache,
     createNews,
     updateNews,
     deleteNews,

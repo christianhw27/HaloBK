@@ -167,3 +167,27 @@
 .running-ticker-track:hover {
   animation-play-state: paused !important;
 }
+
+/* Preferensi Aksesibilitas Global (Ukuran Font & Mode Disleksia) */
+html.font-scale-sm {
+  font-size: 90%;
+}
+
+html.font-scale-md {
+  font-size: 100%;
+}
+
+html.font-scale-lg {
+  font-size: 112.5%;
+}
+
+html.dyslexia-mode body {
+  font-family: 'Atkinson Hyperlegible', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  letter-spacing: 0.025em;
+  word-spacing: 0.06em;
+  line-height: 1.65;
+}
+
+html.dyslexia-mode :not(i):not(.fa):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.font-mono) {
+  font-family: 'Atkinson Hyperlegible', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+}

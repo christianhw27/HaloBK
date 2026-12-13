@@ -6,6 +6,7 @@ import { useNewsStore } from '@/stores/news'
 import { NEWS_CATEGORIES, NEWS_CATEGORY_STYLES } from '@/lib/starterNews'
 import { getNewsUrl } from '@/lib/slugify'
 import PublicNavbar from '@/components/PublicNavbar.vue'
+import PublicFooter from '@/components/PublicFooter.vue'
 
 const authStore = useAuthStore()
 const alumniStore = useAlumniStore()
@@ -16,7 +17,113 @@ const scrollProgress = ref(0)
 const toastVisible = ref(false)
 const toastMessage = ref('')
 const activeCard = ref('instagram') // Default tampilkan Instagram @bksmadangawi, Tracer Study di baliknya
-const hasOpenedInstagram = ref(true)
+
+const SOCIABLEKIT_SCRIPT_SRC = 'https://widgets.sociablekit.com/instagram-feed/widget.js'
+const INSTAGRAM_PROFILE_URL = 'https://www.instagram.com/bksmadangawi/'
+const INSTAGRAM_EMBED_URL = 'https://www.instagram.com/bksmadangawi/embed/'
+
+// Strategi hybrid:
+// - Desktop (>= 1024px): native Instagram embed (tanpa pihak ketiga, hemat kuota SociableKIT)
+// - Mobile (< 1024px): SociableKIT widget
+// - Fallback: kartu tombol Instagram jika SociableKIT error / mencapai batas view
+const isDesktopViewport = ref(typeof window !== 'undefined' ? window.innerWidth >= 1024 : true)
+const skFailed = ref(false)
+const skContainerRef = ref(null)
+let mediaQueryList = null
+let skObserver = null
+let skTimeoutId = null
+let skScriptLoaded = false
+
+function cleanupSociableKitChecks() {
+  if (skObserver) {
+    skObserver.disconnect()
+    skObserver = null
+  }
+  if (skTimeoutId) {
+    clearTimeout(skTimeoutId)
+    skTimeoutId = null
+  }
+}
+
+function isSociableKitLimitOrError(el) {
+  if (!el) return false
+  const text = (el.innerText || el.textContent || '').trim()
+  if (!text) return false
+  return /view limit|limit reached|monthly view|quota exceeded|exceeded your|upgrade your plan|widget is disabled|widget not found|feed not available|error loading|temporarily unavailable/i.test(text)
+}
+
+function startSociableKitWatch() {
+  cleanupSociableKitChecks()
+  const container = skContainerRef.value
+  if (!container) return
+
+  const checkState = () => {
+    const feedEl = container.querySelector('.sk-instagram-feed')
+    if (!feedEl) return
+    if (isSociableKitLimitOrError(feedEl)) {
+      skFailed.value = true
+      cleanupSociableKitChecks()
+    }
+  }
+
+  if (typeof MutationObserver !== 'undefined') {
+    skObserver = new MutationObserver(checkState)
+    skObserver.observe(container, { childList: true, subtree: true, characterData: true })
+  }
+
+  // Jika setelah 8 detik belum ada konten yang ter-render, aktifkan fallback tombol
+  skTimeoutId = setTimeout(() => {
+    const feedEl = skContainerRef.value?.querySelector('.sk-instagram-feed')
+    const hasContent = feedEl && (
+      feedEl.children.length > 0 &&
+      ((feedEl.querySelector('img, iframe, a') !== null) || feedEl.scrollHeight > 120)
+    )
+    if (!hasContent || isSociableKitLimitOrError(feedEl)) {
+      skFailed.value = true
+    }
+    cleanupSociableKitChecks()
+  }, 8000)
+}
+
+function ensureSociableKitScript() {
+  if (typeof document === 'undefined' || isDesktopViewport.value || skFailed.value) return
+  if (skScriptLoaded && skContainerRef.value?.querySelector('.sk-instagram-feed')?.children.length > 0) {
+    startSociableKitWatch()
+    return
+  }
+
+  const existing = document.querySelector(`script[src="${SOCIABLEKIT_SCRIPT_SRC}"]`)
+  if (existing) {
+    existing.remove()
+  }
+
+  const script = document.createElement('script')
+  script.src = SOCIABLEKIT_SCRIPT_SRC
+  script.defer = true
+  script.onload = () => {
+    skScriptLoaded = true
+  }
+  script.onerror = () => {
+    skFailed.value = true
+    cleanupSociableKitChecks()
+  }
+  document.body.appendChild(script)
+  startSociableKitWatch()
+}
+
+function handleViewportChange(e) {
+  const nextDesktop = e.matches
+  if (isDesktopViewport.value === nextDesktop) return
+  isDesktopViewport.value = nextDesktop
+  if (nextDesktop) {
+    cleanupSociableKitChecks()
+  } else if (!skFailed.value) {
+    nextTick(() => {
+      ensureSociableKitScript()
+    })
+  }
+}
+
 const peelProgress = ref(0) // Selalu bergerak maju 0 -> 1 (kanan bawah -> kiri atas), tidak pernah reverse
 const isPeeling = ref(false)
 let peelRafId = null
@@ -26,9 +133,6 @@ function toggleFlipWidget(nextCard) {
   if (peelRafId) {
     cancelAnimationFrame(peelRafId)
     peelRafId = null
-  }
-  if (nextCard === 'instagram') {
-    hasOpenedInstagram.value = true
   }
 
   const duration = 520
@@ -151,7 +255,7 @@ function toggleBookmark(newsId) {
     showToast('Berita dihapus dari daftar tersimpan')
   } else {
     savedBookmarks.value.add(newsId)
-    showToast('Berita disimpan ke daftar baca nanti ⭐')
+    showToast('Berita disimpan ke daftar baca nanti')
   }
   try {
     localStorage.setItem('smada_saved_news', JSON.stringify([...savedBookmarks.value]))
@@ -169,7 +273,7 @@ function copyNewsLink(item) {
   const url = window.location.origin + getNewsUrl(item)
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(url)
-      .then(() => showToast('Tautan berita berhasil disalin ke clipboard! 📋'))
+      .then(() => showToast('Tautan berita berhasil disalin ke clipboard!'))
       .catch(() => showToast('Gagal menyalin tautan'))
   } else {
     showToast('Tautan: ' + url)
@@ -232,6 +336,8 @@ function getCategoryCount(category) {
 }
 
 // Daftar berita yang ditampilkan (termasuk filter bookmark)
+const isSearchActive = computed(() => newsStore.searchQuery.trim().length > 0)
+
 const displayedNews = computed(() => {
   let list = newsStore.filteredPublishedNews
   if (onlySaved.value) {
@@ -267,6 +373,14 @@ function isWideArchiveCard(idx) {
   return idx === 0 && !onlySaved.value && newsStore.selectedCategory === 'ALL' && !newsStore.searchQuery
 }
 
+// Hindari slot kosong di baris terakhir bento grid 2-kolom (mobile & tablet)
+function isOrphanMobileCard(idx) {
+  const hasWide = displayedNews.value.length > 0 && isWideArchiveCard(0)
+  const compactCount = hasWide ? displayedNews.value.length - 1 : displayedNews.value.length
+  const compactIdx = hasWide ? idx - 1 : idx
+  return compactCount % 2 === 1 && compactIdx === compactCount - 1 && compactIdx >= 0
+}
+
 onMounted(() => {
   newsStore.fetchNews()
   alumniStore.fetchData()
@@ -275,20 +389,42 @@ onMounted(() => {
   window.addEventListener('scroll', handleScroll, { passive: true })
   handleScroll()
 
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    mediaQueryList = window.matchMedia('(min-width: 1024px)')
+    isDesktopViewport.value = mediaQueryList.matches
+    if (mediaQueryList.addEventListener) {
+      mediaQueryList.addEventListener('change', handleViewportChange)
+    } else if (mediaQueryList.addListener) {
+      mediaQueryList.addListener(handleViewportChange)
+    }
+  }
+
   nextTick(() => {
+    if (!isDesktopViewport.value) {
+      ensureSociableKitScript()
+    }
     initScrollObserver()
   })
 })
 
 onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll)
+  if (mediaQueryList) {
+    if (mediaQueryList.removeEventListener) {
+      mediaQueryList.removeEventListener('change', handleViewportChange)
+    } else if (mediaQueryList.removeListener) {
+      mediaQueryList.removeListener(handleViewportChange)
+    }
+    mediaQueryList = null
+  }
+  cleanupSociableKitChecks()
   if (scrollObserver) scrollObserver.disconnect()
   if (toastTimeout) clearTimeout(toastTimeout)
   if (peelRafId) cancelAnimationFrame(peelRafId)
 })
 
 watch(
-  () => [newsStore.isLoading, displayedNews.value.length, newsStore.selectedCategory, onlySaved.value],
+  () => [newsStore.isLoading, displayedNews.value.length, newsStore.selectedCategory, onlySaved.value, isSearchActive.value],
   () => {
     nextTick(() => {
       initScrollObserver()
@@ -324,11 +460,11 @@ watch(
 
     <!-- STRIP INFORMASI CEPAT: RUNNING TEXT (TICKER) MARQUEE -->
     <section aria-label="Informasi Terkini Berjalan" class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 overflow-hidden">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center gap-3 text-xs sm:text-sm">
+      <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-1.5 sm:py-2 flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm">
         
         <!-- BADGE INFO TERKINI -->
         <div class="flex items-center gap-2 shrink-0 z-20">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-800 border border-amber-300/70 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 font-bold text-[11px] uppercase tracking-wider">
+          <span class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-800 border border-amber-300/70 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 font-bold text-[10px] sm:text-[11px] uppercase tracking-wider">
             <span class="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-amber-400"></span>
             <span>Info Terkini</span>
           </span>
@@ -358,25 +494,48 @@ watch(
     </section>
 
     <!-- KONTEN UTAMA PORTAL BERITA -->
-    <main id="portal-main" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-9 space-y-10">
+    <main id="portal-main" class="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-7 lg:py-9 space-y-5 sm:space-y-8 lg:space-y-10">
       
-      <!-- MASTHEAD EDITORIAL RINGKAS -->
-      <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-800">
-        <div>
-          <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0369A1] dark:text-sky-400">
-            Buletin Bimbingan Konseling &bull; SMA Negeri 2 Ngawi
+      <!-- MASTHEAD EDITORIAL + PENCARIAN UTAMA -->
+      <header class="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 pb-3.5 sm:pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div class="min-w-0">
+          <p class="font-mono text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.07em] sm:tracking-[0.14em] text-[#0369A1] dark:text-sky-400 leading-snug">
+            Buletin Bimbingan Konseling <span aria-hidden="true">&bull;</span> <span class="whitespace-nowrap">SMA Negeri 2 Ngawi</span>
           </p>
-          <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white tracking-tight mt-0.5">
+          <h2 class="font-display font-extrabold text-xl sm:text-3xl text-slate-900 dark:text-white tracking-tight leading-tight mt-0.5">
             Warta &amp; Informasi Sekolah
           </h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1">
+            Kabar akademik, jalur PTN, beasiswa, dan kegiatan siswa
+          </p>
         </div>
-        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-          Kabar akademik, jalur PTN, beasiswa, dan kegiatan siswa
-        </p>
+
+        <!-- Pencarian Berita Interaktif (Langsung di Atas) -->
+        <div class="w-full md:w-80 lg:w-[340px] relative shrink-0">
+          <label for="public-news-search" class="sr-only">Cari berita atau pengumuman</label>
+          <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 text-sm pointer-events-none" aria-hidden="true"></i>
+          <input
+            id="public-news-search"
+            v-model="newsStore.searchQuery"
+            type="search"
+            placeholder="Cari berita, beasiswa, PTN..."
+            class="w-full pl-10 pr-9 py-2 sm:py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-sky-500/20 transition-colors shadow-2xs [&::-webkit-search-cancel-button]:hidden"
+          />
+          <button
+            v-if="newsStore.searchQuery"
+            type="button"
+            @click="clearSearch"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 w-6 h-6 flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            title="Bersihkan pencarian"
+            aria-label="Bersihkan pencarian"
+          >
+            <i class="fa-solid fa-xmark text-xs"></i>
+          </button>
+        </div>
       </header>
 
-      <!-- SEKSI 1: LEAD STORY + SIDEBAR (SPLIT EDITORIAL) -->
-      <section id="berita-utama" class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch" aria-label="Sorotan Berita Utama">
+      <!-- SEKSI 1: LEAD STORY + SIDEBAR (SPLIT EDITORIAL, OTOMATIS DISEMBUNYIKAN SAAT MENCARI) -->
+      <section v-if="!isSearchActive" id="berita-utama" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-8 items-stretch" aria-label="Sorotan Berita Utama">
         
         <!-- KOLOM KIRI (8/12): BERITA UTAMA -->
         <div class="lg:col-span-8 min-w-0 flex flex-col">
@@ -400,7 +559,7 @@ watch(
             <router-link
               v-if="newsStore.featuredNews.imageUrl"
               :to="getNewsUrl(newsStore.featuredNews)"
-              class="relative block w-full aspect-video lg:aspect-auto lg:flex-1 lg:min-h-[340px] bg-slate-100 dark:bg-slate-800 overflow-hidden border-b border-slate-200 dark:border-slate-800"
+              class="relative block w-full aspect-[16/10] sm:aspect-video lg:aspect-auto lg:flex-1 lg:min-h-[380px] bg-slate-100 dark:bg-slate-800 overflow-hidden border-b border-slate-200 dark:border-slate-800"
             >
               <img
                 :src="newsStore.featuredNews.imageUrl"
@@ -413,7 +572,7 @@ watch(
               <div class="absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-transparent"></div>
               
               <!-- Badge Sorotan Utama -->
-              <span class="absolute top-4 left-4 px-2.5 py-1 rounded-md bg-slate-900/85 text-amber-300 font-bold text-[11px] uppercase tracking-wider border border-white/10">
+              <span class="absolute top-3 left-3 sm:top-4 sm:left-4 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md bg-slate-900/85 text-amber-300 font-bold text-[10px] sm:text-[11px] uppercase tracking-wider border border-white/10">
                 Sorotan Utama
               </span>
             </router-link>
@@ -422,31 +581,31 @@ watch(
             <router-link
               v-else
               :to="getNewsUrl(newsStore.featuredNews)"
-              class="block w-full aspect-[16/8] bg-slate-50 dark:bg-slate-800/70 p-6 sm:p-9 flex flex-col justify-between border-b border-slate-200 dark:border-slate-800 relative overflow-hidden"
+              class="block w-full aspect-[16/9] sm:aspect-[16/8] lg:aspect-auto lg:flex-1 lg:min-h-[380px] bg-slate-50 dark:bg-slate-800/70 p-4 sm:p-8 flex flex-col justify-between border-b border-slate-200 dark:border-slate-800 relative overflow-hidden"
             >
               <div class="flex items-center justify-between gap-2">
                 <span
-                  class="px-2.5 py-0.5 rounded-md text-xs font-semibold border"
+                  class="px-2.5 py-0.5 rounded-md text-[11px] sm:text-xs font-semibold border"
                   :class="getCategoryStyle(newsStore.featuredNews.category).badge"
                 >
                   {{ newsStore.featuredNews.category }}
                 </span>
-                <span class="px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-800 border border-amber-300/70 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800 text-[11px] font-bold uppercase tracking-wider">
+                <span class="px-2 sm:px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-800 border border-amber-300/70 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">
                   Sorotan Utama
                 </span>
               </div>
 
-              <div class="flex items-end justify-between gap-4 pt-6">
-                <div class="space-y-1">
-                  <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <div class="flex items-end justify-between gap-4 pt-4 sm:pt-6">
+                <div class="space-y-0.5 sm:space-y-1">
+                  <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Buletin Bimbingan Konseling
                   </span>
-                  <p class="font-display font-bold text-lg sm:text-2xl text-slate-900 dark:text-white">
+                  <p class="font-display font-bold text-base sm:text-2xl text-slate-900 dark:text-white">
                     SMA Negeri 2 Ngawi
                   </p>
                 </div>
                 <div
-                  class="w-12 h-12 rounded-xl border flex items-center justify-center text-xl shrink-0"
+                  class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl border flex items-center justify-center text-lg sm:text-xl shrink-0"
                   :class="[getCategoryStyle(newsStore.featuredNews.category).iconBg, getCategoryStyle(newsStore.featuredNews.category).accentText]"
                 >
                   <i :class="getCategoryStyle(newsStore.featuredNews.category).icon" aria-hidden="true"></i>
@@ -455,46 +614,47 @@ watch(
             </router-link>
 
             <!-- Konten Berita Utama -->
-            <div class="p-6 sm:p-8 space-y-4 shrink-0">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
-                  <span
-                    class="px-2.5 py-0.5 rounded-md font-semibold border"
-                    :class="getCategoryStyle(newsStore.featuredNews.category).badge"
-                  >
-                    {{ newsStore.featuredNews.category }}
-                  </span>
-                  <span class="font-mono text-slate-500 dark:text-slate-400">
+            <div class="p-4 sm:p-6 lg:p-8 space-y-2.5 sm:space-y-3.5 lg:space-y-4 shrink-0">
+              <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                <span
+                  class="order-1 px-2.5 py-0.5 rounded-md text-[11px] sm:text-xs font-semibold border shrink-0"
+                  :class="getCategoryStyle(newsStore.featuredNews.category).badge"
+                >
+                  {{ newsStore.featuredNews.category }}
+                </span>
+
+                <div class="order-3 sm:order-2 w-full sm:w-auto sm:mr-auto flex items-center gap-2 text-[11px] sm:text-xs font-mono text-slate-500 dark:text-slate-400">
+                  <span class="whitespace-nowrap">
                     {{ newsStore.formatNewsDate(newsStore.featuredNews.createdAt) }}
                   </span>
                   <span class="text-slate-300 dark:text-slate-700" aria-hidden="true">&bull;</span>
-                  <span class="font-mono text-slate-500 dark:text-slate-400">
+                  <span class="whitespace-nowrap">
                     {{ newsStore.estimateReadTime(newsStore.featuredNews.content) }}
                   </span>
                 </div>
 
                 <!-- Tombol Aksi Cepat: Simpan & Salin Tautan -->
-                <div class="flex items-center gap-1.5">
+                <div class="order-2 sm:order-3 flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     @click.stop="toggleBookmark(newsStore.featuredNews.id)"
-                    class="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-amber-600 hover:border-amber-300 dark:hover:text-amber-300 flex items-center justify-center transition-colors cursor-pointer"
+                    class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-amber-600 hover:border-amber-300 dark:hover:text-amber-300 flex items-center justify-center transition-colors cursor-pointer"
                     :title="isBookmarked(newsStore.featuredNews.id) ? 'Hapus dari tersimpan' : 'Simpan berita'"
                   >
-                    <i :class="isBookmarked(newsStore.featuredNews.id) ? 'fa-solid fa-bookmark text-amber-500' : 'fa-regular fa-bookmark'" class="text-sm"></i>
+                    <i :class="isBookmarked(newsStore.featuredNews.id) ? 'fa-solid fa-bookmark text-amber-500' : 'fa-regular fa-bookmark'" class="text-xs sm:text-sm"></i>
                   </button>
                   <button
                     type="button"
                     @click.stop="copyNewsLink(newsStore.featuredNews)"
-                    class="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-[#0284C7] hover:border-sky-300 dark:hover:text-sky-300 flex items-center justify-center transition-colors cursor-pointer"
+                    class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-[#0284C7] hover:border-sky-300 dark:hover:text-sky-300 flex items-center justify-center transition-colors cursor-pointer"
                     title="Salin tautan berita"
                   >
-                    <i class="fa-regular fa-share-from-square text-sm"></i>
+                    <i class="fa-regular fa-share-from-square text-xs sm:text-sm"></i>
                   </button>
                 </div>
               </div>
 
-              <h1 class="font-editorial font-semibold text-2xl sm:text-[1.85rem] lg:text-[2.1rem] text-slate-900 dark:text-white leading-[1.2] tracking-tight">
+              <h1 class="font-editorial font-semibold text-[1.28rem] sm:text-[1.75rem] lg:text-[2.1rem] text-slate-900 dark:text-white leading-[1.26] sm:leading-[1.2] tracking-tight">
                 <router-link
                   :to="getNewsUrl(newsStore.featuredNews)"
                   class="hover:text-[#0369A1] dark:hover:text-sky-400 transition-colors"
@@ -503,24 +663,24 @@ watch(
                 </router-link>
               </h1>
 
-              <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p class="text-[13px] sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-3 sm:line-clamp-none">
                 {{ newsStore.featuredNews.summary }}
               </p>
 
-              <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 flex items-center gap-2.5">
-                  <div class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#0369A1] dark:text-sky-300 flex items-center justify-center text-xs font-bold">
+              <div class="pt-3 sm:pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2.5 sm:gap-4">
+                <div class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 flex items-center gap-2 sm:gap-2.5 min-w-0">
+                  <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#0369A1] dark:text-sky-300 flex items-center justify-center text-[11px] sm:text-xs font-bold shrink-0">
                     BK
                   </div>
-                  <span>Ditulis oleh <strong class="text-slate-900 dark:text-slate-200 font-semibold">{{ newsStore.featuredNews.author }}</strong></span>
+                  <span class="truncate"><span class="hidden sm:inline">Ditulis oleh </span><strong class="text-slate-900 dark:text-slate-200 font-semibold">{{ newsStore.featuredNews.author }}</strong></span>
                 </div>
 
                 <router-link
                   :to="getNewsUrl(newsStore.featuredNews)"
-                  class="px-4 py-2.5 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white text-xs sm:text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2 min-h-[40px] group/btn"
+                  class="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white text-xs sm:text-sm font-semibold transition-colors inline-flex items-center justify-center gap-1.5 sm:gap-2 min-h-[38px] sm:min-h-[40px] shrink-0 group/btn"
                 >
                   <span>Baca Selengkapnya</span>
-                  <i class="fa-solid fa-arrow-right text-xs group-hover/btn:translate-x-0.5 transition-transform" aria-hidden="true"></i>
+                  <i class="fa-solid fa-arrow-right text-[11px] sm:text-xs group-hover/btn:translate-x-0.5 transition-transform" aria-hidden="true"></i>
                 </router-link>
               </div>
             </div>
@@ -560,7 +720,7 @@ watch(
         </div>
 
         <!-- KOLOM KANAN (4/12): WIDGET INSTAGRAM / TRACER STUDY & KABAR PILIHAN -->
-        <aside class="lg:col-span-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4 sm:gap-6 min-w-0 items-start">
+        <aside class="lg:col-span-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4 sm:gap-6 min-w-0 items-start md:items-stretch lg:items-start">
           
           <!-- Kartu Interaktif Instagram @bksmadangawi <-> Tracer Study (Real Paper Roll) -->
           <div class="reveal-on-scroll paper-roll-stage rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
@@ -576,34 +736,78 @@ watch(
               :style="activeCard === 'instagram' && isPeeling ? { clipPath: peelGeometry.coverClip } : undefined"
             >
               <div class="bg-white dark:bg-slate-900 flex-1 flex flex-col">
+                <!-- Header Ringkas Instagram Resmi (Desktop & Fallback) -->
                 <a
-                  href="https://www.instagram.com/bksmadangawi/"
+                  v-if="isDesktopViewport || skFailed"
+                  :href="INSTAGRAM_PROFILE_URL"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="px-4 py-3 flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors shrink-0 group"
+                  class="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
                 >
                   <div class="flex items-center gap-2.5 min-w-0">
                     <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0">
-                      <i class="fa-brands fa-instagram text-sm"></i>
+                      <i class="fa-brands fa-instagram text-sm" aria-hidden="true"></i>
                     </div>
                     <div class="min-w-0">
-                      <div class="font-display font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate group-hover:text-[#0369A1] transition-colors">@bksmadangawi</div>
-                      <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Instagram Resmi BK SMADA</div>
+                      <div class="text-xs font-bold text-slate-900 dark:text-white truncate leading-tight">
+                        @bksmadangawi
+                      </div>
+                      <div class="text-[10.5px] text-slate-500 dark:text-slate-400 truncate leading-tight">
+                        Instagram Resmi BK SMADA
+                      </div>
                     </div>
                   </div>
-                  <i class="fa-solid fa-arrow-up-right-from-square text-[11px] text-slate-400 group-hover:text-[#0369A1] shrink-0"></i>
+                  <i class="fa-solid fa-arrow-up-right-from-square text-[11px] text-slate-400 shrink-0" aria-hidden="true"></i>
                 </a>
 
-                <div class="flex-1 min-h-[410px] w-full bg-white dark:bg-slate-900 overflow-hidden relative">
+                <!-- 1) DESKTOP: Embed Native Instagram (tanpa pihak ketiga, hemat kuota SociableKIT) -->
+                <div
+                  v-if="isDesktopViewport"
+                  class="w-full flex-1 bg-white dark:bg-slate-900 overflow-hidden p-0 m-0 leading-none"
+                >
                   <iframe
-                    v-if="hasOpenedInstagram"
-                    src="https://www.instagram.com/bksmadangawi/embed"
-                    title="Instagram Resmi BK SMA Negeri 2 Ngawi"
-                    scrolling="no"
-                    class="w-full h-full min-h-[410px] border-0 block overflow-hidden"
+                    :src="INSTAGRAM_EMBED_URL"
+                    title="Instagram @bksmadangawi"
+                    class="w-full h-[402px] border-0 block bg-white m-0 p-0"
                     loading="lazy"
-                    allowtransparency="true"
+                    scrolling="no"
                   ></iframe>
+                </div>
+
+                <!-- 2) MOBILE: Live Embed via SociableKIT -->
+                <div
+                  v-else-if="!skFailed"
+                  ref="skContainerRef"
+                  class="sk-embed-wrapper w-full min-h-[240px] bg-white dark:bg-slate-900 overflow-hidden px-1.5 pt-1.5 pb-0 relative"
+                >
+                  <div class="sk-instagram-feed w-full" data-embed-id="25735348"></div>
+                </div>
+
+                <!-- 3) FALLBACK: UI Kartu Tombol saat SociableKIT error / mencapai batas view -->
+                <div
+                  v-else
+                  class="flex-1 px-5 py-7 pb-10 flex flex-col items-center justify-center text-center gap-3.5 bg-white dark:bg-slate-900"
+                >
+                  <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-500 via-pink-500 to-amber-400 text-white flex items-center justify-center shadow-sm">
+                    <i class="fa-brands fa-instagram text-2xl" aria-hidden="true"></i>
+                  </div>
+                  <div class="space-y-1 max-w-[240px]">
+                    <h3 class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-snug">
+                      BK SMAN 2 Ngawi
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                      Pantau postingan, Reels, dan informasi terbaru BK SMADA langsung di Instagram.
+                    </p>
+                  </div>
+                  <a
+                    :href="INSTAGRAM_PROFILE_URL"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white text-xs sm:text-sm font-semibold transition-colors shadow-xs"
+                  >
+                    <i class="fa-brands fa-instagram text-sm" aria-hidden="true"></i>
+                    <span>Kunjungi @bksmadangawi</span>
+                  </a>
                 </div>
               </div>
 
@@ -636,55 +840,59 @@ watch(
               :style="activeCard === 'tracer' && isPeeling ? { clipPath: peelGeometry.coverClip } : undefined"
             >
               <div class="bg-white dark:bg-slate-900 h-full">
-                <div class="p-6 pb-8 space-y-5">
-                  <div class="space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-sky-50 text-[#0369A1] border border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800">
-                        Ruang Alumni SMADA
-                      </span>
-                      <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        Live Data
-                      </span>
+                <div class="p-5 sm:p-6 pb-8 h-full flex flex-col justify-between gap-4">
+                  <div class="space-y-4">
+                    <div class="space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-sky-50 text-[#0369A1] border border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800">
+                          Ruang Alumni SMADA
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                          Live Data
+                        </span>
+                      </div>
+                      <h2 class="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white leading-[1.35]">
+                        Jejak &amp; Cerita Alumni SMADA
+                      </h2>
+                      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-[1.6]">
+                        Intip serunya perjalanan kuliah dan karir kakak kelas SMA Negeri 2 Ngawi di sini.
+                      </p>
                     </div>
-                    <h2 class="font-display font-bold text-xl text-slate-900 dark:text-white leading-[1.35]">
-                      Jejak &amp; Cerita Alumni SMADA
-                    </h2>
-                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-[1.6]">
-                      Intip serunya perjalanan kuliah dan karir kakak kelas SMA Negeri 2 Ngawi di sini.
+
+                    <!-- Statistik Riil dari Store Alumni -->
+                    <div class="grid grid-cols-2 gap-3 pt-1">
+                      <div class="p-3 sm:p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                        <div class="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">Alumni Terdata</div>
+                        <div class="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white mt-0.5 tabular-nums">
+                          <span v-if="alumniStore.isLoading" class="inline-block h-6 w-16 bg-slate-200 dark:bg-slate-700 rounded animate-pulse align-middle"></span>
+                          <template v-else>{{ alumniStore.statistics.total }}</template>
+                        </div>
+                      </div>
+                      <div class="p-3 sm:p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                        <div class="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">Kuliah PTN &amp; PTS</div>
+                        <div class="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white mt-0.5 tabular-nums">
+                          <span v-if="alumniStore.isLoading" class="inline-block h-6 w-16 bg-slate-200 dark:bg-slate-700 rounded animate-pulse align-middle"></span>
+                          <template v-else>{{ alumniStore.statistics.ptnCount + alumniStore.statistics.ptsCount }}</template>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="space-y-3">
+                    <!-- CTA Button Langsung ke Dashboard Tracer Study -->
+                    <router-link
+                      to="/tracer-study"
+                      class="w-full py-2.5 px-4 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors group"
+                    >
+                      <span>Buka Dashboard Tracer Study</span>
+                      <i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-0.5 transition-transform"></i>
+                    </router-link>
+
+                    <p class="text-[11px] text-slate-400 dark:text-slate-500 text-center leading-relaxed pr-8">
+                      Dihimpun resmi oleh tim Bimbingan Konseling SMA Negeri 2 Ngawi.
                     </p>
                   </div>
-
-                  <!-- Statistik Riil dari Store Alumni -->
-                  <div class="grid grid-cols-2 gap-3 pt-1">
-                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-                      <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Alumni Terdata</div>
-                      <div class="font-display font-bold text-2xl text-slate-900 dark:text-white mt-0.5 tabular-nums">
-                        <span v-if="alumniStore.isLoading" class="inline-block h-6 w-16 bg-slate-200 dark:bg-slate-700 rounded animate-pulse align-middle"></span>
-                        <template v-else>{{ alumniStore.statistics.total }}</template>
-                      </div>
-                    </div>
-                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-                      <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Kuliah PTN &amp; PTS</div>
-                      <div class="font-display font-bold text-2xl text-slate-900 dark:text-white mt-0.5 tabular-nums">
-                        <span v-if="alumniStore.isLoading" class="inline-block h-6 w-16 bg-slate-200 dark:bg-slate-700 rounded animate-pulse align-middle"></span>
-                        <template v-else>{{ alumniStore.statistics.ptnCount + alumniStore.statistics.ptsCount }}</template>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- CTA Button Langsung ke Dashboard Tracer Study -->
-                  <router-link
-                    to="/tracer-study"
-                    class="w-full py-2.5 px-4 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors group"
-                  >
-                    <span>Buka Dashboard Tracer Study</span>
-                    <i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-0.5 transition-transform"></i>
-                  </router-link>
-
-                  <p class="text-[11px] text-slate-400 dark:text-slate-500 text-center leading-relaxed pr-8">
-                    Dihimpun resmi oleh tim Bimbingan Konseling SMA Negeri 2 Ngawi.
-                  </p>
                 </div>
               </div>
 
@@ -731,40 +939,42 @@ watch(
           <!-- Daftar Sorotan Sekunder Bernomor (Editorial Index) -->
           <div
             v-if="newsStore.secondaryHighlights.length > 0"
-            class="reveal-on-scroll rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4"
+            class="reveal-on-scroll rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 h-full flex flex-col justify-between gap-3 sm:gap-4"
           >
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <h2 class="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true"></span>
-                <span>Kabar Pilihan Lainnya</span>
-              </h2>
-              <a href="#arsip-berita" class="text-xs font-semibold text-[#0369A1] dark:text-sky-400 hover:underline">
-                Lihat Semua
-              </a>
-            </div>
+            <div class="space-y-3 sm:space-y-4">
+              <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5 sm:pb-3">
+                <h2 class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true"></span>
+                  <span>Kabar Pilihan Lainnya</span>
+                </h2>
+                <a href="#arsip-berita" class="text-xs font-semibold text-[#0369A1] dark:text-sky-400 hover:underline">
+                  Lihat Semua
+                </a>
+              </div>
 
-            <div class="divide-y divide-slate-100 dark:divide-slate-800">
-              <router-link
-                v-for="(item, idx) in newsStore.secondaryHighlights"
-                :key="item.id"
-                :to="getNewsUrl(item)"
-                class="w-full text-left py-3 first:pt-1 last:pb-1 flex items-start gap-3.5 group block transition-colors"
-              >
-                <span class="font-mono font-semibold text-sm text-slate-300 dark:text-slate-600 group-hover:text-[#0284C7] dark:group-hover:text-sky-400 tabular-nums shrink-0 leading-none pt-0.5 transition-colors">
-                  0{{ idx + 1 }}
-                </span>
-                <div class="min-w-0 space-y-1">
-                  <div class="text-[11px] font-bold uppercase tracking-wider" :class="getCategoryStyle(item.category).accentText">
-                    {{ item.category }}
+              <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                <router-link
+                  v-for="(item, idx) in newsStore.secondaryHighlights"
+                  :key="item.id"
+                  :to="getNewsUrl(item)"
+                  class="w-full text-left py-2.5 sm:py-3 first:pt-1 last:pb-1 flex items-start gap-3 sm:gap-3.5 group block transition-colors"
+                >
+                  <span class="font-mono font-semibold text-xs sm:text-sm text-slate-300 dark:text-slate-600 group-hover:text-[#0284C7] dark:group-hover:text-sky-400 tabular-nums shrink-0 leading-none pt-0.5 transition-colors">
+                    0{{ idx + 1 }}
+                  </span>
+                  <div class="min-w-0 space-y-0.5 sm:space-y-1">
+                    <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider" :class="getCategoryStyle(item.category).accentText">
+                      {{ item.category }}
+                    </div>
+                    <h3 class="font-display font-semibold text-[13px] sm:text-sm text-slate-900 dark:text-slate-100 group-hover:text-[#0369A1] dark:group-hover:text-sky-400 transition-colors line-clamp-2 leading-snug">
+                      {{ item.title }}
+                    </h3>
+                    <div class="font-mono text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
+                      {{ newsStore.formatNewsDate(item.createdAt) }}
+                    </div>
                   </div>
-                  <h3 class="font-display font-semibold text-sm text-slate-900 dark:text-slate-100 group-hover:text-[#0369A1] dark:group-hover:text-sky-400 transition-colors line-clamp-2 leading-snug">
-                    {{ item.title }}
-                  </h3>
-                  <div class="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                    {{ newsStore.formatNewsDate(item.createdAt) }}
-                  </div>
-                </div>
-              </router-link>
+                </router-link>
+              </div>
             </div>
           </div>
 
@@ -772,57 +982,43 @@ watch(
       </section>
 
       <!-- SEKSI 2: FILTER KATEGORI & ARSIP GRID BERITA -->
-      <section id="arsip-berita" class="space-y-6 pt-8 border-t border-slate-200 dark:border-slate-800" aria-labelledby="archive-heading">
+      <section
+        id="arsip-berita"
+        class="space-y-4 sm:space-y-6"
+        :class="isSearchActive ? 'pt-0 border-t-0' : 'pt-5 sm:pt-8 border-t border-slate-200 dark:border-slate-800'"
+        aria-labelledby="archive-heading"
+      >
         
-        <div class="reveal-on-scroll flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div class="reveal-on-scroll flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4">
           <div>
-            <h2 id="archive-heading" class="font-display font-extrabold text-xl sm:text-2xl text-slate-900 dark:text-white leading-[1.35] tracking-tight">
-              Arsip Kabar &amp; Pengumuman
+            <h2 id="archive-heading" class="font-display font-extrabold text-lg sm:text-2xl text-slate-900 dark:text-white leading-[1.3] tracking-tight">
+              {{ isSearchActive ? 'Hasil Pencarian Berita' : 'Arsip Kabar & Pengumuman' }}
             </h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Kumpulan informasi sekolah, tips masuk kampus, beasiswa, dan kabar alumni.
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1">
+              {{ isSearchActive ? 'Menampilkan kabar yang cocok di seluruh arsip dan sorotan utama.' : 'Kumpulan informasi sekolah, tips masuk kampus, beasiswa, dan kabar alumni.' }}
             </p>
-          </div>
-
-          <!-- Pencarian Berita Interaktif -->
-          <div class="w-full md:w-80 relative">
-            <label for="public-news-search" class="sr-only">Cari berita atau pengumuman</label>
-            <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 text-sm" aria-hidden="true"></i>
-            <input
-              id="public-news-search"
-              v-model="newsStore.searchQuery"
-              type="search"
-              placeholder="Cari judul, kata kunci, topik..."
-              class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-sky-500/20 transition-colors"
-            />
-            <button
-              v-if="newsStore.searchQuery"
-              type="button"
-              @click="clearSearch"
-              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 w-5 h-5 flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              title="Bersihkan pencarian"
-              aria-label="Bersihkan pencarian"
-            >
-              <i class="fa-solid fa-xmark text-xs"></i>
-            </button>
           </div>
         </div>
 
-        <!-- Tabs Filter Kategori -->
-        <div class="reveal-on-scroll flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter kategori berita">
+        <!-- Tabs Filter Kategori (Horizontal Swipe di Mobile, Wrap di Tablet/Desktop) -->
+        <div
+          class="reveal-on-scroll flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar -mx-3.5 px-3.5 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:flex-wrap"
+          role="tablist"
+          aria-label="Filter kategori berita"
+        >
           <button
             type="button"
             role="tab"
             :aria-selected="!onlySaved && newsStore.selectedCategory === 'ALL'"
             @click="selectCategory('ALL')"
-            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all min-h-[38px] inline-flex items-center gap-2 cursor-pointer"
+            class="shrink-0 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all min-h-[36px] sm:min-h-[38px] inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer"
             :class="!onlySaved && newsStore.selectedCategory === 'ALL'
               ? 'bg-slate-900 text-white dark:bg-[#0369A1] shadow-xs'
               : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-slate-300 hover:text-slate-900 dark:hover:border-slate-700 dark:hover:text-white'"
           >
             <span>Semua</span>
             <span
-              class="font-mono text-[11px] tabular-nums"
+              class="font-mono text-[10px] sm:text-[11px] tabular-nums"
               :class="!onlySaved && newsStore.selectedCategory === 'ALL'
                 ? 'text-slate-300 dark:text-sky-100'
                 : 'text-slate-400 dark:text-slate-500'"
@@ -838,7 +1034,7 @@ watch(
             role="tab"
             :aria-selected="!onlySaved && newsStore.selectedCategory === cat"
             @click="selectCategory(cat)"
-            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all min-h-[38px] inline-flex items-center gap-2 cursor-pointer"
+            class="shrink-0 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all min-h-[36px] sm:min-h-[38px] inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap"
             :class="!onlySaved && newsStore.selectedCategory === cat
               ? 'bg-slate-900 text-white dark:bg-[#0369A1] shadow-xs'
               : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-slate-300 hover:text-slate-900 dark:hover:border-slate-700 dark:hover:text-white'"
@@ -846,7 +1042,7 @@ watch(
             <span>{{ cat }}</span>
             <span
               v-if="getCategoryCount(cat) > 0"
-              class="font-mono text-[11px] tabular-nums"
+              class="font-mono text-[10px] sm:text-[11px] tabular-nums"
               :class="!onlySaved && newsStore.selectedCategory === cat
                 ? 'text-slate-300 dark:text-sky-100'
                 : 'text-slate-400 dark:text-slate-500'"
@@ -861,14 +1057,14 @@ watch(
             role="tab"
             :aria-selected="onlySaved"
             @click="toggleSavedFilter"
-            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all min-h-[38px] inline-flex items-center gap-2 sm:ml-auto cursor-pointer"
+            class="shrink-0 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all min-h-[36px] sm:min-h-[38px] inline-flex items-center gap-1.5 sm:gap-2 sm:ml-auto cursor-pointer whitespace-nowrap"
             :class="onlySaved
               ? 'bg-amber-500 text-slate-950 font-bold'
               : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100'"
           >
             <i class="fa-solid fa-bookmark text-xs"></i>
             <span>Disimpan</span>
-            <span class="font-mono text-[11px] tabular-nums opacity-85">
+            <span class="font-mono text-[10px] sm:text-[11px] tabular-nums opacity-85">
               {{ savedBookmarks.size }}
             </span>
           </button>
@@ -916,7 +1112,7 @@ watch(
         <!-- Skeleton Loading State Grid Berita (Bento Responsif Mobile 2 Kolom -> Tablet 6 -> Desktop 12) -->
         <div
           v-if="newsStore.isLoading"
-          class="grid grid-cols-2 md:grid-cols-6 lg:grid-cols-12 gap-3 sm:gap-4 lg:gap-5"
+          class="grid grid-cols-2 md:grid-cols-6 lg:grid-cols-12 gap-2.5 sm:gap-4 lg:gap-5"
         >
           <div
             v-for="i in 5"
@@ -926,15 +1122,15 @@ watch(
           >
             <div>
               <div class="aspect-[16/10] w-full bg-slate-200 dark:bg-slate-800"></div>
-              <div class="p-3 sm:p-5 space-y-2.5 sm:space-y-3">
+              <div class="p-3 sm:p-5 space-y-2 sm:space-y-3">
                 <div class="h-4 sm:h-5 w-20 sm:w-24 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
                 <div class="h-4 sm:h-5 w-full bg-slate-200 dark:bg-slate-800 rounded"></div>
                 <div class="hidden sm:block h-4 w-3/4 bg-slate-100 dark:bg-slate-800/70 rounded"></div>
               </div>
             </div>
-            <div class="px-3 py-2.5 sm:px-5 sm:py-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <div class="h-3.5 sm:h-4 w-20 sm:w-28 bg-slate-100 dark:bg-slate-800 rounded"></div>
-              <div class="h-3.5 sm:h-4 w-12 sm:w-16 bg-slate-200 dark:bg-slate-800 rounded"></div>
+            <div class="px-3 py-2 sm:px-5 sm:py-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <div class="h-3.5 sm:h-4 w-16 sm:w-28 bg-slate-100 dark:bg-slate-800 rounded"></div>
+              <div class="h-3.5 sm:h-4 w-10 sm:w-16 bg-slate-200 dark:bg-slate-800 rounded"></div>
             </div>
           </div>
         </div>
@@ -942,13 +1138,17 @@ watch(
         <!-- Bento Grid Kartu Berita (Mobile 2 Kolom -> Tablet 6 Kolom -> Desktop 12 Kolom) -->
         <div
           v-else-if="displayedNews.length > 0"
-          class="grid grid-cols-2 md:grid-cols-6 lg:grid-cols-12 gap-3 sm:gap-4 lg:gap-5"
+          class="grid grid-cols-2 md:grid-cols-6 lg:grid-cols-12 gap-2.5 sm:gap-4 lg:gap-5"
         >
           <article
             v-for="(item, idx) in displayedNews"
             :key="item.id"
             class="reveal-on-scroll rounded-2xl sm:rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-[0_8px_24px_-12px_rgba(15,23,42,0.08)] dark:hover:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.45)] transition-all duration-200 group"
-            :class="isWideArchiveCard(idx) ? 'col-span-2 md:col-span-6 lg:col-span-8 grid grid-cols-1 md:grid-cols-12' : 'col-span-1 md:col-span-3 lg:col-span-4 flex flex-col justify-between'"
+            :class="isWideArchiveCard(idx)
+              ? 'col-span-2 md:col-span-6 lg:col-span-8 grid grid-cols-1 md:grid-cols-12'
+              : (isOrphanMobileCard(idx)
+                ? 'col-span-2 md:col-span-6 lg:col-span-4 grid grid-cols-12 lg:flex lg:flex-col lg:justify-between'
+                : 'col-span-1 md:col-span-3 lg:col-span-4 flex flex-col justify-between')"
             :style="{ '--stagger': (idx % 6) + 1 }"
           >
             <!-- MODE BENTO WIDE (ARTIKEL PERTAMA SAAT TIDAK DIFILTER) -->
@@ -971,14 +1171,11 @@ watch(
               <router-link
                 v-else
                 :to="getNewsUrl(item)"
-                class="md:col-span-6 aspect-[16/10] md:aspect-auto md:min-h-[260px] bg-slate-50 dark:bg-slate-800/70 p-6 flex flex-col justify-between border-b md:border-b-0 md:border-r border-slate-100 dark:border-slate-800"
+                class="md:col-span-6 aspect-[16/9] md:aspect-auto md:min-h-[260px] bg-slate-50 dark:bg-slate-800/70 p-4 sm:p-6 flex flex-col justify-between border-b md:border-b-0 md:border-r border-slate-100 dark:border-slate-800"
               >
                 <div class="flex items-center justify-between gap-2">
-                  <span
-                    class="text-xs font-semibold px-2.5 py-0.5 rounded-md border"
-                    :class="getCategoryStyle(item.category).badge"
-                  >
-                    {{ item.category }}
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                    Arsip Pilihan
                   </span>
                   <div
                     class="w-9 h-9 rounded-lg border flex items-center justify-center"
@@ -992,8 +1189,8 @@ watch(
                 </span>
               </router-link>
 
-              <div class="md:col-span-6 p-5 sm:p-6 flex flex-col justify-between gap-4">
-                <div class="space-y-3">
+              <div class="md:col-span-6 p-4 sm:p-6 flex flex-col justify-between gap-3 sm:gap-4">
+                <div class="space-y-2.5 sm:space-y-3">
                   <div class="flex items-center justify-between gap-2">
                     <span
                       class="text-[11px] font-semibold px-2.5 py-0.5 rounded-md border"
@@ -1003,6 +1200,126 @@ watch(
                     </span>
 
                     <div class="flex items-center gap-1">
+                      <button
+                        type="button"
+                        @click.prevent.stop="toggleBookmark(item.id)"
+                        class="w-8 h-8 rounded-lg text-slate-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-slate-800 flex items-center justify-center transition-colors"
+                        :title="isBookmarked(item.id) ? 'Hapus bookmark' : 'Simpan artikel'"
+                      >
+                        <i :class="isBookmarked(item.id) ? 'fa-solid fa-bookmark text-amber-500' : 'fa-regular fa-bookmark'" class="text-xs"></i>
+                      </button>
+                      <button
+                        type="button"
+                        @click.prevent.stop="copyNewsLink(item)"
+                        class="w-8 h-8 rounded-lg text-slate-400 hover:text-[#0284C7] hover:bg-sky-50 dark:hover:bg-slate-800 flex items-center justify-center transition-colors"
+                        title="Salin tautan artikel"
+                      >
+                        <i class="fa-regular fa-share-from-square text-xs"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <h3 class="font-editorial font-semibold text-lg sm:text-2xl text-[#0F172A] dark:text-white leading-snug line-clamp-3">
+                    <router-link
+                      :to="getNewsUrl(item)"
+                      class="hover:text-[#0369A1] dark:hover:text-sky-400 transition-colors"
+                    >
+                      {{ item.title }}
+                    </router-link>
+                  </h3>
+
+                  <p class="text-[13px] sm:text-sm text-[#334155] dark:text-slate-300 leading-relaxed line-clamp-2 sm:line-clamp-3">
+                    {{ item.summary }}
+                  </p>
+                </div>
+
+                <div class="pt-2.5 sm:pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+                  <span class="truncate">
+                    {{ item.author }} &bull; <span class="font-mono">{{ newsStore.formatNewsDate(item.createdAt) }}</span>
+                  </span>
+
+                  <router-link
+                    :to="getNewsUrl(item)"
+                    class="font-semibold text-[#0369A1] dark:text-sky-400 hover:underline shrink-0 inline-flex items-center gap-1.5 group/btn"
+                  >
+                    <span>Baca</span>
+                    <i class="fa-solid fa-arrow-right text-[10px] group-hover/btn:translate-x-0.5 transition-transform" aria-hidden="true"></i>
+                  </router-link>
+                </div>
+              </div>
+            </template>
+
+            <!-- MODE BENTO COMPACT (4 KOLOM DESKTOP, 2 KOLOM MOBILE/TABLET + HORIZONTAL JIKA ORPHAN DI BARIS AKHIR) -->
+            <template v-else>
+              <div
+                class="relative"
+                :class="isOrphanMobileCard(idx) ? 'col-span-5 md:col-span-5 lg:col-span-12' : ''"
+              >
+                <router-link
+                  v-if="item.imageUrl"
+                  :to="getNewsUrl(item)"
+                  class="relative block w-full bg-slate-100 dark:bg-slate-800 overflow-hidden"
+                  :class="isOrphanMobileCard(idx)
+                    ? 'h-full min-h-[124px] sm:min-h-[160px] lg:min-h-0 lg:aspect-[16/10] border-r lg:border-r-0 lg:border-b border-slate-100 dark:border-slate-800'
+                    : 'aspect-[16/10] border-b border-slate-100 dark:border-slate-800'"
+                >
+                  <img
+                    :src="item.imageUrl"
+                    :alt="item.title"
+                    width="640"
+                    height="400"
+                    loading="lazy"
+                    class="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                  />
+                </router-link>
+
+                <router-link
+                  v-else
+                  :to="getNewsUrl(item)"
+                  class="w-full bg-slate-50 dark:bg-slate-800/70 p-3 sm:p-5 flex flex-col justify-between"
+                  :class="isOrphanMobileCard(idx)
+                    ? 'h-full min-h-[124px] sm:min-h-[160px] lg:min-h-0 lg:aspect-[16/10] border-r lg:border-r-0 lg:border-b border-slate-100 dark:border-slate-800'
+                    : 'aspect-[16/10] border-b border-slate-100 dark:border-slate-800'"
+                >
+                  <div class="flex items-center justify-between gap-1.5 sm:gap-2">
+                    <div
+                      class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center shrink-0"
+                      :class="[getCategoryStyle(item.category).iconBg, getCategoryStyle(item.category).accentText]"
+                    >
+                      <i :class="getCategoryStyle(item.category).icon" class="text-xs sm:text-sm" aria-hidden="true"></i>
+                    </div>
+                  </div>
+                  <span class="text-[10px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+                    Buletin BK SMADA
+                  </span>
+                </router-link>
+
+                <!-- Bookmark Cepat Mengambang Khusus Mobile (Agar Label Kategori di Bawah Tidak Sempit) -->
+                <button
+                  type="button"
+                  @click.prevent.stop="toggleBookmark(item.id)"
+                  class="sm:hidden absolute top-2 right-2 w-7 h-7 rounded-lg bg-white/90 dark:bg-slate-900/90 backdrop-blur-xs border border-slate-200/80 dark:border-slate-700/80 shadow-xs text-slate-500 hover:text-amber-500 flex items-center justify-center transition-colors z-10"
+                  :title="isBookmarked(item.id) ? 'Hapus bookmark' : 'Simpan artikel'"
+                >
+                  <i :class="isBookmarked(item.id) ? 'fa-solid fa-bookmark text-amber-500' : 'fa-regular fa-bookmark'" class="text-[11px]"></i>
+                </button>
+              </div>
+
+              <div
+                class="flex flex-col justify-between flex-1"
+                :class="isOrphanMobileCard(idx) ? 'col-span-7 md:col-span-7 lg:col-span-12' : ''"
+              >
+                <div class="p-2.5 sm:p-5 space-y-1.5 sm:space-y-2.5">
+                  <div class="flex items-center justify-between gap-1.5 sm:gap-2">
+                    <span
+                      class="text-[10px] sm:text-[11px] font-semibold px-2 sm:px-2.5 py-0.5 rounded-md border truncate max-w-full"
+                      :class="getCategoryStyle(item.category).badge"
+                    >
+                      {{ item.category }}
+                    </span>
+
+                    <!-- Aksi Cepat Kartu Desktop/Tablet: Bookmark & Share -->
+                    <div class="hidden sm:flex items-center gap-1 shrink-0">
                       <button
                         type="button"
                         @click.prevent.stop="toggleBookmark(item.id)"
@@ -1022,109 +1339,7 @@ watch(
                     </div>
                   </div>
 
-                  <h3 class="font-editorial font-semibold text-xl sm:text-2xl text-[#0F172A] dark:text-white leading-snug line-clamp-3">
-                    <router-link
-                      :to="getNewsUrl(item)"
-                      class="hover:text-[#0369A1] dark:hover:text-sky-400 transition-colors"
-                    >
-                      {{ item.title }}
-                    </router-link>
-                  </h3>
-
-                  <p class="text-sm text-[#334155] dark:text-slate-300 leading-relaxed line-clamp-3">
-                    {{ item.summary }}
-                  </p>
-                </div>
-
-                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
-                  <span class="truncate">
-                    {{ item.author }} &bull; <span class="font-mono">{{ newsStore.formatNewsDate(item.createdAt) }}</span>
-                  </span>
-
-                  <router-link
-                    :to="getNewsUrl(item)"
-                    class="font-semibold text-[#0369A1] dark:text-sky-400 hover:underline shrink-0 inline-flex items-center gap-1.5 group/btn"
-                  >
-                    <span>Baca</span>
-                    <i class="fa-solid fa-arrow-right text-[10px] group-hover/btn:translate-x-0.5 transition-transform" aria-hidden="true"></i>
-                  </router-link>
-                </div>
-              </div>
-            </template>
-
-            <!-- MODE BENTO COMPACT (4 KOLOM) -->
-            <template v-else>
-              <div>
-                <router-link
-                  v-if="item.imageUrl"
-                  :to="getNewsUrl(item)"
-                  class="relative block w-full aspect-[16/10] bg-slate-100 dark:bg-slate-800 overflow-hidden border-b border-slate-100 dark:border-slate-800"
-                >
-                  <img
-                    :src="item.imageUrl"
-                    :alt="item.title"
-                    width="640"
-                    height="400"
-                    loading="lazy"
-                    class="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                  />
-                </router-link>
-
-                <router-link
-                  v-else
-                  :to="getNewsUrl(item)"
-                  class="block w-full aspect-[16/10] bg-slate-50 dark:bg-slate-800/70 p-3 sm:p-5 flex flex-col justify-between border-b border-slate-100 dark:border-slate-800"
-                >
-                  <div class="flex items-center justify-between gap-1.5 sm:gap-2">
-                    <span
-                      class="text-[10px] sm:text-xs font-semibold px-2 sm:px-2.5 py-0.5 rounded-md border truncate"
-                      :class="getCategoryStyle(item.category).badge"
-                    >
-                      {{ item.category }}
-                    </span>
-                    <div
-                      class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center shrink-0"
-                      :class="[getCategoryStyle(item.category).iconBg, getCategoryStyle(item.category).accentText]"
-                    >
-                      <i :class="getCategoryStyle(item.category).icon" class="text-xs sm:text-sm" aria-hidden="true"></i>
-                    </div>
-                  </div>
-                  <span class="hidden sm:inline text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Buletin BK SMA Negeri 2 Ngawi
-                  </span>
-                </router-link>
-
-                <div class="p-3 sm:p-5 space-y-2 sm:space-y-2.5">
-                  <div class="flex items-center justify-between gap-1.5 sm:gap-2">
-                    <span
-                      class="text-[10px] sm:text-[11px] font-semibold px-2 sm:px-2.5 py-0.5 rounded-md border truncate"
-                      :class="getCategoryStyle(item.category).badge"
-                    >
-                      {{ item.category }}
-                    </span>
-
-                    <!-- Aksi Cepat Kartu: Bookmark & Share -->
-                    <div class="flex items-center gap-0.5 sm:gap-1 shrink-0">
-                      <button
-                        type="button"
-                        @click.prevent.stop="toggleBookmark(item.id)"
-                        class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg text-slate-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-slate-800 flex items-center justify-center transition-colors"
-                        :title="isBookmarked(item.id) ? 'Hapus bookmark' : 'Simpan artikel'"
-                      >
-                        <i :class="isBookmarked(item.id) ? 'fa-solid fa-bookmark text-amber-500' : 'fa-regular fa-bookmark'" class="text-[11px] sm:text-xs"></i>
-                      </button>
-                      <button
-                        type="button"
-                        @click.prevent.stop="copyNewsLink(item)"
-                        class="hidden sm:flex w-7 h-7 rounded-lg text-slate-400 hover:text-[#0284C7] hover:bg-sky-50 dark:hover:bg-slate-800 items-center justify-center transition-colors"
-                        title="Salin tautan artikel"
-                      >
-                        <i class="fa-regular fa-share-from-square text-xs"></i>
-                      </button>
-                    </div>
-                  </div>
-
-                  <h3 class="font-display font-bold text-[13px] sm:text-base lg:text-lg text-[#0F172A] dark:text-white leading-snug line-clamp-2">
+                  <h3 class="font-display font-bold text-[12.5px] sm:text-base lg:text-lg text-[#0F172A] dark:text-white leading-[1.35] line-clamp-2">
                     <router-link
                       :to="getNewsUrl(item)"
                       class="hover:text-[#0369A1] dark:hover:text-sky-400 transition-colors"
@@ -1137,20 +1352,20 @@ watch(
                     {{ item.summary }}
                   </p>
                 </div>
-              </div>
 
-              <div class="px-3 py-2.5 sm:px-5 sm:py-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 sm:gap-3 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
-                <span class="font-mono truncate">
-                  {{ newsStore.formatNewsDate(item.createdAt) }}<span class="hidden sm:inline"> &bull; {{ newsStore.estimateReadTime(item.content) }}</span>
-                </span>
+                <div class="px-2.5 py-2 sm:px-5 sm:py-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 sm:gap-3 text-[10.5px] sm:text-xs text-slate-500 dark:text-slate-400">
+                  <span class="font-mono truncate">
+                    {{ newsStore.formatNewsDate(item.createdAt) }}<span class="hidden sm:inline"> &bull; {{ newsStore.estimateReadTime(item.content) }}</span>
+                  </span>
 
-                <router-link
-                  :to="getNewsUrl(item)"
-                  class="font-semibold text-[#0369A1] dark:text-sky-400 hover:underline shrink-0 inline-flex items-center gap-1.5 group/btn"
-                >
-                  <span>Baca</span>
-                  <i class="fa-solid fa-arrow-right text-[10px] group-hover/btn:translate-x-0.5 transition-transform" aria-hidden="true"></i>
-                </router-link>
+                  <router-link
+                    :to="getNewsUrl(item)"
+                    class="font-semibold text-[#0369A1] dark:text-sky-400 hover:underline shrink-0 inline-flex items-center gap-1 sm:gap-1.5 group/btn"
+                  >
+                    <span>Baca</span>
+                    <i class="fa-solid fa-arrow-right text-[9px] sm:text-[10px] group-hover/btn:translate-x-0.5 transition-transform" aria-hidden="true"></i>
+                  </router-link>
+                </div>
               </div>
             </template>
           </article>
@@ -1199,7 +1414,7 @@ watch(
     >
       <div
         v-if="toastVisible"
-        class="fixed bottom-6 right-6 z-[80] flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-900 shadow-2xl backdrop-blur-md border border-slate-700/50 dark:border-slate-200 text-xs sm:text-sm font-semibold pointer-events-none"
+        class="fixed bottom-4 left-3.5 right-3.5 sm:left-auto sm:bottom-6 sm:right-6 z-[80] flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-900 shadow-2xl backdrop-blur-md border border-slate-700/50 dark:border-slate-200 text-xs sm:text-sm font-semibold pointer-events-none"
         role="status"
         aria-live="polite"
       >
@@ -1211,27 +1426,71 @@ watch(
     </Transition>
 
     <!-- FOOTER INSTITUSIONAL -->
-    <footer class="border-t border-sky-200/70 dark:border-slate-800 bg-white/90 dark:bg-slate-900 text-[#64748B] dark:text-slate-400 text-xs py-6 px-4 sm:px-6 lg:px-8">
-      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-        <div class="space-y-1">
-          <p class="font-semibold text-[#0F172A] dark:text-white flex items-center justify-center sm:justify-start gap-2">
-            <span>Ruang BK SMADA &bull; SMA Negeri 2 Ngawi</span>
-          </p>
-          <p class="text-xs text-slate-500 dark:text-slate-400">
-            Jalan Ahmad Yani Tromol Pos 7, Klitik, Kecamatan Geneng, Kabupaten Ngawi, Jawa Timur 63217
-          </p>
-        </div>
-
-        <div class="text-xs text-slate-500 dark:text-slate-400">
-          <span>&copy; 2026 Bimbingan Konseling SMA Negeri 2 Ngawi. Hak cipta dilindungi.</span>
-        </div>
-      </div>
-    </footer>
+    <PublicFooter />
 
   </div>
 </template>
 
 <style scoped>
+/* Wrapper responsif SociableKIT Instagram Feed */
+.sk-embed-wrapper :deep(.sk-instagram-feed),
+.sk-embed-wrapper :deep(.sk-instagram-feed > *) {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Rapatkan spasi atas/bawah bawaan container widget */
+.sk-embed-wrapper :deep(.sk-instagram-feed .sk_ig_profile_info),
+.sk-embed-wrapper :deep(.sk-instagram-feed .sk-ig-profile-info) {
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+  margin-bottom: 4px !important;
+}
+
+/* Perkecil logo/avatar profil agar tidak mendominasi kartu */
+.sk-embed-wrapper :deep(.sk-instagram-feed .sk-ig-profile-pic),
+.sk-embed-wrapper :deep(.sk-instagram-feed .sk_ig_profile_pic),
+.sk-embed-wrapper :deep(.sk-instagram-feed .sk-ww-instagram-profile-pic),
+.sk-embed-wrapper :deep(.sk-instagram-feed .sk-profile-image) {
+  width: 48px !important;
+  height: 48px !important;
+  max-width: 48px !important;
+  max-height: 48px !important;
+  margin-bottom: 6px !important;
+}
+
+/* Rapatkan judul nama akun */
+.sk-embed-wrapper :deep(.sk-instagram-feed .sk-ig-profile-name),
+.sk-embed-wrapper :deep(.sk-instagram-feed .sk_ig_profile_name),
+.sk-embed-wrapper :deep(.sk-instagram-feed .sk-profile-name) {
+  font-size: 14px !important;
+  line-height: 1.25 !important;
+  margin-bottom: 2px !important;
+}
+
+/* Perkecil padding bawah bawaan widget & link atribusi (tetap tampil) */
+.sk-embed-wrapper :deep(.sk-instagram-feed .sk-ig-feed-container),
+.sk-embed-wrapper :deep(.sk-instagram-feed .sk_branding) {
+  padding-bottom: 4px !important;
+  margin-bottom: 0 !important;
+}
+
+/* Perkecil ikon Instagram di pojok foto agar tidak menutupi teks thumbnail */
+.sk-embed-wrapper :deep(.sk-instagram-feed .sk-ww-instagram-feed-item svg),
+.sk-embed-wrapper :deep(.sk-instagram-feed .sk-ig-post-icon),
+.sk-embed-wrapper :deep(.sk-instagram-feed .sk-ig-icon) {
+  max-width: 16px !important;
+  max-height: 16px !important;
+}
+
+.sk-embed-wrapper :deep(iframe) {
+  width: 100% !important;
+  max-width: 100% !important;
+  border: 0;
+}
+
 /* Continuous Marquee Ticker */
 @keyframes continuous-marquee-scroll {
   0% {
@@ -1273,6 +1532,7 @@ watch(
 .paper-roll-stage {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .paper-roll-sheet {
@@ -1398,14 +1658,29 @@ watch(
   white-space: nowrap;
   background: rgba(15, 23, 42, 0.85);
   color: #ffffff;
-  opacity: 0;
-  transform: translateX(6px);
+  opacity: 0.92;
+  transform: translateX(0);
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
-.corner-peel:hover .corner-peel-hint {
-  opacity: 1;
-  transform: translateX(0);
+@media (min-width: 1024px) {
+  .corner-peel-hint {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+  .corner-peel:hover .corner-peel-hint {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 </style>

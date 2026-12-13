@@ -396,7 +396,35 @@ function selectTab(tabKey) {
             </span>
           </button>
 
-          <!-- 4. Arsip Eligible Tahunan -->
+          <!-- 4. Kartu KIP (Opsional) -->
+          <button
+            type="button"
+            @click="selectTab('kip')"
+            class="w-full px-3 py-2 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition-colors border text-left cursor-pointer"
+            :class="props.activeTab === 'kip'
+              ? 'bg-teal-50 text-teal-900 border-teal-200 dark:bg-teal-950/60 dark:text-teal-200 dark:border-teal-800'
+              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <span
+                class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors"
+                :class="props.activeTab === 'kip'
+                  ? 'bg-teal-700 text-white'
+                  : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'"
+              >
+                <i class="fa-solid fa-id-card text-xs" aria-hidden="true"></i>
+              </span>
+              <span class="truncate">4. KIP</span>
+            </div>
+            <span
+              v-if="eligibleStore.myEligibleData?.kip_photo_url"
+              class="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0"
+            >
+              Terunggah
+            </span>
+          </button>
+
+          <!-- 5. Arsip Eligible Tahunan -->
           <button
             type="button"
             @click="selectTab('arsip')"
@@ -413,7 +441,7 @@ function selectTab(tabKey) {
             >
               <i class="fa-solid fa-folder-open text-xs" aria-hidden="true"></i>
             </span>
-            <span class="truncate">4. Arsip Eligible</span>
+            <span class="truncate">5. Arsip Eligible</span>
           </button>
         </template>
       </nav>

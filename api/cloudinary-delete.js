@@ -8,7 +8,9 @@ const CLOUDINARY_API_KEY = process.env.CLOUDINARY_API_KEY
 const CLOUDINARY_API_SECRET = process.env.CLOUDINARY_API_SECRET
 
 const ALLOWED_TABLES = {
-  student_certificates: { ownerCol: 'student_id', urlCol: 'image_url' }
+  student_certificates: { ownerCol: 'student_id', urlCol: 'image_url' },
+  eligible_students: { ownerCol: 'student_id', urlCol: 'kip_photo_url' },
+  snbt_submissions: { ownerCol: 'student_id', urlCol: 'proof_url' }
 }
 
 function extractCloudinaryPublicId(url, expectedCloudName) {
@@ -85,7 +87,7 @@ export default async function handler(req, res) {
     .maybeSingle()
 
   const role = profile?.role || 'user'
-  const isPrivileged = role === 'admin' || role === 'guru_bk'
+  const isPrivileged = role === 'admin' || role === 'guru' || role === 'guru_bk'
 
   const { table, recordId, imageUrl } = req.body || {}
   let targetUrl = ''

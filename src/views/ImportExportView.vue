@@ -411,15 +411,24 @@ const userClassFilter = ref('all')
 const userCurrentPage = ref(1)
 const userItemsPerPage = 12
 
-// Ambil daftar kelas unik dari seluruh pengguna
+// Ambil daftar kelas unik yang memiliki anggota sesuai filter peran
 const availableClasses = computed(() => {
-  const classes = (authStore.allUsers || [])
-    .map(u => u.kelas)
-    .filter(Boolean)
+  let list = authStore.allUsers || []
+  if (userRoleFilter.value !== 'all') {
+    list = list.filter(u => u.role === userRoleFilter.value)
+  }
+  const classes = list
+    .map(u => String(u.kelas || '').trim())
+    .filter(k => k && k !== '-')
   return [...new Set(classes)].sort((a, b) => {
-    // Urutkan kelas rombel angka secara natural jika memungkinkan
-    return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+    return a.localeCompare(b, 'id', { numeric: true, sensitivity: 'base' })
   })
+})
+
+watch(availableClasses, (classes) => {
+  if (userClassFilter.value !== 'all' && !classes.includes(userClassFilter.value)) {
+    userClassFilter.value = 'all'
+  }
 })
 
 // Filter data pengguna
@@ -431,7 +440,7 @@ const filteredUsersList = computed(() => {
   }
 
   if (userClassFilter.value !== 'all') {
-    list = list.filter(u => u.kelas === userClassFilter.value)
+    list = list.filter(u => String(u.kelas || '').trim() === userClassFilter.value)
   }
 
   if (userSearch.value.trim()) {

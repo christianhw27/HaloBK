@@ -6,7 +6,6 @@ import { useAuthStore } from './auth'
 export const COUNSELORS = [
   'Rangga Adi Pradana',
   'Riswanda Ardan Setiawan',
-  'Yudhi Purwa Nugraha',
   'Andrian Prihudiyanti',
   'Anissa Binti Sholihah'
 ]
@@ -391,6 +390,11 @@ export const useChatStore = defineStore('chat', () => {
   async function updateSessionStatus(sessionId, newStatus) {
     if (!isSupabaseConfigured || !supabase) return
 
+    const existingSession =
+      (activeSession.value?.id === sessionId ? activeSession.value : null) ||
+      sessions.value.find(s => s.id === sessionId)
+    const previousStatus = existingSession?.status
+
     try {
       const updatePayload = {
         status: newStatus,
@@ -414,10 +418,94 @@ export const useChatStore = defineStore('chat', () => {
         activeSession.value = { ...activeSession.value, ...data }
       }
 
+      // Otomatis masukkan ke Buku Catatan Siswa saat chat ditandai selesai
+      if (newStatus === 'selesai' && previousStatus !== 'selesai' && data?.student_id) {
+        await syncCompletedSessionToStudentNote(data)
+      }
+
       return data
     } catch (e) {
       console.error('Error updateSessionStatus:', e)
       throw e
+    }
+  }
+
+  async function syncCompletedSessionToStudentNote(sessionData) {
+    try {
+      const noteTitle = `[Chat BK] ${sessionData.title || 'Konsultasi Online'}`
+      const alreadyInMemory = allStudentNotes.value.some(
+        n => n.student_id === sessionData.student_id && n.title === noteTitle
+      )
+      if (alreadyInMemory) return
+
+      const { data: existingRows } = await supabase
+        .from('student_counseling_notes')
+        .select('id')
+        .eq('student_id', sessionData.student_id)
+        .eq('title', noteTitle)
+        .limit(1)
+
+      if (existingRows && existingRows.length > 0) return
+
+      let sessionMsgs = []
+      if (activeSession.value?.id === sessionData.id && messages.value.length > 0) {
+        sessionMsgs = messages.value
+      } else {
+        const { data: fetchedMsgs } = await supabase
+          .from('counseling_messages')
+          .select('*')
+          .eq('session_id', sessionData.id)
+          .order('created_at', { ascending: true })
+        sessionMsgs = fetchedMsgs || []
+      }
+
+      const categoryLabel = CATEGORIES.find(c => c.id === sessionData.category)?.name || 'Umum'
+      const completedDate = new Date().toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      })
+
+      const lines = [
+        `**Topik:** ${sessionData.title || '-'}`,
+        `**Kategori:** ${categoryLabel}`,
+        `**Konselor:** ${sessionData.counselor_name || authStore.userName || 'Guru BK SMADA'}`,
+        `**Selesai pada:** ${completedDate}`
+      ]
+
+      if (sessionData.counselor_notes && sessionData.counselor_notes.trim()) {
+        lines.push('', '### Catatan Konselor', sessionData.counselor_notes.trim())
+      }
+
+      const validMsgs = sessionMsgs.filter(m => !m.is_deleted_for_everyone && !m.deleted_for_guru)
+      if (validMsgs.length > 0) {
+        lines.push('', '### Ringkasan Percakapan')
+        validMsgs.slice(-20).forEach(m => {
+          const roleLabel = m.sender_role === 'guru'
+            ? (m.sender_name || sessionData.counselor_name || 'Guru BK')
+            : (sessionData.student_name || 'Siswa')
+          const timeStr = m.created_at
+            ? new Date(m.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+            : ''
+          lines.push(`- **${roleLabel}**${timeStr ? ` (${timeStr})` : ''}: ${m.message}`)
+        })
+      }
+
+      const validCategories = ['umum', 'pribadi', 'sosial', 'belajar', 'karir']
+      const noteCategory = validCategories.includes(sessionData.category) ? sessionData.category : 'umum'
+
+      await createStudentNote({
+        student_id: sessionData.student_id,
+        student_name: sessionData.student_name,
+        student_class: sessionData.student_class || '',
+        counselor_name: sessionData.counselor_name || authStore.userName || 'Guru BK SMADA',
+        record_type: 'catatan',
+        category: noteCategory,
+        title: noteTitle,
+        content: lines.join('\n')
+      })
+    } catch (noteErr) {
+      console.warn('Auto-sync chat selesai ke catatan siswa gagal:', noteErr.message)
     }
   }
 
@@ -559,6 +647,10 @@ export const useChatStore = defineStore('chat', () => {
 
     const isAdmin = authStore.userRole === 'admin'
 
+    if (!isAdmin && s.status !== 'menunggu') {
+      throw new Error('Percakapan yang sedang ditindaklanjuti atau sudah selesai tidak dapat dihapus oleh siswa.')
+    }
+
     if (deleteType === 'for_everyone') {
       // Validasi batas 15 menit (Kecuali jika status masih 'menunggu', pembatalan pengajuan oleh siswa selalu diperbolehkan)
       const eligibility = check15MinEligibility(s.created_at)
@@ -628,6 +720,15 @@ export const useChatStore = defineStore('chat', () => {
     if (!m) return
 
     const isAdmin = authStore.userRole === 'admin'
+
+    if (!isAdmin) {
+      const parentSession = activeSession.value?.id === m.session_id
+        ? activeSession.value
+        : sessions.value.find(item => item.id === m.session_id)
+      if (!parentSession || parentSession.status !== 'menunggu') {
+        throw new Error('Pesan hanya dapat dihapus oleh siswa saat status konsultasi masih Menunggu.')
+      }
+    }
 
     if (deleteType === 'for_everyone') {
       const eligibility = check15MinEligibility(m.created_at)

@@ -41,16 +41,43 @@ onMounted(async () => {
 // ==========================================
 const userSearch = ref('')
 const userRoleFilter = ref('all') // 'all' | 'siswa' | 'admin' | 'user'
+const userStatusFilter = ref('all') // 'all' | 'active' | 'inactive'
 const userClassFilter = ref('all')
 const userCurrentPage = ref(1)
 const userItemsPerPage = 25
 
+function isUserActive(u) {
+  return u?.is_active !== false
+}
+
+function formatDeactivatedDate(dateStr) {
+  if (!dateStr) return ''
+  try {
+    return new Date(dateStr).toLocaleDateString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    })
+  } catch {
+    return ''
+  }
+}
+
 const availableUserClasses = computed(() => {
   const classes = new Set()
-  authStore.allUsers.forEach((u) => {
-    if (u.kelas) classes.add(u.kelas)
+  let list = authStore.allUsers || []
+  if (userRoleFilter.value !== 'all') {
+    if (userRoleFilter.value === 'user') {
+      list = list.filter(u => u.role !== 'siswa' && u.role !== 'admin')
+    } else {
+      list = list.filter(u => u.role === userRoleFilter.value)
+    }
+  }
+  list.forEach((u) => {
+    const k = String(u.kelas || '').trim()
+    if (k && k !== '-') classes.add(k)
   })
-  return Array.from(classes).sort()
+  return Array.from(classes).sort((a, b) => a.localeCompare(b, 'id', { numeric: true, sensitivity: 'base' }))
 })
 
 const availableCohorts = computed(() => {
@@ -74,8 +101,13 @@ const filteredUsersList = computed(() => {
       list = list.filter(u => u.role === userRoleFilter.value)
     }
   }
+  if (userStatusFilter.value === 'active') {
+    list = list.filter(u => isUserActive(u))
+  } else if (userStatusFilter.value === 'inactive') {
+    list = list.filter(u => !isUserActive(u))
+  }
   if (userClassFilter.value !== 'all') {
-    list = list.filter(u => u.kelas === userClassFilter.value)
+    list = list.filter(u => String(u.kelas || '').trim() === userClassFilter.value)
   }
   const q = userSearch.value.trim().toLowerCase()
   if (q) {
@@ -96,7 +128,13 @@ const paginatedUsers = computed(() => {
   return filteredUsersList.value.slice(start, start + userItemsPerPage)
 })
 
-watch([userSearch, userRoleFilter, userClassFilter], () => {
+watch(availableUserClasses, (classes) => {
+  if (userClassFilter.value !== 'all' && !classes.includes(userClassFilter.value)) {
+    userClassFilter.value = 'all'
+  }
+})
+
+watch([userSearch, userRoleFilter, userStatusFilter, userClassFilter], () => {
   userCurrentPage.value = 1
 })
 
@@ -104,9 +142,10 @@ const userStats = computed(() => {
   const all = authStore.allUsers
   return {
     total: all.length,
-    siswa: all.filter(u => u.role === 'siswa').length,
-    admin: all.filter(u => u.role === 'admin').length,
-    umum: all.filter(u => u.role !== 'siswa' && u.role !== 'admin').length
+    siswa: all.filter(u => u.role === 'siswa' && isUserActive(u)).length,
+    admin: all.filter(u => u.role === 'admin' && isUserActive(u)).length,
+    umum: all.filter(u => u.role !== 'siswa' && u.role !== 'admin' && isUserActive(u)).length,
+    nonaktif: all.filter(u => !isUserActive(u)).length
   }
 })
 
@@ -126,7 +165,10 @@ const editUserForm = reactive({
   role: 'siswa',
   password: '',
   angkatan: 61,
-  tahun_lulus: 2027
+  tahun_lulus: 2027,
+  is_active: true,
+  deactivated_reason: '',
+  deactivated_note: ''
 })
 
 const SMADA_FOUNDING_OFFSET = 1966
@@ -155,6 +197,9 @@ function openEditUser(user) {
   const initialAngkatan = user.angkatan ? Number(user.angkatan) : (user.tahun_lulus ? syncAngkatanFromTahun(user.tahun_lulus) : 61)
   editUserForm.angkatan = initialAngkatan || 61
   editUserForm.tahun_lulus = user.tahun_lulus ? Number(user.tahun_lulus) : (syncTahunFromAngkatan(editUserForm.angkatan) || 2027)
+  editUserForm.is_active = isUserActive(user)
+  editUserForm.deactivated_reason = user.deactivated_reason || ''
+  editUserForm.deactivated_note = user.deactivated_note || ''
   showEditModalPassword.value = false
   editUserFeedback.value = { type: '', text: '' }
   isEditUserModalOpen.value = true
@@ -252,6 +297,85 @@ async function confirmResetPassword() {
     resetModalUser.value = null
   } else {
     resetFeedback.value = res.message || 'Gagal mereset kata sandi.'
+  }
+}
+
+// Modal Nonaktifkan / Aktifkan Akun
+const DEACTIVATE_REASONS = [
+  'Pindah Sekolah',
+  'Keluar / Mengundurkan Diri',
+  'Meninggal Dunia',
+  'Kasus Khusus',
+  'Lainnya'
+]
+const deactivateModalUser = ref(null)
+const deactivateReason = ref('Pindah Sekolah')
+const deactivateNote = ref('')
+const isUpdatingActiveStatus = ref(false)
+const deactivateFeedback = ref('')
+
+function openDeactivateModal(user) {
+  if (!user) return
+  if (authStore.currentUser?.id === user.id) {
+    toast.value?.show('Anda tidak dapat menonaktifkan akun Anda sendiri.', 'error')
+    return
+  }
+  deactivateModalUser.value = user
+  deactivateReason.value = user.deactivated_reason || 'Pindah Sekolah'
+  deactivateNote.value = user.deactivated_note || ''
+  deactivateFeedback.value = ''
+}
+
+function closeDeactivateModal() {
+  if (isUpdatingActiveStatus.value) return
+  deactivateModalUser.value = null
+  deactivateFeedback.value = ''
+}
+
+async function confirmDeactivateUser() {
+  if (!deactivateModalUser.value) return
+  if (!deactivateReason.value.trim()) {
+    deactivateFeedback.value = 'Pilih alasan penonaktifan akun.'
+    return
+  }
+
+  isUpdatingActiveStatus.value = true
+  deactivateFeedback.value = ''
+  const res = await authStore.adminSetUserActiveStatus(deactivateModalUser.value.id, {
+    is_active: false,
+    reason: deactivateReason.value,
+    note: deactivateNote.value.trim()
+  })
+  isUpdatingActiveStatus.value = false
+
+  if (res.success) {
+    toast.value?.show(res.message || `Akun "${deactivateModalUser.value.nama}" dinonaktifkan.`, 'success')
+    deactivateModalUser.value = null
+  } else {
+    deactivateFeedback.value = res.message || 'Gagal menonaktifkan akun.'
+  }
+}
+
+async function handleReactivateUser(user) {
+  if (!user) return
+  const ok = await confirmModal.value?.open({
+    title: 'Aktifkan Kembali Akun',
+    message: `Aktifkan kembali akun "${user.nama}" agar dapat login kembali ke HaloBK?`,
+    confirmText: 'Ya, Aktifkan',
+    variant: 'info'
+  })
+  if (!ok) return
+
+  const res = await authStore.adminSetUserActiveStatus(user.id, { is_active: true })
+  if (res.success) {
+    toast.value?.show(res.message || `Akun "${user.nama}" berhasil diaktifkan kembali.`, 'success')
+    if (isEditUserModalOpen.value && editUserForm.id === user.id) {
+      editUserForm.is_active = true
+      editUserForm.deactivated_reason = ''
+      editUserForm.deactivated_note = ''
+    }
+  } else {
+    toast.value?.show(res.message || 'Gagal mengaktifkan kembali akun.', 'error')
   }
 }
 
@@ -575,6 +699,7 @@ const gradeCounts = computed(() => {
   let xii = 0
   let alumni = 0
   for (const u of authStore.allUsers || []) {
+    if (!isUserActive(u)) continue
     if (u.role === 'user') {
       alumni++
     } else if (u.role === 'siswa') {
@@ -621,7 +746,7 @@ async function handlePromoteXIToXII() {
 
 function downloadGradeXTemplate() {
   const studentsX = (authStore.allUsers || [])
-    .filter(u => u.role === 'siswa' && detectGradeLevel(u.kelas) === 'X')
+    .filter(u => u.role === 'siswa' && isUserActive(u) && detectGradeLevel(u.kelas) === 'X')
     .sort((a, b) => (a.kelas || '').localeCompare(b.kelas || '', 'id') || (a.nama || '').localeCompare(b.nama || '', 'id'))
 
   if (studentsX.length === 0) {
@@ -796,9 +921,20 @@ async function handlePromoteXToXI() {
         </div>
 
         <div class="flex items-center justify-between gap-3 flex-wrap pt-3 border-t border-slate-100 dark:border-slate-800">
-          <span class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-mono text-xs font-semibold tabular-nums">
-            TOTAL TERDAFTAR: <strong class="text-[#0F766E] dark:text-teal-400">{{ userStats.total }}</strong>
-          </span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-mono text-xs font-semibold tabular-nums">
+              TOTAL TERDAFTAR: <strong class="text-[#0F766E] dark:text-teal-400">{{ userStats.total }}</strong>
+            </span>
+            <button
+              v-if="userStats.nonaktif > 0"
+              type="button"
+              @click="setTab('list'); userStatusFilter = userStatusFilter === 'inactive' ? 'all' : 'inactive'"
+              class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-mono text-xs font-semibold tabular-nums cursor-pointer transition-colors"
+              title="Tampilkan akun yang dinonaktifkan"
+            >
+              <i class="fa-solid fa-user-slash mr-1"></i>NONAKTIF: <strong>{{ userStats.nonaktif }}</strong>
+            </button>
+          </div>
           <button
             type="button"
             @click="openGraduateModal"
@@ -900,7 +1036,7 @@ async function handlePromoteXToXI() {
           />
         </div>
 
-        <div class="grid grid-cols-2 sm:flex items-center gap-2">
+        <div class="grid grid-cols-2 sm:flex items-center gap-2 flex-wrap">
           <div class="sm:w-44">
             <AppSelect
               v-model="userRoleFilter"
@@ -915,6 +1051,18 @@ async function handlePromoteXToXI() {
           </div>
 
           <div class="sm:w-44">
+            <AppSelect
+              v-model="userStatusFilter"
+              :options="[
+                { value: 'all', label: 'Semua Status' },
+                { value: 'active', label: 'Akun Aktif' },
+                { value: 'inactive', label: `Nonaktif (${userStats.nonaktif})` }
+              ]"
+              :active-highlight="userStatusFilter !== 'all'"
+            />
+          </div>
+
+          <div class="col-span-2 sm:col-span-1 sm:w-44">
             <AppSelect
               v-model="userClassFilter"
               :options="[
@@ -939,15 +1087,21 @@ async function handlePromoteXToXI() {
           <article
             v-for="user in paginatedUsers"
             :key="'m-' + user.id"
-            class="p-4 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-3"
+            class="p-4 rounded-2xl border flex flex-col justify-between gap-3 transition-colors"
+            :class="isUserActive(user)
+              ? 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800'
+              : 'bg-rose-50/40 dark:bg-rose-950/20 border-rose-200/80 dark:border-rose-900/60'"
           >
             <div class="space-y-2">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
-                  <h3 class="font-display font-bold text-sm text-slate-900 dark:text-white truncate">{{ user.nama }}</h3>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <h3 class="font-display font-bold text-sm truncate" :class="isUserActive(user) ? 'text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-300'">{{ user.nama }}</h3>
+                  </div>
                   <p class="font-mono text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ user.email || '-' }}</p>
                 </div>
                 <span
+                  v-if="isUserActive(user)"
                   class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold border"
                   :class="user.role === 'admin'
                     ? 'bg-emerald-50 text-[#047857] border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800'
@@ -957,6 +1111,20 @@ async function handlePromoteXToXI() {
                 >
                   {{ user.role === 'admin' ? 'Guru BK' : (user.role === 'siswa' ? 'Siswa' : 'Alumni') }}
                 </span>
+                <span
+                  v-else
+                  class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold border bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800"
+                >
+                  <i class="fa-solid fa-user-slash mr-1"></i>Nonaktif
+                </span>
+              </div>
+
+              <div v-if="!isUserActive(user)" class="px-2.5 py-1.5 rounded-lg bg-white/90 dark:bg-slate-900/80 border border-rose-200/80 dark:border-rose-900/60 text-[11px] text-rose-800 dark:text-rose-200 space-y-0.5">
+                <div class="font-semibold flex items-center justify-between gap-2">
+                  <span>{{ user.deactivated_reason || 'Dinonaktifkan' }}</span>
+                  <span v-if="user.deactivated_at" class="font-mono text-[10px] text-rose-600/80 dark:text-rose-300/80">{{ formatDeactivatedDate(user.deactivated_at) }}</span>
+                </div>
+                <p v-if="user.deactivated_note" class="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">{{ user.deactivated_note }}</p>
               </div>
 
               <div class="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px] text-slate-600 dark:text-slate-300">
@@ -971,20 +1139,38 @@ async function handlePromoteXToXI() {
               </div>
             </div>
 
-            <div class="flex items-center gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/60">
+            <div class="flex items-center gap-1.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/60">
               <button
                 type="button"
                 @click="openEditUser(user)"
-                class="flex-1 px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/60 text-[#0F766E] dark:text-teal-300 border border-teal-200 dark:border-teal-800 text-xs font-semibold cursor-pointer"
+                class="flex-1 px-2 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/60 text-[#0F766E] dark:text-teal-300 border border-teal-200 dark:border-teal-800 text-xs font-semibold cursor-pointer"
               >
                 <i class="fa-solid fa-pen-to-square mr-1"></i>Edit
               </button>
               <button
                 type="button"
                 @click="openResetPasswordModal(user)"
-                class="flex-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 text-[#92400E] dark:text-amber-200 border border-amber-200 dark:border-amber-800 text-xs font-semibold cursor-pointer"
+                class="flex-1 px-2 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 text-[#92400E] dark:text-amber-200 border border-amber-200 dark:border-amber-800 text-xs font-semibold cursor-pointer"
               >
                 <i class="fa-solid fa-rotate-left mr-1"></i>Reset
+              </button>
+              <button
+                v-if="isUserActive(user) && authStore.currentUser?.id !== user.id"
+                type="button"
+                @click="openDeactivateModal(user)"
+                class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-semibold cursor-pointer"
+                title="Nonaktifkan akun"
+              >
+                <i class="fa-solid fa-user-slash"></i>
+              </button>
+              <button
+                v-else-if="!isUserActive(user)"
+                type="button"
+                @click="handleReactivateUser(user)"
+                class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold cursor-pointer"
+                title="Aktifkan kembali akun"
+              >
+                <i class="fa-solid fa-user-check"></i>
               </button>
             </div>
           </article>
@@ -1015,10 +1201,22 @@ async function handlePromoteXToXI() {
                 Tidak ada akun yang cocok dengan filter pencarian.
               </td>
             </tr>
-            <tr v-for="user in paginatedUsers" :key="user.id" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
+            <tr
+              v-for="user in paginatedUsers"
+              :key="user.id"
+              class="transition-colors"
+              :class="isUserActive(user)
+                ? 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40'
+                : 'bg-rose-50/35 dark:bg-rose-950/15 hover:bg-rose-50/60 dark:hover:bg-rose-950/25'"
+            >
               <td class="p-3.5">
-                <div class="font-display font-bold text-slate-900 dark:text-white">{{ user.nama }}</div>
+                <div class="font-display font-bold flex items-center gap-2 flex-wrap" :class="isUserActive(user) ? 'text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-300'">
+                  <span>{{ user.nama }}</span>
+                </div>
                 <div class="font-mono text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ user.email || '-' }}</div>
+                <div v-if="!isUserActive(user) && user.deactivated_note" class="text-[11px] text-rose-700/90 dark:text-rose-300/90 mt-1 max-w-xs truncate" :title="user.deactivated_note">
+                  <i class="fa-solid fa-circle-info mr-1 text-[10px]"></i>{{ user.deactivated_note }}
+                </div>
               </td>
               <td class="p-3.5 font-mono text-xs space-y-0.5 tabular-nums">
                 <div v-if="user.nisn" class="font-semibold text-slate-800 dark:text-slate-200">NISN: {{ user.nisn }}</div>
@@ -1030,21 +1228,35 @@ async function handlePromoteXToXI() {
                 <div class="font-mono text-[11px] text-slate-500 tabular-nums">Angkatan {{ user.angkatan || '-' }} ({{ user.tahun_lulus || '-' }})</div>
               </td>
               <td class="p-3.5 whitespace-nowrap">
-                <span
-                  class="px-2.5 py-1 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5"
-                  :class="user.role === 'admin'
-                    ? 'bg-emerald-50 text-[#047857] border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800'
-                    : (user.role === 'siswa'
-                      ? 'bg-sky-50 text-[#0369A1] border-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800'
-                      : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700')"
-                >
-                  {{ user.role === 'admin' ? 'Guru BK (Admin)' : (user.role === 'siswa' ? 'Siswa Aktif' : 'Alumni / Umum') }}
-                </span>
+                <div class="flex flex-col items-start gap-1">
+                  <span
+                    class="px-2.5 py-0.5 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5"
+                    :class="user.role === 'admin'
+                      ? 'bg-emerald-50 text-[#047857] border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800'
+                      : (user.role === 'siswa'
+                        ? 'bg-sky-50 text-[#0369A1] border-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800'
+                        : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700')"
+                  >
+                    {{ user.role === 'admin' ? 'Guru BK (Admin)' : (user.role === 'siswa' ? 'Siswa Aktif' : 'Alumni / Umum') }}
+                  </span>
+                  <span
+                    v-if="!isUserActive(user)"
+                    class="px-2 py-0.5 rounded-full text-[11px] font-semibold border inline-flex items-center gap-1 bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800"
+                    :title="user.deactivated_at ? 'Dinonaktifkan pada ' + formatDeactivatedDate(user.deactivated_at) : ''"
+                  >
+                    <i class="fa-solid fa-user-slash text-[10px]"></i>
+                    <span>Nonaktif · {{ user.deactivated_reason || 'Lainnya' }}</span>
+                  </span>
+                </div>
               </td>
               <td class="p-3.5 whitespace-nowrap">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 font-mono text-xs font-semibold">
+                <span v-if="isUserActive(user)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 font-mono text-xs font-semibold">
                   <i class="fa-solid fa-shield-halved text-emerald-600 text-xs"></i>
                   <span>Bcrypt Aman</span>
+                </span>
+                <span v-else class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-mono text-xs font-semibold">
+                  <i class="fa-solid fa-lock text-rose-500 text-xs"></i>
+                  <span>Login Diblokir</span>
                 </span>
               </td>
               <td class="p-3.5 text-right whitespace-nowrap">
@@ -1062,6 +1274,24 @@ async function handlePromoteXToXI() {
                     class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 text-[#92400E] dark:text-amber-200 border border-amber-200 dark:border-amber-800 text-xs font-semibold cursor-pointer"
                   >
                     <i class="fa-solid fa-rotate-left mr-1"></i>Reset
+                  </button>
+                  <button
+                    v-if="isUserActive(user) && authStore.currentUser?.id !== user.id"
+                    type="button"
+                    @click="openDeactivateModal(user)"
+                    class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-semibold cursor-pointer"
+                    title="Nonaktifkan akun (data tetap tersimpan)"
+                  >
+                    <i class="fa-solid fa-user-slash mr-1"></i>Nonaktifkan
+                  </button>
+                  <button
+                    v-else-if="!isUserActive(user)"
+                    type="button"
+                    @click="handleReactivateUser(user)"
+                    class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold cursor-pointer"
+                    title="Aktifkan kembali akun"
+                  >
+                    <i class="fa-solid fa-user-check mr-1"></i>Aktifkan
                   </button>
                 </div>
               </td>
@@ -1506,6 +1736,23 @@ async function handlePromoteXToXI() {
           </button>
         </div>
 
+        <div v-if="!editUserForm.is_active" class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 flex items-start justify-between gap-3">
+          <div class="text-xs text-rose-800 dark:text-rose-200 space-y-0.5">
+            <p class="font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-user-slash"></i>
+              <span>Akun Nonaktif ({{ editUserForm.deactivated_reason || 'Lainnya' }})</span>
+            </p>
+            <p v-if="editUserForm.deactivated_note" class="text-[11px] text-rose-700/90 dark:text-rose-300/90">{{ editUserForm.deactivated_note }}</p>
+          </div>
+          <button
+            type="button"
+            @click="handleReactivateUser(authStore.allUsers.find(u => u.id === editUserForm.id))"
+            class="shrink-0 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
+          >
+            Aktifkan
+          </button>
+        </div>
+
         <div v-if="editUserFeedback.text" class="p-3 rounded-xl text-xs font-semibold border" :class="editUserFeedback.type === 'success' ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-rose-50 text-rose-900 border-rose-200'">
           {{ editUserFeedback.text }}
         </div>
@@ -1578,6 +1825,81 @@ async function handlePromoteXToXI() {
           <button type="button" @click="resetModalUser = null" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold cursor-pointer">Batal</button>
           <button type="button" @click="confirmResetPassword" :disabled="isResettingPass" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold cursor-pointer disabled:opacity-50">
             {{ isResettingPass ? 'Mereset...' : 'Simpan Sandi' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL NONAKTIFKAN AKUN -->
+    <div v-if="deactivateModalUser" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-[2px]" @click.self="closeDeactivateModal">
+      <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-[24px] border border-rose-200 dark:border-rose-900/70 shadow-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-user-slash"></i>
+            </div>
+            <div>
+              <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Nonaktifkan Akun</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                <strong>{{ deactivateModalUser.nama }}</strong>
+                <span v-if="deactivateModalUser.kelas"> · Kelas {{ deactivateModalUser.kelas }}</span>
+              </p>
+            </div>
+          </div>
+          <button type="button" @click="closeDeactivateModal" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center cursor-pointer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 leading-relaxed flex items-start gap-2">
+          <i class="fa-solid fa-database text-[#0F766E] mt-0.5 shrink-0"></i>
+          <span>Akun tidak dapat login dan dilewati saat kenaikan jenjang, tetapi seluruh data riwayat siswa tetap tersimpan aman di sistem.</span>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Alasan Penonaktifan <span class="text-rose-500">*</span></label>
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              v-for="reason in DEACTIVATE_REASONS"
+              :key="reason"
+              type="button"
+              @click="deactivateReason = reason"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer"
+              :class="deactivateReason === reason
+                ? 'bg-rose-600 text-white border-rose-600'
+                : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-rose-300'"
+            >
+              {{ reason }}
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Keterangan Tambahan (Opsional)</label>
+          <textarea
+            v-model="deactivateNote"
+            rows="3"
+            placeholder="Misal: Pindah ke SMAN 1 ..., mengundurkan diri tanggal ..., atau catatan kasus singkat..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-rose-500 focus:outline-none resize-none"
+          ></textarea>
+        </div>
+
+        <p v-if="deactivateFeedback" class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 font-semibold">
+          {{ deactivateFeedback }}
+        </p>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" @click="closeDeactivateModal" :disabled="isUpdatingActiveStatus" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50">
+            Batal
+          </button>
+          <button
+            type="button"
+            @click="confirmDeactivateUser"
+            :disabled="isUpdatingActiveStatus"
+            class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+          >
+            <i v-if="isUpdatingActiveStatus" class="fa-solid fa-spinner fa-spin"></i>
+            <span>{{ isUpdatingActiveStatus ? 'Menyimpan...' : 'Nonaktifkan Akun' }}</span>
           </button>
         </div>
       </div>

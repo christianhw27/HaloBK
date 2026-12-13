@@ -25,6 +25,7 @@ export const useAlumniStore = defineStore('alumni', () => {
   // Filters
   const selectedCohort = ref('ALL')
   const selectedCategory = ref('ALL')
+  const selectedCampus = ref('ALL')
   const searchQuery = ref('')
 
   // Mapping data dari format database Supabase ke format frontend
@@ -163,11 +164,11 @@ export const useAlumniStore = defineStore('alumni', () => {
   }
 
   // Ambil Data dari Supabase (atau Local Storage jika belum connect)
-  // Menggunakan in-memory cache (TTL 60 detik) agar perpindahan tab di Tracer Study instan tanpa loading ulang
+  // Menggunakan in-memory cache (TTL 10 menit) agar hemat egress Supabase dan perpindahan tab instan
   let lastFetchedAt = 0
   let lastFetchedRole = null
   let inFlightFetch = null
-  const CACHE_TTL_MS = 60 * 1000
+  const CACHE_TTL_MS = 10 * 60 * 1000
 
   async function fetchData(options = {}) {
     const force = Boolean(options?.force)
@@ -195,19 +196,40 @@ export const useAlumniStore = defineStore('alumni', () => {
 
         const queryColumns = 'id, nama_lengkap, nis, kelas_terakhir, tahun_lulus, kategori, jalur_masuk, instansi, jurusan_posisi, pesan, foto_url, created_at, is_verified'
 
-        // 1. Ambil seluruh data alumni terverifikasi (pakai pagination agar tidak terpotong batas 1.000 baris Supabase)
+        // 1. Ambil seluruh data alumni terverifikasi & siswa publik
+        // Untuk non-admin di produksi: prioritaskan Vercel Edge CDN Cache (/api/public-alumni) agar egress Supabase hampir nol
         let verifiedData = null
+        let cdnStudentsData = null
 
-        // Coba RPC get_public_alumni_directory terlebih dahulu (Bekerja untuk semua role & auto-evaluasi hak akses admin)
-        try {
-          const { data: rpcAlumni, error: errRpc } = await fetchAllPaginated(() =>
-            supabase.rpc('get_public_alumni_directory')
-          )
-          if (!errRpc && rpcAlumni && rpcAlumni.length > 0) {
-            verifiedData = rpcAlumni
+        if (!isAdmin && !import.meta.env.DEV) {
+          try {
+            const resp = await fetch('/api/public-alumni')
+            if (resp.ok) {
+              const payload = await resp.json()
+              if (Array.isArray(payload?.alumni) && payload.alumni.length > 0) {
+                verifiedData = payload.alumni
+              }
+              if (Array.isArray(payload?.students)) {
+                cdnStudentsData = payload.students
+              }
+            }
+          } catch (cdnErr) {
+            console.warn('CDN /api/public-alumni fallback ke Supabase:', cdnErr)
           }
-        } catch (e) {
-          console.warn('RPC get_public_alumni_directory fallback:', e)
+        }
+
+        // Coba RPC get_public_alumni_directory jika CDN belum menyediakan data
+        if (!verifiedData || verifiedData.length === 0) {
+          try {
+            const { data: rpcAlumni, error: errRpc } = await fetchAllPaginated(() =>
+              supabase.rpc('get_public_alumni_directory')
+            )
+            if (!errRpc && rpcAlumni && rpcAlumni.length > 0) {
+              verifiedData = rpcAlumni
+            }
+          } catch (e) {
+            console.warn('RPC get_public_alumni_directory fallback:', e)
+          }
         }
 
         // Fallback jika RPC tidak tersedia / mengembalikan kosong
@@ -247,7 +269,7 @@ export const useAlumniStore = defineStore('alumni', () => {
         // 2. Ambil data siswa angkatan 61 (397 siswa)
         let listSiswa = []
         try {
-          let siswaData = null
+          let siswaData = cdnStudentsData && cdnStudentsData.length > 0 ? cdnStudentsData : null
 
           // A. Jika Admin Guru BK: ambil langsung dari tabel users agar mendapatkan NISN & data biodata lengkap
           if (isAdmin) {
@@ -392,6 +414,51 @@ export const useAlumniStore = defineStore('alumni', () => {
     }
   }
 
+  // Daftar kampus/instansi unik yang tersedia untuk filter Direktori Alumni
+  const availableCampuses = computed(() => {
+    const counts = new Map()
+    const displayNames = new Map()
+
+    for (const item of alumniList.value) {
+      if (selectedCohort.value !== 'ALL' && String(item.cohort) !== String(selectedCohort.value)) {
+        continue
+      }
+      if (selectedCategory.value !== 'ALL') {
+        if (selectedCategory.value === 'Belum Lapor Diri' || selectedCategory.value === 'Masa Tunggu') {
+          if (item.category !== 'Belum Lapor Diri' && item.category !== 'Masa Tunggu') continue
+        } else if (item.category !== selectedCategory.value) {
+          continue
+        }
+      }
+
+      const raw = String(item.institution || '').trim()
+      if (!raw || raw === '-') continue
+      const key = raw.toLowerCase()
+      if (!displayNames.has(key)) displayNames.set(key, raw)
+      counts.set(key, (counts.get(key) || 0) + 1)
+    }
+
+    const list = Array.from(counts.entries()).map(([key, count]) => ({
+      value: displayNames.get(key),
+      label: displayNames.get(key),
+      count
+    }))
+
+    // Pastikan kampus yang sedang dipilih tetap muncul di opsi dropdown
+    if (selectedCampus.value !== 'ALL') {
+      const selKey = selectedCampus.value.toLowerCase().trim()
+      if (!counts.has(selKey)) {
+        list.push({
+          value: selectedCampus.value,
+          label: selectedCampus.value,
+          count: 0
+        })
+      }
+    }
+
+    return list.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'id'))
+  })
+
   // Filtered List
   const filteredAlumni = computed(() => {
     let result = alumniList.value
@@ -406,6 +473,13 @@ export const useAlumniStore = defineStore('alumni', () => {
       } else {
         result = result.filter(item => item.category === selectedCategory.value)
       }
+    }
+
+    if (selectedCampus.value !== 'ALL') {
+      const targetCampus = selectedCampus.value.toLowerCase().trim()
+      result = result.filter(item =>
+        String(item.institution || '').toLowerCase().trim() === targetCampus
+      )
     }
 
     if (searchQuery.value.trim() !== '') {
@@ -1367,6 +1441,8 @@ export const useAlumniStore = defineStore('alumni', () => {
     isLoading,
     selectedCohort,
     selectedCategory,
+    selectedCampus,
+    availableCampuses,
     searchQuery,
     filteredAlumni,
     statistics,

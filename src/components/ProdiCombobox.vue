@@ -247,6 +247,12 @@ onUnmounted(() => {
         </button>
       </div>
 
+      <!-- Disclaimer Daya Tampung -->
+      <div class="px-3.5 py-1.5 text-[11px] bg-amber-50/90 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-b border-amber-100 dark:border-amber-900/50 flex items-center gap-1.5">
+        <i class="fa-solid fa-circle-info text-amber-600 dark:text-amber-400 shrink-0"></i>
+        <span>Disclaimer: Angka yang ditampilkan merupakan <strong>daya tampung tahun lalu</strong>.</span>
+      </div>
+
       <!-- Header Jumlah Ditemukan -->
       <div class="px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 bg-slate-50/40 dark:bg-slate-800/30 flex items-center justify-between">
         <span>Pilihan Program Studi ({{ filteredOptions.length }})</span>
@@ -285,10 +291,11 @@ onUnmounted(() => {
               </span>
             </div>
             
-            <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               <span v-if="prodi.dayaTampung" class="inline-flex items-center gap-1">
                 <i class="fa-solid fa-users text-[10px] text-slate-400"></i>
                 Daya Tampung: <strong class="text-slate-700 dark:text-slate-300">{{ prodi.dayaTampung }}</strong>
+                <span class="text-[11px] text-slate-400 dark:text-slate-500">(daya tampung tahun lalu)</span>
               </span>
               <span v-if="prodi.portofolio" class="text-amber-600 dark:text-amber-400 font-medium">
                 &bull; Porto: {{ prodi.portofolio }}

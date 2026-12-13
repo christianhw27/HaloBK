@@ -88,6 +88,14 @@ export const CAMPUS_LIST = [
     city: 'Ngawi'
   },
   {
+    name: 'IAI Ngawi',
+    shortName: 'IAI Ngawi',
+    aliases: ['iai ngawi', 'institut agama islam ngawi', 'iai-ngawi', 'iaingawi', 'stai ngawi', 'stain ngawi'],
+    domain: 'iaingawi.ac.id',
+    category: 'PTS',
+    city: 'Ngawi'
+  },
+  {
     name: 'STIKES Bhakti Husada Mulia Madiun',
     shortName: 'STIKES BHM',
     aliases: ['stikes bhm', 'stikes madiun', 'bhakti husada mulia madiun', 'stikes bhakti husada'],
@@ -296,6 +304,14 @@ export const CAMPUS_LIST = [
     domain: 'unej.ac.id',
     category: 'PTN',
     city: 'Jember'
+  },
+  {
+    name: 'Universitas Terbuka',
+    shortName: 'UT',
+    aliases: ['ut', 'universitas terbuka', 'universitas terbuka/ut', 'univ terbuka', 'ut jakarta', 'ut surabaya', 'ut malang', 'ut madiun', 'ut surakarta'],
+    domain: 'ut.ac.id',
+    category: 'PTN',
+    city: 'Tangerang Selatan'
   },
   {
     name: 'UPN "Veteran" Jawa Timur',

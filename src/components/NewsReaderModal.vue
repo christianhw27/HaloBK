@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useNewsStore } from '@/stores/news'
 import { NEWS_CATEGORY_STYLES } from '@/lib/starterNews'
@@ -32,6 +32,12 @@ const paragraphs = computed(() => {
     .map(p => p.trim())
     .filter(Boolean)
 })
+
+watch(() => [props.isOpen, props.article?.id], async ([open, id]) => {
+  if (open && id && !props.article?.content) {
+    await newsStore.fetchNewsContent(id)
+  }
+}, { immediate: true })
 
 function handleKeydown(e) {
   if (e.key === 'Escape' && props.isOpen) {

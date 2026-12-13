@@ -30,6 +30,34 @@ export const useAuthStore = defineStore('auth', () => {
   const currentUser = ref(null)
   const isAuthReady = ref(false)
 
+  function isMissingDeactivationColumnError(err) {
+    const msg = String(err?.message || '')
+    return err?.code === '42703' || msg.includes('is_active') || msg.includes('deactivated_')
+  }
+
+  function formatDeactivatedMessage(profile) {
+    const reason = profile?.deactivated_reason ? ` (${profile.deactivated_reason})` : ''
+    return `Akun ini telah dinonaktifkan oleh Guru BK${reason}. Data riwayat tetap tersimpan, silakan hubungi Guru BK jika perlu mengaktifkan kembali akun.`
+  }
+
+  async function clearAuthSessionState() {
+    isLoggedIn.value = false
+    userRole.value = 'user'
+    userName.value = 'Pengunjung'
+    userEmail.value = ''
+    userNis.value = ''
+    userNisn.value = ''
+    currentUser.value = null
+    localStorage.removeItem('hallo_auth_logged_in')
+    localStorage.removeItem('hallo_auth_role')
+    localStorage.removeItem('hallo_auth_name')
+    localStorage.removeItem('hallo_auth_email')
+    localStorage.removeItem('hallo_auth_nis')
+    localStorage.removeItem('hallo_auth_nisn')
+    localStorage.removeItem('hallo_auth_user_data')
+    localStorage.removeItem('hallo_temp_role')
+  }
+
   // State pop up notifikasi logout
   const showLogoutNotice = ref(false)
   const logoutNoticeMessage = ref('')
@@ -87,24 +115,55 @@ export const useAuthStore = defineStore('auth', () => {
       isLoggedIn.value = true
 
       // Ambil data profil dari public.users (Hanya kolom profil)
-      let { data: profile } = await supabase
+      const profileColsWithStatus = 'id, nama, email, nis, nisn, role, kelas, angkatan, tahun_lulus, no_wa, foto_url, is_active, deactivated_reason, deactivated_note, deactivated_at'
+      const profileColsBase = 'id, nama, email, nis, nisn, role, kelas, angkatan, tahun_lulus, no_wa, foto_url'
+      let { data: profile, error: profileErr } = await supabase
         .from('users')
-        .select('id, nama, email, nis, nisn, role, kelas, angkatan, tahun_lulus, no_wa, foto_url')
+        .select(profileColsWithStatus)
         .eq('id', authUser.id)
         .maybeSingle()
+
+      if (profileErr && isMissingDeactivationColumnError(profileErr)) {
+        const retry = await supabase
+          .from('users')
+          .select(profileColsBase)
+          .eq('id', authUser.id)
+          .maybeSingle()
+        profile = retry.data
+      }
 
       // Fallback jika UUID di auth.users berbeda dengan UUID di public.users (cocokkan via email / NISN / NIS)
       if (!profile && authUser.email) {
         const safeEmail = authUser.email.replace(/[^a-zA-Z0-9@._-]/g, '')
         const emailPrefix = safeEmail.split('@')[0]
-        const { data: fallbackProfile } = await supabase
+        let { data: fallbackProfile, error: fallbackErr } = await supabase
           .from('users')
-          .select('id, nama, email, nis, nisn, role, kelas, angkatan, tahun_lulus, no_wa, foto_url')
+          .select(profileColsWithStatus)
           .or(`email.ilike."${safeEmail}",nisn.eq."${emailPrefix}",nis.eq."${emailPrefix}"`)
           .maybeSingle()
+        if (fallbackErr && isMissingDeactivationColumnError(fallbackErr)) {
+          const retryFallback = await supabase
+            .from('users')
+            .select(profileColsBase)
+            .or(`email.ilike."${safeEmail}",nisn.eq."${emailPrefix}",nis.eq."${emailPrefix}"`)
+            .maybeSingle()
+          fallbackProfile = retryFallback.data
+        }
         if (fallbackProfile) {
           profile = fallbackProfile
         }
+      }
+
+      // Blokir sesi jika akun telah dinonaktifkan oleh Guru BK
+      if (profile && profile.is_active === false) {
+        await clearAuthSessionState()
+        try {
+          await supabase.auth.signOut()
+        } catch (signOutErr) {
+          console.warn('Gagal sign out akun nonaktif:', signOutErr)
+        }
+        triggerLogoutNotice(formatDeactivatedMessage(profile))
+        return
       }
 
       let determinedRole = String(
@@ -301,22 +360,55 @@ export const useAuthStore = defineStore('auth', () => {
       const userId = authData.user.id
 
       // 3. Ambil data profil dari public.users (TANPA kolom password!)
-      let { data: profile } = await supabase
+      const loginColsWithStatus = 'id, nama, email, nis, nisn, role, kelas, angkatan, tahun_lulus, no_wa, foto_url, is_active, deactivated_reason, deactivated_note, deactivated_at'
+      const loginColsBase = 'id, nama, email, nis, nisn, role, kelas, angkatan, tahun_lulus, no_wa, foto_url'
+      let { data: profile, error: profileErr } = await supabase
         .from('users')
-        .select('id, nama, email, nis, nisn, role, kelas, angkatan, tahun_lulus, no_wa, foto_url')
+        .select(loginColsWithStatus)
         .eq('id', userId)
         .maybeSingle()
+
+      if (profileErr && isMissingDeactivationColumnError(profileErr)) {
+        const retry = await supabase
+          .from('users')
+          .select(loginColsBase)
+          .eq('id', userId)
+          .maybeSingle()
+        profile = retry.data
+      }
 
       if (!profile) {
         // Fallback jika id profile dicari via identifier ter-sanitasi
         const safeTargetEmail = targetEmail.replace(/[^a-zA-Z0-9@._-]/g, '')
         const safeId = cleanId.replace(/[^a-zA-Z0-9._-]/g, '')
-        const { data: fallbackProfile } = await supabase
+        let { data: fallbackProfile, error: fallbackErr } = await supabase
           .from('users')
-          .select('id, nama, email, nis, nisn, role, kelas, angkatan, tahun_lulus, no_wa, foto_url')
+          .select(loginColsWithStatus)
           .or(`email.ilike."${safeTargetEmail}",nisn.eq."${safeId}",nis.eq."${safeId}"`)
           .maybeSingle()
+        if (fallbackErr && isMissingDeactivationColumnError(fallbackErr)) {
+          const retryFallback = await supabase
+            .from('users')
+            .select(loginColsBase)
+            .or(`email.ilike."${safeTargetEmail}",nisn.eq."${safeId}",nis.eq."${safeId}"`)
+            .maybeSingle()
+          fallbackProfile = retryFallback.data
+        }
         profile = fallbackProfile
+      }
+
+      // Tolak login apabila akun telah dinonaktifkan oleh Guru BK
+      if (profile && profile.is_active === false) {
+        try {
+          await supabase.auth.signOut()
+        } catch (signOutErr) {
+          console.warn('Gagal sign out saat login akun nonaktif:', signOutErr)
+        }
+        await clearAuthSessionState()
+        return {
+          success: false,
+          message: formatDeactivatedMessage(profile)
+        }
       }
 
       const role = String(
@@ -551,13 +643,25 @@ export const useAuthStore = defineStore('auth', () => {
       const pageSize = 1000
       let from = 0
       const collected = []
+      let selectCols = 'id, nama, email, nis, nisn, role, kelas, angkatan, tahun_lulus, no_wa, is_active, deactivated_reason, deactivated_note, deactivated_at, created_at, updated_at'
 
       while (true) {
-        const { data, error } = await supabase
+        let { data, error } = await supabase
           .from('users')
-          .select('id, nama, email, nis, nisn, role, kelas, angkatan, tahun_lulus, no_wa, created_at, updated_at')
+          .select(selectCols)
           .order('nama', { ascending: true })
           .range(from, from + pageSize - 1)
+
+        if (error && isMissingDeactivationColumnError(error)) {
+          selectCols = 'id, nama, email, nis, nisn, role, kelas, angkatan, tahun_lulus, no_wa, created_at, updated_at'
+          const retry = await supabase
+            .from('users')
+            .select(selectCols)
+            .order('nama', { ascending: true })
+            .range(from, from + pageSize - 1)
+          data = retry.data
+          error = retry.error
+        }
 
         if (error) {
           console.error('Gagal mengambil daftar pengguna:', error)
@@ -599,12 +703,23 @@ export const useAuthStore = defineStore('auth', () => {
         updated_at: new Date().toISOString()
       }
 
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('users')
         .update(payload)
         .eq('id', userId)
-        .select('id, nama, email, nis, nisn, role, kelas, angkatan, tahun_lulus, no_wa, created_at, updated_at')
+        .select('id, nama, email, nis, nisn, role, kelas, angkatan, tahun_lulus, no_wa, is_active, deactivated_reason, deactivated_note, deactivated_at, created_at, updated_at')
         .single()
+
+      if (error && isMissingDeactivationColumnError(error)) {
+        const retry = await supabase
+          .from('users')
+          .update(payload)
+          .eq('id', userId)
+          .select('id, nama, email, nis, nisn, role, kelas, angkatan, tahun_lulus, no_wa, created_at, updated_at')
+          .single()
+        data = retry.data
+        error = retry.error
+      }
 
       if (error) {
         return { success: false, message: error.message }
@@ -624,6 +739,93 @@ export const useAuthStore = defineStore('auth', () => {
       return { success: true, user: data }
     } catch (err) {
       return { success: false, message: err.message }
+    }
+  }
+
+  async function adminSetUserActiveStatus(userId, { is_active = true, reason = '', note = '' } = {}) {
+    if (!supabase) return { success: false, message: 'Database belum terhubung.' }
+    if (userRole.value !== 'admin') {
+      return { success: false, message: 'Akses ditolak: Hanya Guru BK (Admin) yang dapat mengubah status akun.' }
+    }
+    if (!is_active && currentUser.value?.id === userId) {
+      return { success: false, message: 'Anda tidak dapat menonaktifkan akun Anda sendiri yang sedang digunakan.' }
+    }
+
+    const cleanReason = is_active ? null : (String(reason || '').trim() || 'Lainnya')
+    const cleanNote = is_active ? null : (String(note || '').trim() || null)
+    const nowIso = new Date().toISOString()
+
+    try {
+      // 1. Prioritaskan RPC server-side yang aman
+      const { data: rpcData, error: rpcError } = await supabase.rpc('admin_set_user_active_status', {
+        p_user_id: userId,
+        p_is_active: Boolean(is_active),
+        p_reason: cleanReason,
+        p_note: cleanNote
+      })
+
+      if (!rpcError && rpcData) {
+        if (rpcData.success) {
+          const idx = allUsers.value.findIndex(u => u.id === userId)
+          if (idx !== -1) {
+            allUsers.value[idx] = {
+              ...allUsers.value[idx],
+              is_active: Boolean(is_active),
+              deactivated_reason: cleanReason,
+              deactivated_note: cleanNote,
+              deactivated_at: is_active ? null : nowIso,
+              updated_at: nowIso
+            }
+          }
+        }
+        return rpcData
+      }
+
+      // 2. Fallback langsung ke tabel users bila fungsi RPC belum dibuat di database
+      const missingRpc = rpcError && (rpcError.code === 'PGRST202' || rpcError.code === '42883' || String(rpcError.message || '').includes('admin_set_user_active_status'))
+      if (rpcError && !missingRpc) {
+        return { success: false, message: rpcError.message }
+      }
+
+      const updatePayload = {
+        is_active: Boolean(is_active),
+        deactivated_reason: cleanReason,
+        deactivated_note: cleanNote,
+        deactivated_at: is_active ? null : nowIso,
+        updated_at: nowIso
+      }
+
+      const { data, error } = await supabase
+        .from('users')
+        .update(updatePayload)
+        .eq('id', userId)
+        .select('id, is_active, deactivated_reason, deactivated_note, deactivated_at, updated_at')
+        .single()
+
+      if (error) {
+        if (isMissingDeactivationColumnError(error)) {
+          return {
+            success: false,
+            message: 'Kolom status nonaktif belum ada di database. Jalankan file SQL migration_user_account_deactivation.sql di Supabase terlebih dahulu.'
+          }
+        }
+        return { success: false, message: error.message }
+      }
+
+      const idx = allUsers.value.findIndex(u => u.id === userId)
+      if (idx !== -1) {
+        allUsers.value[idx] = { ...allUsers.value[idx], ...data }
+      }
+
+      return {
+        success: true,
+        is_active: Boolean(is_active),
+        message: is_active
+          ? 'Akun berhasil diaktifkan kembali.'
+          : `Akun telah dinonaktifkan (${cleanReason}). Data riwayat tetap tersimpan.`
+      }
+    } catch (err) {
+      return { success: false, message: err.message || 'Gagal mengubah status aktif akun.' }
     }
   }
 
@@ -770,6 +972,7 @@ export const useAuthStore = defineStore('auth', () => {
     isLoadingUsers,
     fetchAllUsers,
     adminUpdateUser,
+    adminSetUserActiveStatus,
     adminResetPassword,
     adminUpsertStudentAccounts,
     adminGraduateCohort,

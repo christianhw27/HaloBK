@@ -173,6 +173,8 @@ export const useEligibleStore = defineStore('eligible', () => {
           is_withdrawn,
           withdrawn_reason,
           withdrawn_at,
+          kip_photo_url,
+          kip_uploaded_at,
           created_at
         `)
         .eq('student_id', authStore.currentUser.id)
@@ -608,7 +610,7 @@ export const useEligibleStore = defineStore('eligible', () => {
   }
 
   /**
-   * Upload sertifikat prestasi (maksimal 5 untuk siswa, sinkron dengan fitur Prestasi Akademik)
+   * Upload sertifikat prestasi (maksimal 3 untuk siswa, admin/Guru BK dapat menambahkan lebih)
    */
   async function uploadCertificate(file, titleOrPayload) {
     const authStore = useAuthStore()
@@ -616,8 +618,8 @@ export const useEligibleStore = defineStore('eligible', () => {
       return { success: false, message: 'Sesi pengguna tidak valid.' }
     }
 
-    if ((myCertificates.value || []).length >= 5) {
-      return { success: false, message: 'Maksimal 5 sertifikat prestasi yang dapat diunggah sendiri. Hubungi Guru BK jika perlu menambahkan lebih dari 5.' }
+    if (authStore.userRole !== 'admin' && (myCertificates.value || []).length >= 3) {
+      return { success: false, message: 'Maksimal 3 sertifikat prestasi yang dapat diunggah sendiri oleh siswa. Hubungi Guru BK / Admin jika perlu menambahkan lebih dari 3.' }
     }
 
     const payload = typeof titleOrPayload === 'string'
@@ -642,6 +644,8 @@ export const useEligibleStore = defineStore('eligible', () => {
           organizer: String(payload.organizer || '-').trim() || '-',
           level: String(payload.level || 'Kabupaten/Kota').trim() || 'Kabupaten/Kota',
           rank: String(payload.rank || 'Juara 1').trim() || 'Juara 1',
+          certificate_type: String(payload.certificateType || 'Lomba / Kejuaraan').trim() || 'Lomba / Kejuaraan',
+          competition_category: String(payload.competitionCategory || 'Individu').trim() || 'Individu',
           image_url: imageUrl,
           status: 'pending'
         })
@@ -678,6 +682,90 @@ export const useEligibleStore = defineStore('eligible', () => {
       return { success: true, message: 'Sertifikat berhasil dihapus.' }
     } catch (e) {
       return { success: false, message: 'Gagal menghapus sertifikat: ' + e.message }
+    }
+  }
+
+  /**
+   * Unggah / Ganti 1 Foto Kartu KIP (Opsional untuk siswa eligible)
+   */
+  async function uploadKipPhoto(file) {
+    const authStore = useAuthStore()
+    if (!authStore.currentUser?.id || !myEligibleData.value?.id || !isSupabaseConfigured || !supabase) {
+      return { success: false, message: 'Data siswa eligible tidak ditemukan.' }
+    }
+    if (!isCloudinaryConfigured()) {
+      return { success: false, message: 'Penyimpanan cloud Cloudinary belum dikonfigurasi.' }
+    }
+
+    try {
+      isLoading.value = true
+      const imageUrl = await processAndUploadPhoto(file, { folder: 'halobk_kip', maxWidth: 1080 })
+      const nowIso = new Date().toISOString()
+
+      if (myEligibleData.value?.kip_photo_url) {
+        await deleteCloudinaryAsset({ table: 'eligible_students', recordId: myEligibleData.value.id })
+      }
+
+      const { data, error } = await supabase
+        .from('eligible_students')
+        .update({
+          kip_photo_url: imageUrl,
+          kip_uploaded_at: nowIso,
+          updated_at: nowIso
+        })
+        .eq('id', myEligibleData.value.id)
+        .select('id, kip_photo_url, kip_uploaded_at')
+        .single()
+
+      if (error) throw error
+
+      myEligibleData.value = {
+        ...myEligibleData.value,
+        kip_photo_url: data?.kip_photo_url || imageUrl,
+        kip_uploaded_at: data?.kip_uploaded_at || nowIso
+      }
+
+      return { success: true, message: 'Foto KIP berhasil diunggah!' }
+    } catch (e) {
+      return { success: false, message: 'Gagal mengunggah foto KIP: ' + e.message }
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  /**
+   * Hapus Foto Kartu KIP milik siswa eligible
+   */
+  async function deleteKipPhoto() {
+    if (!myEligibleData.value?.id || !isSupabaseConfigured || !supabase) {
+      return { success: false, message: 'Data siswa eligible tidak ditemukan.' }
+    }
+    try {
+      isLoading.value = true
+      await deleteCloudinaryAsset({ table: 'eligible_students', recordId: myEligibleData.value.id })
+
+      const { error } = await supabase
+        .from('eligible_students')
+        .update({
+          kip_photo_url: null,
+          kip_uploaded_at: null,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', myEligibleData.value.id)
+
+      if (error) throw error
+
+      myEligibleData.value = {
+        ...myEligibleData.value,
+        kip_photo_url: null,
+        kip_uploaded_at: null
+      }
+
+      return { success: true, message: 'Foto KIP berhasil dihapus.' }
+    } catch (e) {
+      return { success: false, message: 'Gagal menghapus foto KIP: ' + e.message }
+    } finally {
+      isLoading.value = false
     }
   }
 
@@ -969,6 +1057,8 @@ export const useEligibleStore = defineStore('eligible', () => {
           withdrawn_at,
           snbp_result,
           snbp_passed_choice,
+          kip_photo_url,
+          kip_uploaded_at,
           created_at,
           users:student_id (id, nama, nis, nisn, kelas, angkatan, foto_url),
           eligible_choices (
@@ -1315,6 +1405,8 @@ export const useEligibleStore = defineStore('eligible', () => {
             withdrawn_at,
             snbp_result,
             snbp_passed_choice,
+            kip_photo_url,
+            kip_uploaded_at,
             created_at,
             users:student_id (id, nama, nis, nisn, kelas, angkatan, foto_url),
             eligible_choices (
@@ -1570,6 +1662,8 @@ export const useEligibleStore = defineStore('eligible', () => {
     uploadCertificate,
     deleteCertificate,
     updateCertificateStatus,
+    uploadKipPhoto,
+    deleteKipPhoto,
     fetchMasterSubjects,
     syncDefaultSubjects,
     fetchSnpmbDbStats,

@@ -62,7 +62,7 @@ export default async function handler(req, res) {
     .maybeSingle()
 
   const role = profile?.role || 'user'
-  const isPrivileged = role === 'admin' || role === 'guru_bk'
+  const isPrivileged = role === 'admin' || role === 'guru' || role === 'guru_bk'
 
   const rawFolder = typeof req.body?.folder === 'string' ? req.body.folder.trim() : ''
   const folder = /^[a-zA-Z0-9_-]{1,50}$/.test(rawFolder) ? rawFolder : 'halobk_alumni'

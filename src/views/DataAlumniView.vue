@@ -60,6 +60,7 @@ const hasActiveFilters = computed(() => {
   return (
     alumniStore.selectedCohort !== 'ALL' ||
     alumniStore.selectedCategory !== 'ALL' ||
+    alumniStore.selectedCampus !== 'ALL' ||
     Boolean(alumniStore.searchQuery && alumniStore.searchQuery.trim())
   )
 })
@@ -101,6 +102,7 @@ function clearFilters() {
   searchInput.value = ''
   alumniStore.selectedCohort = 'ALL'
   alumniStore.selectedCategory = 'ALL'
+  alumniStore.selectedCampus = 'ALL'
   alumniStore.searchQuery = ''
   currentPage.value = 1
 }
@@ -198,12 +200,12 @@ function openWhatsApp(phone, name, inst) {
         </div>
       </div>
 
-      <!-- Baris 2: Toolbar Pencarian & Dropdown Angkatan -->
-      <div class="p-4 sm:px-6 sm:py-3.5 bg-slate-50/70 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1 w-full max-w-2xl">
+      <!-- Baris 2: Toolbar Pencarian, Dropdown Angkatan & Kampus -->
+      <div class="p-4 sm:px-6 sm:py-3.5 bg-slate-50/70 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1 w-full max-w-4xl min-w-0">
           
           <!-- Search Bar (Lebar Penuh di Mobile & Ramping di Desktop) -->
-          <div class="relative w-full sm:flex-1">
+          <div class="relative w-full sm:flex-1 min-w-0">
             <label for="alumni-search" class="sr-only">Pencarian Alumni</label>
             <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 text-sm" aria-hidden="true"></i>
             <input
@@ -224,22 +226,43 @@ function openWhatsApp(phone, name, inst) {
             </button>
           </div>
 
-          <!-- Dropdown Filter Angkatan -->
-          <div class="w-full sm:w-56 shrink-0">
-            <AppSelect
-              v-model="alumniStore.selectedCohort"
-              @change="currentPage = 1"
-              icon="fa-regular fa-calendar"
-              :options="[
-                { value: 'ALL', label: 'Semua Angkatan' },
-                ...cohorts.filter(x => x !== 'ALL').map(c => {
-                  const yr = parseInt(c, 10)
-                  const smada = !isNaN(yr) && yr > 1966 ? yr - 1966 : null
-                  return { value: c, label: smada ? `Angkatan ${c} / ${smada}` : `Angkatan ${c}` }
-                })
-              ]"
-              :active-highlight="alumniStore.selectedCohort !== 'ALL'"
-            />
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex items-center gap-2.5 shrink-0">
+            <!-- Dropdown Filter Angkatan -->
+            <div class="w-full lg:w-52 shrink-0">
+              <AppSelect
+                v-model="alumniStore.selectedCohort"
+                @change="currentPage = 1"
+                icon="fa-regular fa-calendar"
+                :options="[
+                  { value: 'ALL', label: 'Semua Angkatan' },
+                  ...cohorts.filter(x => x !== 'ALL').map(c => {
+                    const yr = parseInt(c, 10)
+                    const smada = !isNaN(yr) && yr > 1966 ? yr - 1966 : null
+                    return { value: c, label: smada ? `Angkatan ${c} / ${smada}` : `Angkatan ${c}` }
+                  })
+                ]"
+                :active-highlight="alumniStore.selectedCohort !== 'ALL'"
+              />
+            </div>
+
+            <!-- Dropdown Filter Kampus / Instansi -->
+            <div class="w-full lg:w-64 shrink-0">
+              <AppSelect
+                v-model="alumniStore.selectedCampus"
+                @change="currentPage = 1"
+                icon="fa-solid fa-building-columns"
+                :searchable="true"
+                search-placeholder="Cari nama kampus / instansi..."
+                :options="[
+                  { value: 'ALL', label: 'Semua Kampus / Instansi' },
+                  ...alumniStore.availableCampuses.map(c => ({
+                    value: c.value,
+                    label: `${c.label} (${c.count})`
+                  }))
+                ]"
+                :active-highlight="alumniStore.selectedCampus !== 'ALL'"
+              />
+            </div>
           </div>
         </div>
 

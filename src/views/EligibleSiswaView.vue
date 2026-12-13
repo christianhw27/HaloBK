@@ -3,6 +3,12 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useEligibleStore } from '@/stores/eligible'
+import {
+  CERTIFICATE_TYPES,
+  COMPETITION_CATEGORIES,
+  ACHIEVEMENT_LEVELS,
+  ACHIEVEMENT_RANKS
+} from '@/stores/achievements'
 import PublicNavbar from '@/components/PublicNavbar.vue'
 import EligibleSidebar from '@/components/EligibleSidebar.vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
@@ -45,6 +51,8 @@ const isSavingGrades = ref(false)
 const gradeFeedback = ref({ type: '', text: '' })
 
 // State Sertifikat
+const certType = ref('Lomba / Kejuaraan')
+const certCategory = ref('Individu')
 const certTitle = ref('')
 const certOrganizer = ref('')
 const certLevel = ref('Kabupaten/Kota')
@@ -54,8 +62,26 @@ const certFileInput = ref(null)
 const isUploadingCert = ref(false)
 const certFeedback = ref({ type: '', text: '' })
 
-const ACHIEVEMENT_LEVELS = ['Sekolah', 'Kecamatan', 'Kabupaten/Kota', 'Provinsi', 'Nasional', 'Internasional']
-const ACHIEVEMENT_RANKS = ['Juara 1', 'Juara 2', 'Juara 3', 'Harapan 1', 'Harapan 2', 'Harapan 3', 'Medali Emas', 'Medali Perak', 'Medali Perunggu', 'Finalis', 'Peserta Terbaik']
+// State Upload KIP (Opsional, maks 1 foto)
+const kipFileInput = ref(null)
+const isUploadingKip = ref(false)
+const kipFeedback = ref({ type: '', text: '' })
+const isKipLightboxOpen = ref(false)
+
+const CERT_DEFAULT_RANK_BY_TYPE = {
+  'Lomba / Kejuaraan': 'Juara 1',
+  Organisasi: 'Pengurus / Anggota',
+  Seminar: 'Peserta',
+  Kursus: 'Lulusan / Tersertifikasi',
+  Khusus: 'Penghargaan Khusus'
+}
+
+watch(certType, (newType, oldType) => {
+  const prevDefault = CERT_DEFAULT_RANK_BY_TYPE[oldType]
+  if (!certRank.value || certRank.value === prevDefault) {
+    certRank.value = CERT_DEFAULT_RANK_BY_TYPE[newType] || 'Peserta'
+  }
+})
 
 onMounted(async () => {
   if (!authStore.isLoggedIn) {
@@ -502,6 +528,22 @@ const calculatedOverallAverage = computed(() => {
   return (sum / rowAverages.length).toFixed(2)
 })
 
+const filledSubjectsCount = computed(() => {
+  return gradesRows.value.filter(r => r.subject_id && calculateRowAverage(r) !== null).length
+})
+
+const activeSemestersLabel = computed(() => {
+  const filledNums = [1, 2, 3, 4, 5].filter(sNum =>
+    gradesRows.value.some(r => parseGradeOrNull(r[`sem_${sNum}`]) !== null)
+  )
+  if (filledNums.length === 0) return 'Belum ada nilai diinput'
+  return `Terisi: ${filledNums.map(n => `S${n}`).join(', ')}`
+})
+
+const displayedOverallAverage = computed(() => {
+  return Number(eligibleStore.myEligibleData?.overall_average || calculatedOverallAverage.value || 0)
+})
+
 async function submitGrades() {
   gradeFeedback.value = { type: '', text: '' }
   if (gradesRows.value.length === 0) {
@@ -585,13 +627,17 @@ async function submitCertificate() {
     title: certTitle.value,
     organizer: certOrganizer.value,
     level: certLevel.value,
-    rank: certRank.value
+    rank: certRank.value,
+    certificateType: certType.value,
+    competitionCategory: certCategory.value
   })
   isUploadingCert.value = false
 
   if (res.success) {
     certFeedback.value = { type: 'success', text: res.message }
     if (toast.value) toast.value.show(res.message, 'success')
+    certType.value = 'Lomba / Kejuaraan'
+    certCategory.value = 'Individu'
     certTitle.value = ''
     certOrganizer.value = ''
     certLevel.value = 'Kabupaten/Kota'
@@ -617,6 +663,53 @@ async function handleDeleteCert(id) {
   const res = await eligibleStore.deleteCertificate(id)
   if (toast.value) toast.value.show('Sertifikat berhasil dihapus.', 'success')
 }
+
+// Upload / Hapus Foto KIP (Opsional, 1 Foto)
+async function handleKipFileSelect(e) {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  if (!file) return
+
+  kipFeedback.value = { type: '', text: '' }
+  if (file.size > 5 * 1024 * 1024) {
+    const msg = 'Ukuran berkas melebihi batas maksimal 5 MB!'
+    kipFeedback.value = { type: 'error', text: msg }
+    toast.value?.show(msg, 'error')
+    return
+  }
+
+  isUploadingKip.value = true
+  const res = await eligibleStore.uploadKipPhoto(file)
+  isUploadingKip.value = false
+
+  if (res.success) {
+    kipFeedback.value = { type: 'success', text: res.message }
+    toast.value?.show(res.message, 'success')
+  } else {
+    kipFeedback.value = { type: 'error', text: res.message }
+    toast.value?.show(res.message, 'error')
+  }
+}
+
+async function handleDeleteKip() {
+  const confirmed = await confirmModal.value.open({
+    title: 'Hapus Foto KIP?',
+    message: 'Foto KIP yang tersimpan akan dihapus. Kamu dapat mengunggah ulang kapan saja jika diperlukan.',
+    confirmText: 'Ya, Hapus Foto KIP',
+    cancelText: 'Batal',
+    type: 'danger'
+  })
+  if (!confirmed) return
+
+  const res = await eligibleStore.deleteKipPhoto()
+  if (res.success) {
+    kipFeedback.value = { type: 'success', text: res.message }
+    toast.value?.show(res.message, 'success')
+  } else {
+    kipFeedback.value = { type: 'error', text: res.message }
+    toast.value?.show(res.message || 'Gagal menghapus foto KIP.', 'error')
+  }
+}
 </script>
 
 <template>
@@ -634,8 +727,8 @@ async function handleDeleteCert(id) {
       <!-- HEADER STATUS ELIGIBLE (BENTO 12 KOLOM) -->
       <section class="space-y-4 min-w-0 max-w-full">
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-stretch">
-          <!-- Identitas Siswa Eligible (7 cols) -->
-          <div class="xl:col-span-7 p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-4 min-w-0">
+          <!-- Identitas Siswa Eligible (6 cols) -->
+          <div class="xl:col-span-6 p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-4 min-w-0">
             <div class="space-y-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold uppercase tracking-wider bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800">
@@ -656,65 +749,116 @@ async function handleDeleteCert(id) {
             </p>
           </div>
 
-          <!-- STATUS DOUBLE ACC & RATA-RATA (5 cols, 3 Bento Tiles) -->
-          <div class="xl:col-span-5 grid grid-cols-3 gap-2.5 sm:gap-3">
-            <div class="p-3.5 sm:p-4 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-2">
-              <div class="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-400">
-                Pilihan
+          <!-- STATUS DOUBLE ACC & RATA-RATA (6 cols, 3 Bento Tiles) -->
+          <div class="xl:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+            <button
+              type="button"
+              @click="activeTab = 'pilihan'"
+              class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-purple-300 dark:hover:border-purple-700 flex flex-col justify-between gap-3 text-left transition-colors cursor-pointer"
+            >
+              <div class="flex items-center justify-between gap-1.5 w-full">
+                <span class="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-400">
+                  Pilihan
+                </span>
+                <span
+                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold shrink-0"
+                  :class="eligibleStore.myEligibleData?.is_withdrawn
+                    ? 'bg-rose-50 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                    : eligibleStore.myEligibleData?.choice_status === 'approved'
+                      ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                      : (eligibleStore.myEligibleData?.choice_status === 'rejected'
+                        ? 'bg-rose-50 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                        : 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800')"
+                >
+                  <i :class="eligibleStore.myEligibleData?.is_withdrawn ? 'fa-solid fa-user-xmark' : (eligibleStore.myEligibleData?.choice_status === 'approved' ? 'fa-solid fa-check-double' : (eligibleStore.myEligibleData?.choice_status === 'rejected' ? 'fa-solid fa-rotate-left' : 'fa-solid fa-clock'))"></i>
+                  <span>
+                    {{
+                      eligibleStore.myEligibleData?.is_withdrawn
+                        ? 'Mundur'
+                        : eligibleStore.myEligibleData?.choice_status === 'approved'
+                          ? 'ACC BK'
+                          : (eligibleStore.myEligibleData?.choice_status === 'rejected' ? 'Revisi' : 'Pending')
+                    }}
+                  </span>
+                </span>
               </div>
-              <span
-                class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold self-start"
-                :class="eligibleStore.myEligibleData?.is_withdrawn
-                  ? 'bg-rose-50 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
-                  : eligibleStore.myEligibleData?.choice_status === 'approved'
+
+              <div class="flex items-baseline gap-1.5">
+                <span class="font-mono font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white tabular-nums leading-none">
+                  {{ eligibleStore.myChoices.length }}
+                </span>
+                <span class="font-mono text-xs font-semibold text-slate-400 tabular-nums">/ 2 Prodi</span>
+              </div>
+
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate w-full">
+                {{ p1UniName || 'Belum memilih PTN' }}
+              </p>
+            </button>
+
+            <button
+              type="button"
+              @click="activeTab = 'nilai'"
+              class="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700 flex flex-col justify-between gap-3 text-left transition-colors cursor-pointer"
+            >
+              <div class="flex items-center justify-between gap-1.5 w-full">
+                <span class="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-400">
+                  Nilai
+                </span>
+                <span
+                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold shrink-0"
+                  :class="eligibleStore.myEligibleData?.grade_status === 'approved'
                     ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                    : (eligibleStore.myEligibleData?.choice_status === 'rejected'
+                    : (eligibleStore.myEligibleData?.grade_status === 'rejected'
                       ? 'bg-rose-50 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
                       : 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800')"
-              >
-                <i :class="eligibleStore.myEligibleData?.is_withdrawn ? 'fa-solid fa-user-xmark' : (eligibleStore.myEligibleData?.choice_status === 'approved' ? 'fa-solid fa-check-double' : (eligibleStore.myEligibleData?.choice_status === 'rejected' ? 'fa-solid fa-rotate-left' : 'fa-solid fa-clock'))"></i>
-                <span>
-                  {{
-                    eligibleStore.myEligibleData?.is_withdrawn
-                      ? 'Mundur'
-                      : eligibleStore.myEligibleData?.choice_status === 'approved'
-                        ? 'ACC BK'
-                        : (eligibleStore.myEligibleData?.choice_status === 'rejected' ? 'Revisi' : 'Pending')
-                  }}
+                >
+                  <i :class="eligibleStore.myEligibleData?.grade_status === 'approved' ? 'fa-solid fa-lock' : (eligibleStore.myEligibleData?.grade_status === 'rejected' ? 'fa-solid fa-rotate-left' : 'fa-solid fa-pen-to-square')"></i>
+                  <span>
+                    {{
+                      eligibleStore.myEligibleData?.grade_status === 'approved'
+                        ? 'Terkunci'
+                        : (eligibleStore.myEligibleData?.grade_status === 'rejected' ? 'Revisi' : 'Pending')
+                    }}
+                  </span>
                 </span>
-              </span>
-            </div>
-
-            <div class="p-3.5 sm:p-4 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-2">
-              <div class="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-400">
-                Nilai
               </div>
-              <span
-                class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold self-start"
-                :class="eligibleStore.myEligibleData?.grade_status === 'approved'
-                  ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                  : (eligibleStore.myEligibleData?.grade_status === 'rejected'
-                    ? 'bg-rose-50 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
-                    : 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800')"
-              >
-                <i :class="eligibleStore.myEligibleData?.grade_status === 'approved' ? 'fa-solid fa-lock' : (eligibleStore.myEligibleData?.grade_status === 'rejected' ? 'fa-solid fa-rotate-left' : 'fa-solid fa-pen-to-square')"></i>
-                <span>
-                  {{
-                    eligibleStore.myEligibleData?.grade_status === 'approved'
-                      ? 'Terkunci'
-                      : (eligibleStore.myEligibleData?.grade_status === 'rejected' ? 'Revisi' : 'Pending')
-                  }}
+
+              <div class="flex items-baseline gap-1.5">
+                <span class="font-mono font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white tabular-nums leading-none">
+                  {{ filledSubjectsCount }}
                 </span>
-              </span>
-            </div>
-
-            <div class="p-3.5 sm:p-4 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-2">
-              <div class="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-400">
-                Rata-Rata
+                <span class="font-mono text-xs font-semibold text-slate-400">Mapel</span>
               </div>
-              <span class="font-mono font-extrabold text-xl sm:text-2xl text-purple-700 dark:text-purple-400 tabular-nums">
-                {{ Number(eligibleStore.myEligibleData?.overall_average || calculatedOverallAverage || 0).toFixed(2) }}
-              </span>
+
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate w-full">
+                {{ activeSemestersLabel }}
+              </p>
+            </button>
+
+            <div class="col-span-2 sm:col-span-1 p-4 sm:p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-3">
+              <div class="flex items-center justify-between gap-1.5 w-full">
+                <span class="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-400">
+                  Rata-Rata
+                </span>
+                <span class="px-2 py-0.5 rounded-md font-mono text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800">
+                  S1–S5
+                </span>
+              </div>
+
+              <div class="flex items-baseline gap-1.5">
+                <span class="font-mono font-extrabold text-3xl sm:text-[32px] text-purple-700 dark:text-purple-400 tabular-nums leading-none">
+                  {{ displayedOverallAverage.toFixed(2) }}
+                </span>
+              </div>
+
+              <div class="space-y-1">
+                <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div
+                    class="h-full rounded-full bg-purple-600 dark:bg-purple-500 transition-all duration-300"
+                    :style="{ width: `${Math.min(100, Math.max(0, displayedOverallAverage))}%` }"
+                  ></div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -857,11 +1001,11 @@ async function handleDeleteCert(id) {
                 </p>
               </div>
 
-              <!-- WARNING BENTROK LINTAS PILIHAN 1 -->
+              <!-- WARNING KEMBAR LINTAS PILIHAN 1 -->
               <div v-if="p1Clash.total > 0" class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800/80 text-amber-900 dark:text-amber-200 text-xs space-y-1 animate-in">
                 <div class="font-bold flex items-center gap-1.5">
                   <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
-                  <span>Perhatian: Pilihan ini bentrok dengan {{ p1Clash.total }} siswa eligible lainnya!</span>
+                  <span>Perhatian: Pilihan ini kembar dengan {{ p1Clash.total }} siswa eligible lainnya!</span>
                 </div>
                 <p class="text-[11px] text-amber-800 dark:text-amber-300">
                   Siswa yang juga memilih prodi ini: <strong>{{ p1Clash.names.join(', ') }}</strong>. Diskusikan dengan Guru BK untuk peluang kelulusan maksimal.
@@ -914,11 +1058,11 @@ async function handleDeleteCert(id) {
                 </p>
               </div>
 
-              <!-- WARNING BENTROK LINTAS PILIHAN 2 -->
+              <!-- WARNING KEMBAR LINTAS PILIHAN 2 -->
               <div v-if="p2Clash.total > 0" class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800/80 text-amber-900 dark:text-amber-200 text-xs space-y-1 animate-in">
                 <div class="font-bold flex items-center gap-1.5">
                   <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
-                  <span>Perhatian: Pilihan ini bentrok dengan {{ p2Clash.total }} siswa eligible lainnya!</span>
+                  <span>Perhatian: Pilihan ini kembar dengan {{ p2Clash.total }} siswa eligible lainnya!</span>
                 </div>
                 <p class="text-[11px] text-amber-800 dark:text-amber-300">
                   Siswa yang juga memilih prodi ini: <strong>{{ p2Clash.names.join(', ') }}</strong>.
@@ -929,12 +1073,17 @@ async function handleDeleteCert(id) {
 
         </div>
 
-        <div class="flex items-center justify-end">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start sm:items-center gap-2 px-3.5 py-2.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/50 text-xs text-amber-800 dark:text-amber-300">
+            <i class="fa-solid fa-circle-info text-amber-600 dark:text-amber-400 mt-0.5 sm:mt-0 shrink-0"></i>
+            <span>Disclaimer: Informasi daya tampung program studi pada daftar pilihan merupakan <strong>daya tampung tahun lalu</strong>.</span>
+          </div>
+
           <button
             type="button"
             @click="submitChoices"
             :disabled="!eligibleStore.canEditChoices || isSavingChoices"
-            class="px-6 py-3 rounded-2xl bg-[#0369A1] hover:bg-[#075985] text-white font-bold text-sm sm:text-base shadow-sm transition-all flex items-center gap-2 disabled:opacity-50"
+            class="px-6 py-3 rounded-2xl bg-[#0369A1] hover:bg-[#075985] text-white font-bold text-sm sm:text-base shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50 shrink-0"
           >
             <i v-if="isSavingChoices" class="fa-solid fa-spinner fa-spin"></i>
             <i v-else class="fa-solid fa-floppy-disk"></i>
@@ -1190,38 +1339,71 @@ async function handleDeleteCert(id) {
                 Unggah Sertifikat Prestasi Pendukung
               </h2>
               <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                Maksimal <strong>5 sertifikat</strong> (sinkron otomatis dengan menu Prestasi Akademik). Setiap sertifikat divalidasi oleh Guru BK.
+                Maksimal <strong>3 sertifikat</strong> untuk unggahan mandiri siswa (sinkron otomatis dengan menu Prestasi). Admin / Guru BK dapat menambahkan lebih.
               </p>
             </div>
             <span
               class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shrink-0 self-start sm:self-auto"
-              :class="eligibleStore.myCertificates.length >= 5
+              :class="eligibleStore.myCertificates.length >= 3
                 ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
                 : 'bg-sky-50 text-[#0369A1] border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800'"
             >
               <i class="fa-solid fa-award text-[11px]"></i>
-              <span>{{ eligibleStore.myCertificates.length }} / 5 Sertifikat</span>
+              <span>{{ eligibleStore.myCertificates.length }} / 3 Sertifikat</span>
             </span>
           </div>
 
           <div
-            v-if="eligibleStore.myCertificates.length >= 5"
+            v-if="authStore.userRole !== 'admin' && eligibleStore.myCertificates.length >= 3"
             class="p-3.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 text-xs sm:text-sm text-amber-900 dark:text-amber-200 flex items-center gap-2.5"
           >
             <i class="fa-solid fa-circle-info text-amber-600 shrink-0"></i>
-            <span>Kuota unggah mandiri sudah penuh (maksimal 5 sertifikat). Hapus salah satu sertifikat yang belum di-ACC jika ingin mengganti, atau hubungi Guru BK.</span>
+            <span>Kuota unggah mandiri sudah penuh (maksimal 3 sertifikat). Hapus salah satu sertifikat yang belum di-ACC jika ingin mengganti, atau hubungi Guru BK / Admin.</span>
           </div>
 
           <div v-else class="space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Nama Kejuaraan
+                  Jenis Sertifikat
+                </label>
+                <select
+                  v-model="certType"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+                >
+                  <option v-for="ctype in CERTIFICATE_TYPES" :key="ctype" :value="ctype">{{ ctype }}</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  {{ certType === 'Lomba / Kejuaraan' ? 'Kategori Lomba' : 'Kategori Kepesertaan' }}
+                </label>
+                <div class="grid grid-cols-2 gap-2">
+                  <button
+                    v-for="cat in COMPETITION_CATEGORIES"
+                    :key="cat"
+                    type="button"
+                    @click="certCategory = cat"
+                    class="px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    :class="certCategory === cat
+                      ? 'bg-purple-700 text-white border-purple-700'
+                      : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/70'"
+                  >
+                    <i :class="cat === 'Individu' ? 'fa-solid fa-user' : 'fa-solid fa-users'"></i>
+                    <span>{{ cat }}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  {{ certType === 'Lomba / Kejuaraan' ? 'Nama Kejuaraan' : 'Nama Kegiatan / Sertifikat' }}
                 </label>
                 <input
                   type="text"
                   v-model="certTitle"
-                  placeholder="Contoh: Olimpiade Sains Nasional (OSN) Matematika"
+                  placeholder="Contoh: Olimpiade Sains Nasional (OSN) / Ketua OSIS"
                   class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
                 />
               </div>
@@ -1252,7 +1434,7 @@ async function handleDeleteCert(id) {
 
               <div>
                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Peringkat
+                  Peringkat / Peran
                 </label>
                 <select
                   v-model="certRank"
@@ -1280,7 +1462,7 @@ async function handleDeleteCert(id) {
               <button
                 type="button"
                 @click="submitCertificate"
-                :disabled="isUploadingCert || !certTitle.trim() || !certOrganizer.trim() || !certFile || eligibleStore.myCertificates.length >= 5"
+                :disabled="isUploadingCert || !certTitle.trim() || !certOrganizer.trim() || !certFile || (authStore.userRole !== 'admin' && eligibleStore.myCertificates.length >= 3)"
                 class="px-5 py-2.5 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white font-bold text-sm shadow-sm transition-all flex items-center gap-2 disabled:opacity-50"
               >
                 <i v-if="isUploadingCert" class="fa-solid fa-spinner fa-spin"></i>
@@ -1294,7 +1476,7 @@ async function handleDeleteCert(id) {
         <!-- DAFTAR SERTIFIKAT TERSIMPAN -->
         <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
           <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
-            Daftar Sertifikat Terunggah ({{ eligibleStore.myCertificates.length }} / 5)
+            Daftar Sertifikat Terunggah ({{ eligibleStore.myCertificates.length }} / 3)
           </h3>
 
           <div v-if="eligibleStore.myCertificates.length === 0" class="text-center py-8 text-slate-400 text-sm">
@@ -1332,9 +1514,25 @@ async function handleDeleteCert(id) {
                 </span>
               </div>
               <div class="flex items-start justify-between gap-2">
-                <span class="text-xs font-bold text-slate-800 dark:text-slate-200 line-clamp-2">
-                  {{ cert.title }}
-                </span>
+                <div class="min-w-0 space-y-1.5">
+                  <span class="block text-xs font-bold text-slate-800 dark:text-slate-200 line-clamp-2">
+                    {{ cert.title }}
+                  </span>
+                  <div class="flex flex-wrap gap-1">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
+                      {{ cert.certificate_type || 'Lomba / Kejuaraan' }}
+                    </span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300">
+                      {{ cert.competition_category || 'Individu' }}
+                    </span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">
+                      {{ cert.level || '-' }}
+                    </span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                      {{ cert.rank || '-' }}
+                    </span>
+                  </div>
+                </div>
                 <button
                   v-if="cert.status !== 'approved'"
                   type="button"
@@ -1357,13 +1555,163 @@ async function handleDeleteCert(id) {
         </div>
       </section>
 
-      <!-- TAB 4: ARSIP ELIGIBLE TAHUNAN (NILAI & SERTIFIKAT DISEMBUNYIKAN) -->
+      <!-- TAB 4: KARTU INDONESIA PINTAR / KIP (OPSIONAL, MAKS 1 FOTO) -->
+      <section v-if="activeTab === 'kip'" class="space-y-6">
+        <div
+          v-if="kipFeedback.text"
+          class="p-4 rounded-2xl text-sm font-semibold flex items-center gap-2"
+          :class="kipFeedback.type === 'success'
+            ? 'bg-emerald-50 text-emerald-900 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-800'
+            : 'bg-rose-50 text-rose-900 border border-rose-200 dark:bg-rose-950/50 dark:text-rose-200 dark:border-rose-800'"
+        >
+          <i :class="kipFeedback.type === 'success' ? 'fa-solid fa-circle-check text-emerald-600' : 'fa-solid fa-triangle-exclamation text-rose-600'"></i>
+          <span>{{ kipFeedback.text }}</span>
+        </div>
+
+        <div class="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md font-mono text-[11px] font-semibold uppercase tracking-wider bg-teal-50 text-teal-800 border border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800">
+                  Opsional &bull; Maksimal 1 Foto
+                </span>
+              </div>
+              <h2 class="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+                Unggah Foto Kartu KIP / KIP-Kuliah
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed max-w-2xl">
+                Jika kamu memiliki <strong>Kartu Indonesia Pintar (KIP / KIP-Kuliah)</strong>, silakan unggah 1 foto kartu KIP di sini sebagai berkas pendukung pendataan BK.
+                Sifatnya <strong>opsional</strong> — jika tidak memiliki KIP, bagian ini tidak perlu diisi.
+              </p>
+            </div>
+
+            <span
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shrink-0 self-start"
+              :class="eligibleStore.myEligibleData?.kip_photo_url
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'"
+            >
+              <i :class="eligibleStore.myEligibleData?.kip_photo_url ? 'fa-solid fa-circle-check text-emerald-600' : 'fa-regular fa-id-card text-slate-400'"></i>
+              <span>{{ eligibleStore.myEligibleData?.kip_photo_url ? '1 / 1 Foto Terunggah' : 'Belum Diunggah' }}</span>
+            </span>
+          </div>
+
+          <input
+            ref="kipFileInput"
+            type="file"
+            accept="image/png, image/jpeg, image/jpg, image/webp"
+            class="hidden"
+            @change="handleKipFileSelect"
+          />
+
+          <!-- Jika Foto KIP sudah diunggah -->
+          <div v-if="eligibleStore.myEligibleData?.kip_photo_url" class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+            <div class="md:col-span-6 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-900 relative group cursor-pointer" @click="isKipLightboxOpen = true">
+              <img
+                :src="eligibleStore.myEligibleData.kip_photo_url"
+                alt="Foto Kartu KIP"
+                class="w-full h-56 sm:h-64 object-contain"
+              />
+              <span class="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-slate-900/80 text-white text-xs font-semibold inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-magnifying-glass-plus"></i>
+                <span>Perbesar</span>
+              </span>
+            </div>
+
+            <div class="md:col-span-6 p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 space-y-4">
+              <div class="space-y-1">
+                <p class="font-mono text-[11px] font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+                  Status Berkas KIP
+                </p>
+                <p class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                  Foto Kartu KIP Tersimpan
+                </p>
+                <p v-if="eligibleStore.myEligibleData?.kip_uploaded_at" class="text-xs text-slate-500 dark:text-slate-400">
+                  Diunggah pada {{ new Date(eligibleStore.myEligibleData.kip_uploaded_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }) }}
+                </p>
+              </div>
+
+              <div class="flex flex-wrap gap-2.5 pt-1">
+                <button
+                  type="button"
+                  :disabled="isUploadingKip"
+                  @click="kipFileInput?.click()"
+                  class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <i v-if="isUploadingKip" class="fa-solid fa-spinner fa-spin"></i>
+                  <i v-else class="fa-solid fa-arrows-rotate"></i>
+                  <span>{{ isUploadingKip ? 'Mengunggah...' : 'Ganti Foto KIP' }}</span>
+                </button>
+
+                <button
+                  type="button"
+                  :disabled="isUploadingKip"
+                  @click="handleDeleteKip"
+                  class="px-4 py-2.5 rounded-xl border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <i class="fa-solid fa-trash-can"></i>
+                  <span>Hapus Foto</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Jika Belum Ada Foto KIP -->
+          <div
+            v-else
+            class="p-6 sm:p-8 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/30 flex flex-col items-center text-center gap-3"
+          >
+            <div class="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 flex items-center justify-center text-lg">
+              <i class="fa-solid fa-id-card"></i>
+            </div>
+            <div class="space-y-1 max-w-md">
+              <p class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                Punya Kartu KIP / KIP-Kuliah? Upload 1 Foto di Sini
+              </p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                Format JPG, PNG, atau WebP (maksimal 5 MB). Kosongkan saja jika kamu tidak memiliki KIP.
+              </p>
+            </div>
+            <button
+              type="button"
+              :disabled="isUploadingKip"
+              @click="kipFileInput?.click()"
+              class="mt-1 px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <i v-if="isUploadingKip" class="fa-solid fa-spinner fa-spin"></i>
+              <i v-else class="fa-solid fa-cloud-arrow-up"></i>
+              <span>{{ isUploadingKip ? 'Mengunggah Foto KIP...' : 'Pilih & Upload Foto KIP' }}</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: ARSIP ELIGIBLE TAHUNAN (NILAI & SERTIFIKAT DISEMBUNYIKAN) -->
       <EligibleArchivePanel
         v-if="activeTab === 'arsip'"
         :is-admin="false"
       />
 
     </main>
+    </div>
+
+    <!-- Lightbox Preview KIP -->
+    <div
+      v-if="isKipLightboxOpen && eligibleStore.myEligibleData?.kip_photo_url"
+      @click.self="isKipLightboxOpen = false"
+      class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-[2px] flex items-center justify-center p-4"
+    >
+      <div class="relative max-w-3xl max-h-[90vh]">
+        <button
+          type="button"
+          @click="isKipLightboxOpen = false"
+          class="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-white text-slate-900 font-bold shadow-lg flex items-center justify-center cursor-pointer"
+          aria-label="Tutup pratinjau foto KIP"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <img :src="eligibleStore.myEligibleData.kip_photo_url" alt="Preview Foto KIP" class="max-h-[85vh] rounded-2xl shadow-2xl object-contain" />
+      </div>
     </div>
 
     <!-- MODAL KONFIRMASI MODERN & NOTIFIKASI TOAST -->

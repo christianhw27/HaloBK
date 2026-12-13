@@ -94,6 +94,18 @@ const routes = [
     meta: { layout: 'public', requiresAuth: true, requiresEligible: true }
   },
   {
+    path: '/snbt',
+    name: 'snbt-siswa',
+    component: () => import('@/views/SnbtSiswaView.vue'),
+    meta: { layout: 'public', requiresAuth: true }
+  },
+  {
+    path: '/admin/snbt',
+    name: 'admin-snbt',
+    component: () => import('@/views/AdminSnbtView.vue'),
+    meta: { layout: 'public', requiresAuth: true, requiresAdmin: true }
+  },
+  {
     path: '/prestasi',
     name: 'prestasi-siswa',
     component: () => import('@/views/PrestasiSiswaView.vue'),

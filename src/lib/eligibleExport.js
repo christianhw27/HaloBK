@@ -163,7 +163,9 @@ export function exportEligibleToExcel({
     'Pilihan 2 - Kuota / Daya Tampung',
     'Pilihan 2 - Portofolio',
     'Jumlah Prestasi',
-    'Daftar Prestasi (Sertifikat)'
+    'Daftar Prestasi (Sertifikat)',
+    'Status KIP',
+    'Tautan Foto KIP'
   ]
 
   const sheet1Rows = [sheet1Headers]
@@ -184,11 +186,17 @@ export function exportEligibleToExcel({
 
     const grades = s.eligible_grades || []
     const certs = certificatesByStudent.get(s.student_id) || []
-    const certsSummary = certs.map(c => c.title).join('; ') || '-'
+    const certsSummary = certs
+      .map(c => `${c.title} [${c.certificate_type || 'Lomba / Kejuaraan'} - ${c.competition_category || 'Individu'}]`)
+      .join('; ') || '-'
 
     const snbpLabel = s.snbp_result === 'passed'
       ? `Lolos Pilihan ${s.snbp_passed_choice || 1}`
       : (s.snbp_result === 'failed' ? 'Tidak Lolos SNBP' : 'Belum Diumumkan')
+
+    const kipLinkCell = s.kip_photo_url
+      ? { t: 's', v: s.kip_photo_url, l: { Target: s.kip_photo_url, Tooltip: 'Buka Foto Kartu KIP' } }
+      : '-'
 
     sheet1Rows.push([
       idx + 1,
@@ -215,7 +223,9 @@ export function exportEligibleToExcel({
       p2?.majors?.quota != null ? p2.majors.quota : '-',
       p2?.majors?.portofolio || '-',
       certs.length,
-      certsSummary
+      certsSummary,
+      s.kip_photo_url ? 'Punya / Terunggah' : 'Tidak Ada',
+      kipLinkCell
     ])
   })
 
@@ -242,7 +252,9 @@ export function exportEligibleToExcel({
     { wch: 16 },  // Pilihan 2 Kuota
     { wch: 20 },  // Pilihan 2 Portofolio
     { wch: 16 },  // Jumlah Prestasi
-    { wch: 50 }   // Daftar Prestasi
+    { wch: 50 },  // Daftar Prestasi
+    { wch: 18 },  // Status KIP
+    { wch: 52 }   // Tautan Foto KIP
   ]
 
   // ----------------------------------------------------
@@ -410,7 +422,13 @@ export function exportEligibleToExcel({
     'Nama Lengkap Siswa',
     'NISN',
     'Kelas',
+    'Jenis Sertifikat',
+    'Kategori (Individu/Kelompok)',
     'Judul Prestasi / Nama Sertifikat',
+    'Penyelenggara',
+    'Tingkat',
+    'Peringkat / Peran',
+    'Status Validasi',
     'Tautan Bukti / Foto Sertifikat',
     'Tanggal Unggah'
   ]
@@ -430,13 +448,24 @@ export function exportEligibleToExcel({
       const linkCell = c.image_url
         ? { t: 's', v: c.image_url, l: { Target: c.image_url, Tooltip: 'Buka Foto / Berkas Sertifikat' } }
         : '-'
+      const statusLabel = c.status === 'approved'
+        ? 'Disetujui (ACC)'
+        : c.status === 'rejected'
+          ? 'Ditolak'
+          : 'Menunggu ACC'
 
       sheet4Rows.push([
         certNo++,
         nama,
         nisn,
         kelas,
+        c.certificate_type || 'Lomba / Kejuaraan',
+        c.competition_category || 'Individu',
         c.title || '-',
+        c.organizer || '-',
+        c.level || '-',
+        c.rank || '-',
+        statusLabel,
         linkCell,
         formatDateTime(c.created_at)
       ])
@@ -449,7 +478,13 @@ export function exportEligibleToExcel({
       '-',
       '-',
       '-',
+      '-',
+      '-',
       'Belum ada sertifikat prestasi yang diunggah oleh siswa eligible',
+      '-',
+      '-',
+      '-',
+      '-',
       '-',
       '-'
     ])
@@ -461,7 +496,13 @@ export function exportEligibleToExcel({
     { wch: 32 },  // Nama
     { wch: 16 },  // NISN
     { wch: 10 },  // Kelas
+    { wch: 20 },  // Jenis Sertifikat
+    { wch: 24 },  // Kategori
     { wch: 40 },  // Judul Prestasi
+    { wch: 28 },  // Penyelenggara
+    { wch: 18 },  // Tingkat
+    { wch: 22 },  // Peringkat / Peran
+    { wch: 18 },  // Status Validasi
     { wch: 55 },  // Tautan Foto
     { wch: 20 }   // Tanggal Unggah
   ]

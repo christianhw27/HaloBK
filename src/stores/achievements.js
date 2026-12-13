@@ -3,7 +3,23 @@ import { ref } from 'vue'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuthStore } from './auth'
 import { useEligibleStore } from './eligible'
+import { useSessionsStore } from './sessions'
 import { processAndUploadPhoto, isCloudinaryConfigured, deleteCloudinaryAsset } from '@/lib/cloudinary'
+
+export const STUDENT_CERT_LIMIT = 3
+
+export const CERTIFICATE_TYPES = [
+  'Lomba / Kejuaraan',
+  'Organisasi',
+  'Seminar',
+  'Kursus',
+  'Khusus'
+]
+
+export const COMPETITION_CATEGORIES = [
+  'Individu',
+  'Kelompok'
+]
 
 export const ACHIEVEMENT_LEVELS = [
   'Sekolah',
@@ -25,31 +41,50 @@ export const ACHIEVEMENT_RANKS = [
   'Medali Perak',
   'Medali Perunggu',
   'Finalis',
-  'Peserta Terbaik'
+  'Peserta Terbaik',
+  'Peserta',
+  'Panitia',
+  'Pengurus / Anggota',
+  'Lulusan / Tersertifikasi',
+  'Narasumber / Pemateri',
+  'Penghargaan Khusus'
 ]
 
 export const useAchievementsStore = defineStore('achievements', () => {
   const myCertificates = ref([])
   const allCertificates = ref([])
   const isLoading = ref(false)
+  const CERT_COLS = 'id, student_id, title, organizer, level, rank, certificate_type, competition_category, image_url, status, rejection_reason, created_at, updated_at'
+  const CACHE_TTL_MS = 2 * 60 * 1000
+  let lastMyFetchedAt = 0
+  let lastMyUserId = null
+  let lastAllFetchedAt = 0
 
-  async function fetchMyCertificates() {
+  async function fetchMyCertificates(options = {}) {
+    const force = Boolean(options?.force)
     const authStore = useAuthStore()
-    if (!isSupabaseConfigured || !supabase || !authStore.currentUser?.id) {
+    const uid = authStore.currentUser?.id
+    if (!isSupabaseConfigured || !supabase || !uid) {
       myCertificates.value = []
       return []
+    }
+
+    if (!force && lastMyUserId === uid && Date.now() - lastMyFetchedAt < CACHE_TTL_MS) {
+      return myCertificates.value
     }
 
     isLoading.value = true
     try {
       const { data, error } = await supabase
         .from('student_certificates')
-        .select('*')
-        .eq('student_id', authStore.currentUser.id)
+        .select(CERT_COLS)
+        .eq('student_id', uid)
         .order('created_at', { ascending: false })
 
       if (error) throw error
       myCertificates.value = data || []
+      lastMyUserId = uid
+      lastMyFetchedAt = Date.now()
       return myCertificates.value
     } catch (err) {
       console.warn('Gagal memuat sertifikat prestasi saya:', err)
@@ -59,10 +94,15 @@ export const useAchievementsStore = defineStore('achievements', () => {
     }
   }
 
-  async function fetchAllCertificates() {
+  async function fetchAllCertificates(options = {}) {
+    const force = Boolean(options?.force)
     if (!isSupabaseConfigured || !supabase) {
       allCertificates.value = []
       return []
+    }
+
+    if (!force && allCertificates.value.length > 0 && Date.now() - lastAllFetchedAt < CACHE_TTL_MS) {
+      return allCertificates.value
     }
 
     isLoading.value = true
@@ -73,7 +113,7 @@ export const useAchievementsStore = defineStore('achievements', () => {
       while (true) {
         const { data, error } = await supabase
           .from('student_certificates')
-          .select('*, users:student_id(id, nama, nis, nisn, kelas, angkatan)')
+          .select(`${CERT_COLS}, users:student_id(id, nama, nis, nisn, kelas, angkatan)`)
           .order('created_at', { ascending: false })
           .range(from, from + pageSize - 1)
 
@@ -85,6 +125,7 @@ export const useAchievementsStore = defineStore('achievements', () => {
       }
 
       allCertificates.value = rows
+      lastAllFetchedAt = Date.now()
       return allCertificates.value
     } catch (err) {
       console.warn('Gagal memuat seluruh data prestasi siswa:', err)
@@ -94,16 +135,27 @@ export const useAchievementsStore = defineStore('achievements', () => {
     }
   }
 
-  async function addMyCertificate({ title, organizer, level, rank, file }) {
+  async function addMyCertificate({ title, organizer, level, rank, certificateType, competitionCategory, file }) {
     const authStore = useAuthStore()
+    const sessionsStore = useSessionsStore()
     if (!authStore.currentUser?.id || !isSupabaseConfigured || !supabase) {
       return { success: false, message: 'Sesi pengguna tidak valid.' }
     }
 
-    if ((myCertificates.value || []).length >= 5) {
+    if (authStore.userRole !== 'admin') {
+      await sessionsStore.fetchSessions({ force: true })
+      if (!sessionsStore.isSessionOpen('prestasi')) {
+        return {
+          success: false,
+          message: 'Sesi pengisian prestasi sedang ditutup oleh Guru BK.'
+        }
+      }
+    }
+
+    if (authStore.userRole !== 'admin' && (myCertificates.value || []).length >= STUDENT_CERT_LIMIT) {
       return {
         success: false,
-        message: 'Batas maksimal 5 sertifikat prestasi sudah tercapai. Hubungi Guru BK jika perlu menambahkan lebih dari 5.'
+        message: 'Batas maksimal 3 sertifikat prestasi sudah tercapai. Hubungi Guru BK / Admin jika perlu menambahkan lebih dari 3.'
       }
     }
 
@@ -126,6 +178,8 @@ export const useAchievementsStore = defineStore('achievements', () => {
           organizer: String(organizer || '-').trim() || '-',
           level: String(level || 'Kabupaten/Kota').trim() || 'Kabupaten/Kota',
           rank: String(rank || 'Juara 1').trim() || 'Juara 1',
+          certificate_type: String(certificateType || 'Lomba / Kejuaraan').trim() || 'Lomba / Kejuaraan',
+          competition_category: String(competitionCategory || 'Individu').trim() || 'Individu',
           image_url: imageUrl,
           status: 'pending'
         })
@@ -146,7 +200,7 @@ export const useAchievementsStore = defineStore('achievements', () => {
     }
   }
 
-  async function adminAddCertificate({ studentId, title, organizer, level, rank, file, status = 'approved' }) {
+  async function adminAddCertificate({ studentId, title, organizer, level, rank, certificateType, competitionCategory, file, status = 'approved' }) {
     if (!isSupabaseConfigured || !supabase) {
       return { success: false, message: 'Koneksi Supabase belum terkonfigurasi.' }
     }
@@ -172,6 +226,8 @@ export const useAchievementsStore = defineStore('achievements', () => {
           organizer: String(organizer || '-').trim() || '-',
           level: String(level || 'Kabupaten/Kota').trim() || 'Kabupaten/Kota',
           rank: String(rank || 'Juara 1').trim() || 'Juara 1',
+          certificate_type: String(certificateType || 'Lomba / Kejuaraan').trim() || 'Lomba / Kejuaraan',
+          competition_category: String(competitionCategory || 'Individu').trim() || 'Individu',
           image_url: imageUrl,
           status
         })
@@ -238,6 +294,18 @@ export const useAchievementsStore = defineStore('achievements', () => {
   async function deleteCertificate(certId) {
     if (!isSupabaseConfigured || !supabase) {
       return { success: false, message: 'Koneksi Supabase belum terkonfigurasi.' }
+    }
+
+    const authStore = useAuthStore()
+    const sessionsStore = useSessionsStore()
+    if (authStore.userRole !== 'admin') {
+      await sessionsStore.fetchSessions({ force: true })
+      if (!sessionsStore.isSessionOpen('prestasi')) {
+        return {
+          success: false,
+          message: 'Sesi pengisian prestasi sedang ditutup oleh Guru BK.'
+        }
+      }
     }
 
     try {

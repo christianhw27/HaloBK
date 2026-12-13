@@ -2,12 +2,14 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import router from './router'
 import App from './App.vue'
+import { usePreferencesStore } from './stores/preferences'
 import './style.css'
 
 const app = createApp(App)
 const pinia = createPinia()
 
 app.use(pinia)
+usePreferencesStore(pinia).initPreferences()
 app.use(router)
 app.mount('#app')
 

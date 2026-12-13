@@ -450,6 +450,451 @@
           </div>
         </section>
 
+        <!-- Baris Top 5 Siswa Pelanggar & Top 5 Kelas Pelanggar -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 min-w-0 max-w-full">
+          <!-- Top 5 Siswa Pelanggar (Poin Terbanyak) -->
+          <div class="lg:col-span-6 p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-w-0">
+            <div class="border-b border-slate-200 dark:border-slate-800 pb-3.5 mb-4 flex items-center gap-3 min-w-0">
+              <span class="w-9 h-9 rounded-xl bg-rose-50 text-[#BE123C] dark:bg-rose-950/60 dark:text-rose-300 flex items-center justify-center shrink-0 text-sm">
+                <i class="fa-solid fa-user-shield"></i>
+              </span>
+              <div class="min-w-0">
+                <h3 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-snug">
+                  Top 5 Siswa Pelanggar
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                  Siswa dengan akumulasi poin pelanggaran tertinggi pada periode ini
+                </p>
+              </div>
+            </div>
+
+            <div v-if="topViolationStudents.length === 0" class="flex-1 py-10 flex flex-col items-center justify-center text-center text-sm text-slate-500 dark:text-slate-400">
+              <i class="fa-regular fa-circle-check text-3xl text-emerald-400 mb-2"></i>
+              <p>Belum ada siswa dengan pelanggaran pada periode ini.</p>
+            </div>
+
+            <div v-else class="space-y-3 flex-1">
+              <div
+                v-for="(stu, idx) in topViolationStudents"
+                :key="stu.key"
+                class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-2"
+              >
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <span
+                      class="w-6 h-6 rounded-lg text-xs font-extrabold flex items-center justify-center shrink-0"
+                      :class="idx === 0
+                        ? 'bg-rose-600 text-white'
+                        : (idx < 3 ? 'bg-rose-100 text-[#BE123C] dark:bg-rose-950/70 dark:text-rose-300' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200')"
+                    >
+                      {{ idx + 1 }}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <router-link
+                        v-if="stu.studentId"
+                        :to="`/admin/catatan-siswa?studentId=${encodeURIComponent(stu.studentId)}`"
+                        class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white hover:text-rose-600 dark:hover:text-rose-400 truncate block transition-colors"
+                      >
+                        {{ stu.name }}
+                      </router-link>
+                      <p v-else class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                        {{ stu.name }}
+                      </p>
+                      <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                        Kelas {{ stu.className }} &bull; {{ stu.cases }} kejadian
+                      </p>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold font-mono bg-rose-100 text-[#BE123C] dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200 dark:border-rose-800 tabular-nums">
+                      {{ stu.totalPoints }} poin
+                    </span>
+                  </div>
+                </div>
+
+                <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div
+                    class="h-full bg-rose-600 rounded-full transition-all duration-300"
+                    :style="{ width: `${topViolationStudents[0].totalPoints > 0 ? (stu.totalPoints / topViolationStudents[0].totalPoints) * 100 : 0}%` }"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top 5 Kelas dengan Siswa Pelanggar Terbanyak -->
+          <div class="lg:col-span-6 p-5 sm:p-6 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-w-0">
+            <div class="border-b border-slate-200 dark:border-slate-800 pb-3.5 mb-4 flex items-center gap-3 min-w-0">
+              <span class="w-9 h-9 rounded-xl bg-amber-50 text-[#92400E] dark:bg-amber-950/60 dark:text-amber-300 flex items-center justify-center shrink-0 text-sm">
+                <i class="fa-solid fa-chalkboard-user"></i>
+              </span>
+              <div class="min-w-0">
+                <h3 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-snug">
+                  Top 5 Kelas Pelanggar
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                  Kelas dengan jumlah siswa pelanggar unik terbanyak pada periode ini
+                </p>
+              </div>
+            </div>
+
+            <div v-if="topViolationClasses.length === 0" class="flex-1 py-10 flex flex-col items-center justify-center text-center text-sm text-slate-500 dark:text-slate-400">
+              <i class="fa-regular fa-circle-check text-3xl text-emerald-400 mb-2"></i>
+              <p>Belum ada data kelas dengan pelanggaran pada periode ini.</p>
+            </div>
+
+            <div v-else class="space-y-3 flex-1">
+              <div
+                v-for="(cls, idx) in topViolationClasses"
+                :key="cls.key"
+                class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-2"
+              >
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <span
+                      class="w-6 h-6 rounded-lg text-xs font-extrabold flex items-center justify-center shrink-0"
+                      :class="idx === 0
+                        ? 'bg-amber-500 text-slate-950'
+                        : (idx < 3 ? 'bg-amber-100 text-[#92400E] dark:bg-amber-950/70 dark:text-amber-300' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200')"
+                    >
+                      {{ idx + 1 }}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                        Kelas {{ cls.className }}
+                      </p>
+                      <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                        {{ cls.cases }} kejadian &bull; {{ cls.totalPoints }} total poin
+                      </p>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold font-mono bg-amber-100 text-[#92400E] dark:bg-amber-950/70 dark:text-amber-300 border border-amber-200 dark:border-amber-800 tabular-nums">
+                      {{ cls.studentCount }} siswa
+                    </span>
+                  </div>
+                </div>
+
+                <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div
+                    class="h-full bg-amber-500 rounded-full transition-all duration-300"
+                    :style="{ width: `${topViolationClasses[0].studentCount > 0 ? (cls.studentCount / topViolationClasses[0].studentCount) * 100 : 0}%` }"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Rekap Pelanggaran per Kelas & Periode (Untuk Wali Kelas / Arsip BK) -->
+        <section
+          id="rekap-pelanggaran-kelas"
+          class="rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4 scroll-mt-20 min-w-0 max-w-full"
+        >
+          <!-- Header Section -->
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div class="flex items-start gap-3 min-w-0">
+              <span class="w-10 h-10 rounded-xl bg-rose-50 text-[#BE123C] dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/70 dark:border-rose-900 flex items-center justify-center shrink-0 text-base">
+                <i class="fa-solid fa-file-lines"></i>
+              </span>
+              <div class="min-w-0">
+                <h2 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-snug">
+                  Rekap Pelanggaran per Kelas &amp; Periode
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                  Susun rekap bulanan atau rentang tanggal khusus per kelas untuk dicetak bagi Wali Kelas (nama lengkap tanpa sensor).
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                @click="exportClassViolationRecapExcel"
+                :disabled="recapGroupedByClass.length === 0"
+                class="px-3.5 py-2 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white font-semibold text-xs sm:text-sm transition-colors inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <i class="fa-solid fa-file-excel text-xs"></i>
+                <span>Excel Rekap</span>
+              </button>
+              <button
+                type="button"
+                @click="printClassViolationRecap"
+                :disabled="recapGroupedByClass.length === 0"
+                class="px-3.5 py-2 rounded-xl bg-[#BE123C] hover:bg-[#9F1239] text-white font-semibold text-xs sm:text-sm transition-colors inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <i class="fa-solid fa-print text-xs"></i>
+                <span>Cetak Rekap Kelas</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Filter Bar: Preset, Rentang Tanggal, Kelas -->
+          <div class="flex flex-col xl:flex-row xl:items-end justify-between gap-3">
+            <div class="flex flex-wrap items-end gap-3">
+              <!-- Preset Cepat -->
+              <div class="space-y-1.5">
+                <label class="block font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
+                  Periode Cepat
+                </label>
+                <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <button
+                    type="button"
+                    @click="applyRecapPreset('this_month')"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap"
+                    :class="recapPreset === 'this_month'
+                      ? 'bg-white dark:bg-slate-900 text-[#BE123C] dark:text-rose-300 shadow-2xs font-bold'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'"
+                  >
+                    Bulan Ini
+                  </button>
+                  <button
+                    type="button"
+                    @click="applyRecapPreset('last_month')"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap"
+                    :class="recapPreset === 'last_month'
+                      ? 'bg-white dark:bg-slate-900 text-[#BE123C] dark:text-rose-300 shadow-2xs font-bold'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'"
+                  >
+                    Bulan Lalu
+                  </button>
+                  <button
+                    type="button"
+                    @click="recapPreset = 'custom'"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap"
+                    :class="recapPreset === 'custom'
+                      ? 'bg-white dark:bg-slate-900 text-[#BE123C] dark:text-rose-300 shadow-2xs font-bold'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'"
+                  >
+                    Pilih Tanggal
+                  </button>
+                </div>
+              </div>
+
+              <!-- Dari Tanggal -->
+              <div class="space-y-1.5">
+                <label for="recap-start-date" class="block font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
+                  Dari Tanggal
+                </label>
+                <input
+                  id="recap-start-date"
+                  v-model="recapStartDate"
+                  @input="recapPreset = 'custom'"
+                  type="date"
+                  class="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/40"
+                />
+              </div>
+
+              <!-- Sampai Tanggal -->
+              <div class="space-y-1.5">
+                <label for="recap-end-date" class="block font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
+                  Sampai Tanggal
+                </label>
+                <input
+                  id="recap-end-date"
+                  v-model="recapEndDate"
+                  @input="recapPreset = 'custom'"
+                  type="date"
+                  class="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/40"
+                />
+              </div>
+            </div>
+
+            <!-- Filter Kelas -->
+            <div class="space-y-1.5 w-full xl:w-64">
+              <label for="recap-class-filter" class="block font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
+                Kelas
+              </label>
+              <select
+                id="recap-class-filter"
+                v-model="recapClassFilter"
+                class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/40 cursor-pointer"
+              >
+                <option value="ALL">Semua Kelas ({{ recapClassOptions.length }} kelas)</option>
+                <option v-for="cls in recapClassOptions" :key="cls" :value="cls">
+                  Kelas {{ cls }}
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Strip Ringkasan -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80">
+              <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
+                Kelas
+              </p>
+              <p class="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white mt-0.5 truncate">
+                {{ recapClassFilter === 'ALL' ? `${recapTotals.classCount} Kelas` : `Kelas ${recapClassFilter}` }}
+              </p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80">
+              <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
+                Siswa Melanggar
+              </p>
+              <p class="font-mono font-bold text-lg sm:text-xl text-slate-900 dark:text-white mt-0.5 tabular-nums">
+                {{ recapTotals.studentCount }}
+              </p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80">
+              <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
+                Total Pelanggaran
+              </p>
+              <p class="font-mono font-bold text-lg sm:text-xl text-slate-900 dark:text-white mt-0.5 tabular-nums">
+                {{ recapTotals.totalCases }}
+              </p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900">
+              <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#BE123C] dark:text-rose-300">
+                {{ recapClassFilter === 'ALL' ? 'Total Poin Semua Kelas' : 'Total Poin Kelas' }}
+              </p>
+              <p class="font-mono font-bold text-lg sm:text-xl text-[#BE123C] dark:text-rose-300 mt-0.5 tabular-nums">
+                {{ recapTotals.totalPoints }} Poin
+              </p>
+            </div>
+          </div>
+
+          <!-- Empty State -->
+          <div
+            v-if="recapGroupedByClass.length === 0"
+            class="py-10 px-4 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-dashed border-slate-300 dark:border-slate-700 text-center"
+          >
+            <i class="fa-regular fa-circle-check text-3xl text-emerald-500 mb-2"></i>
+            <p class="text-sm font-bold text-slate-800 dark:text-slate-200">
+              Tidak ada pelanggaran tercatat pada filter ini
+            </p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Periode {{ recapPeriodLabel }} &bull; {{ recapClassFilter === 'ALL' ? 'Semua Kelas' : `Kelas ${recapClassFilter}` }}
+            </p>
+          </div>
+
+          <!-- Daftar Rekap Dikelompokkan per Kelas (Default Tertutup agar Ringkas) -->
+          <div v-else class="space-y-3">
+            <div class="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span>Klik baris kelas untuk melihat rincian siswa &amp; pelanggaran. Cetak/Excel tetap memuat seluruh data hasil filter.</span>
+              <button
+                v-if="recapGroupedByClass.length > 1"
+                type="button"
+                @click="toggleAllRecapClasses"
+                class="font-semibold text-[#0369A1] dark:text-sky-400 hover:underline shrink-0 cursor-pointer"
+              >
+                {{ areAllRecapClassesExpanded ? 'Tutup Semua' : 'Buka Semua' }}
+              </button>
+            </div>
+
+            <div
+              v-for="group in recapGroupedByClass"
+              :key="group.className"
+              class="rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden"
+            >
+              <!-- Header Kelas (Tombol Accordion) -->
+              <button
+                type="button"
+                @click="toggleRecapClass(group.className)"
+                :aria-expanded="isRecapClassExpanded(group.className)"
+                class="w-full px-4 py-3 bg-slate-100/90 hover:bg-slate-200/70 dark:bg-slate-800/90 dark:hover:bg-slate-800 flex flex-wrap items-center justify-between gap-2 text-left transition-colors cursor-pointer"
+                :class="isRecapClassExpanded(group.className) ? 'border-b border-slate-200 dark:border-slate-700' : ''"
+              >
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-display font-bold text-xs sm:text-sm shrink-0">
+                    Kelas {{ group.className }}
+                  </span>
+                  <span class="text-xs text-slate-600 dark:text-slate-300 font-medium truncate">
+                    {{ group.studentCount }} siswa &bull; {{ group.totalCases }} pelanggaran
+                  </span>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <span class="px-3 py-1 rounded-full bg-rose-100 dark:bg-rose-950/70 text-[#BE123C] dark:text-rose-300 border border-rose-200 dark:border-rose-800 font-mono text-xs font-extrabold tabular-nums">
+                    Poin Kelas: {{ group.totalPoints }}
+                  </span>
+                  <span class="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 flex items-center justify-center text-xs">
+                    <i
+                      class="fa-solid fa-chevron-down transition-transform duration-200"
+                      :class="{ 'rotate-180': isRecapClassExpanded(group.className) }"
+                    ></i>
+                  </span>
+                </div>
+              </button>
+
+              <!-- Tabel per Siswa -->
+              <div v-if="isRecapClassExpanded(group.className)" class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[600px]">
+                  <thead>
+                    <tr class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:text-slate-400">
+                      <th class="py-2.5 px-3.5 w-12 text-center">No</th>
+                      <th class="py-2.5 px-3.5 w-52">Nama Siswa</th>
+                      <th class="py-2.5 px-3.5">Jenis Pelanggaran &amp; Tanggal</th>
+                      <th class="py-2.5 px-3.5 w-28 text-right">Poin Anak</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                    <tr
+                      v-for="(stu, sIdx) in group.students"
+                      :key="stu.key"
+                      class="align-top hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                    >
+                      <td class="py-3 px-3.5 text-center font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                        {{ sIdx + 1 }}
+                      </td>
+                      <td class="py-3 px-3.5">
+                        <p class="font-display font-bold text-xs sm:text-sm text-slate-900 dark:text-white leading-snug">
+                          {{ stu.name }}
+                        </p>
+                      </td>
+                      <td class="py-3 px-3.5 space-y-2">
+                        <div
+                          v-for="c in stu.cases"
+                          :key="c.id"
+                          class="p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 space-y-1"
+                        >
+                          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            <span class="font-mono font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                              {{ formatRecapDate(c.dateStr) }}
+                            </span>
+                            <span class="font-mono font-bold text-[#BE123C] dark:text-rose-300 tabular-nums">
+                              +{{ c.points }} poin
+                            </span>
+                          </div>
+                          <ul class="space-y-0.5 text-xs text-slate-700 dark:text-slate-200">
+                            <li
+                              v-for="(item, iIdx) in c.items"
+                              :key="`${c.id}-${iIdx}`"
+                              class="flex items-start justify-between gap-2"
+                            >
+                              <span class="leading-snug">
+                                <span v-if="item.code" class="font-mono text-[11px] font-bold text-[#BE123C] dark:text-rose-300 mr-1">{{ item.code }}</span>
+                                {{ item.label }}
+                              </span>
+                              <span class="font-mono text-[11px] text-slate-500 dark:text-slate-400 shrink-0 tabular-nums">
+                                +{{ item.points }}
+                              </span>
+                            </li>
+                          </ul>
+                        </div>
+                      </td>
+                      <td class="py-3 px-3.5 text-right">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/60 text-[#BE123C] dark:text-rose-300 border border-rose-200 dark:border-rose-800 font-mono text-xs font-extrabold tabular-nums">
+                          {{ stu.totalPoints }} poin
+                        </span>
+                      </td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr class="bg-rose-50/70 dark:bg-rose-950/30 border-t-2 border-rose-200 dark:border-rose-900">
+                      <td colspan="3" class="py-2.5 px-3.5 text-right font-display font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 uppercase tracking-wide">
+                        Total Poin Kelas {{ group.className }}
+                      </td>
+                      <td class="py-2.5 px-3.5 text-right font-mono font-extrabold text-sm text-[#BE123C] dark:text-rose-300 tabular-nums">
+                        {{ group.totalPoints }} poin
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- Baris Bawah: Sebaran Jenjang Kelas + Rekap Aktivitas per Guru BK -->
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 min-w-0 max-w-full">
           <!-- Sebaran per Jenjang Kelas -->
@@ -639,7 +1084,7 @@ import AdminOnlyGuard from '@/components/AdminOnlyGuard.vue'
 import { useAuthStore } from '@/stores/auth'
 import { COUNSELORS, NOTE_CATEGORIES, useChatStore } from '@/stores/chat'
 import { useViolationsStore } from '@/stores/violations'
-import { getPointSeverityMeta } from '@/lib/violationCatalog'
+import { getPointSeverityMeta, getViolationItems } from '@/lib/violationCatalog'
 
 const authStore = useAuthStore()
 const chatStore = useChatStore()
@@ -664,6 +1109,7 @@ const allRecords = computed(() => {
     violation_code: v.violation_code || '',
     violation_label: v.violation_label || v.title || 'Pelanggaran',
     points: Number(v.points) || 0,
+    violation_items: getViolationItems(v),
     category: v.category_name,
     title: `${v.violation_code} - ${v.violation_label} (+${v.points} Poin)`,
     content: v.follow_up || v.description || '',
@@ -1042,9 +1488,15 @@ const violationCategorySummary = computed(() => {
 
   for (const n of filteredNotes.value) {
     if (n.record_type !== 'pelanggaran') continue
-    const target = groups.find((g) => g.id === n.category_id) || groups[3]
-    target.count += 1
-    target.points += Number(n.points) || 0
+    const perCat = new Map()
+    for (const it of (n.violation_items?.length ? n.violation_items : [{ category_id: n.category_id, points: n.points }])) {
+      perCat.set(it.category_id, (perCat.get(it.category_id) || 0) + (Number(it.points) || 0))
+    }
+    for (const [catId, pts] of perCat) {
+      const target = groups.find((g) => g.id === catId) || groups[3]
+      target.count += 1
+      target.points += pts
+    }
   }
 
   return groups.filter((g) => g.id !== 'OTHER' || g.count > 0)
@@ -1058,28 +1510,553 @@ const topViolations = computed(() => {
   const map = new Map()
   for (const n of filteredNotes.value) {
     if (n.record_type !== 'pelanggaran') continue
-    const code = n.violation_code || ''
-    const label = n.violation_label || n.title || 'Pelanggaran'
-    const key = code || label
-    if (!map.has(key)) {
-      map.set(key, {
-        key,
-        code,
-        label,
-        categoryName: n.category_name || 'Tata Tertib Sekolah',
-        count: 0,
-        totalPoints: 0
-      })
+    const items = n.violation_items?.length
+      ? n.violation_items
+      : [{ code: n.violation_code, label: n.violation_label, category_name: n.category_name, points: n.points }]
+    for (const it of items) {
+      const code = it.code || ''
+      const label = it.label || n.title || 'Pelanggaran'
+      const key = code || label
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          code,
+          label,
+          categoryName: it.category_name || 'Tata Tertib Sekolah',
+          count: 0,
+          totalPoints: 0
+        })
+      }
+      const entry = map.get(key)
+      entry.count += 1
+      entry.totalPoints += Number(it.points) || 0
     }
-    const entry = map.get(key)
-    entry.count += 1
-    entry.totalPoints += Number(n.points) || 0
   }
 
   return Array.from(map.values())
     .sort((a, b) => b.count - a.count || b.totalPoints - a.totalPoints)
     .slice(0, 5)
 })
+
+const topViolationStudents = computed(() => {
+  const map = new Map()
+  for (const n of filteredNotes.value) {
+    if (n.record_type !== 'pelanggaran') continue
+    const studentId = n.student_id || ''
+    const name = String(n.student_name || '').trim() || 'Siswa'
+    const className = String(n.student_class || '').trim() || '-'
+    const key = studentId || `${name.toLowerCase()}::${className.toLowerCase()}`
+    if (!map.has(key)) {
+      map.set(key, {
+        key,
+        studentId,
+        name,
+        className,
+        cases: 0,
+        totalPoints: 0
+      })
+    }
+    const entry = map.get(key)
+    entry.cases += 1
+    entry.totalPoints += Number(n.points) || 0
+  }
+
+  return Array.from(map.values())
+    .sort((a, b) => b.totalPoints - a.totalPoints || b.cases - a.cases || a.name.localeCompare(b.name, 'id'))
+    .slice(0, 5)
+})
+
+const topViolationClasses = computed(() => {
+  const map = new Map()
+  for (const n of filteredNotes.value) {
+    if (n.record_type !== 'pelanggaran') continue
+    const className = String(n.student_class || '').trim()
+    if (!className || className === '-') continue
+    const key = className.toUpperCase()
+    if (!map.has(key)) {
+      map.set(key, {
+        key,
+        className,
+        studentSet: new Set(),
+        cases: 0,
+        totalPoints: 0
+      })
+    }
+    const entry = map.get(key)
+    const studentKey = n.student_id || String(n.student_name || '').trim().toLowerCase()
+    if (studentKey) entry.studentSet.add(studentKey)
+    entry.cases += 1
+    entry.totalPoints += Number(n.points) || 0
+  }
+
+  return Array.from(map.values())
+    .map(entry => ({
+      key: entry.key,
+      className: entry.className,
+      studentCount: entry.studentSet.size,
+      cases: entry.cases,
+      totalPoints: entry.totalPoints
+    }))
+    .sort((a, b) => b.studentCount - a.studentCount || b.cases - a.cases || b.totalPoints - a.totalPoints)
+    .slice(0, 5)
+})
+
+// =========================================================================
+// REKAP PELANGGARAN PER KELAS & PERIODE (UNTUK WALI KELAS / ARSIP BK)
+// =========================================================================
+const toDateInputValue = (d) => {
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+const getDefaultRecapRange = (preset = 'this_month') => {
+  const now = new Date()
+  if (preset === 'last_month') {
+    const start = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+    const end = new Date(now.getFullYear(), now.getMonth(), 0)
+    return { start: toDateInputValue(start), end: toDateInputValue(end) }
+  }
+  const start = new Date(now.getFullYear(), now.getMonth(), 1)
+  return { start: toDateInputValue(start), end: toDateInputValue(now) }
+}
+
+const initRecapRange = getDefaultRecapRange('this_month')
+const recapPreset = ref('this_month')
+const recapStartDate = ref(initRecapRange.start)
+const recapEndDate = ref(initRecapRange.end)
+const recapClassFilter = ref('ALL')
+const expandedRecapClasses = ref([])
+
+const isRecapClassExpanded = (className) => {
+  return expandedRecapClasses.value.includes(className)
+}
+
+const toggleRecapClass = (className) => {
+  if (isRecapClassExpanded(className)) {
+    expandedRecapClasses.value = expandedRecapClasses.value.filter((c) => c !== className)
+  } else {
+    expandedRecapClasses.value = [...expandedRecapClasses.value, className]
+  }
+}
+
+const areAllRecapClassesExpanded = computed(() => {
+  if (recapGroupedByClass.value.length === 0) return false
+  return recapGroupedByClass.value.every((g) => expandedRecapClasses.value.includes(g.className))
+})
+
+const toggleAllRecapClasses = () => {
+  if (areAllRecapClassesExpanded.value) {
+    expandedRecapClasses.value = []
+  } else {
+    expandedRecapClasses.value = recapGroupedByClass.value.map((g) => g.className)
+  }
+}
+
+const applyRecapPreset = (preset) => {
+  recapPreset.value = preset
+  if (preset === 'this_month' || preset === 'last_month') {
+    const range = getDefaultRecapRange(preset)
+    recapStartDate.value = range.start
+    recapEndDate.value = range.end
+  }
+}
+
+const formatRecapDate = (val) => {
+  if (!val) return '-'
+  const d = new Date(val)
+  if (Number.isNaN(d.getTime())) return String(val)
+  return d.toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  })
+}
+
+const formatRecapDateLong = (dateStr) => {
+  if (!dateStr) return '-'
+  const parts = String(dateStr).split('-').map(Number)
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return String(dateStr)
+  const d = new Date(parts[0], parts[1] - 1, parts[2])
+  return d.toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  })
+}
+
+const recapPeriodLabel = computed(() => {
+  if (recapStartDate.value && recapEndDate.value) {
+    return `${formatRecapDateLong(recapStartDate.value)} – ${formatRecapDateLong(recapEndDate.value)}`
+  }
+  if (recapStartDate.value) return `Mulai ${formatRecapDateLong(recapStartDate.value)}`
+  if (recapEndDate.value) return `Sampai ${formatRecapDateLong(recapEndDate.value)}`
+  return 'Semua Tanggal'
+})
+
+const recapClassOptions = computed(() => {
+  const set = new Set()
+  for (const v of violationsStore.allViolations) {
+    const cls = String(v.student_class || '').trim()
+    if (cls && cls !== '-') set.add(cls)
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b, 'id', { numeric: true }))
+})
+
+const getNormalizedViolationDate = (v) => {
+  const raw = v.violation_date || v.created_at || ''
+  if (!raw) return ''
+  const s = String(raw).trim()
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10)
+  const d = new Date(s)
+  if (Number.isNaN(d.getTime())) return ''
+  return toDateInputValue(d)
+}
+
+const recapFilteredViolations = computed(() => {
+  const start = recapStartDate.value || ''
+  const end = recapEndDate.value || ''
+  return violationsStore.allViolations.filter((v) => {
+    const cls = String(v.student_class || '').trim()
+    if (recapClassFilter.value !== 'ALL' && cls.toUpperCase() !== recapClassFilter.value.toUpperCase()) {
+      return false
+    }
+    const dStr = getNormalizedViolationDate(v)
+    if (!dStr) return false
+    if (start && dStr < start) return false
+    if (end && dStr > end) return false
+    return true
+  })
+})
+
+const recapGroupedByClass = computed(() => {
+  const classMap = new Map()
+
+  for (const v of recapFilteredViolations.value) {
+    const rawClass = String(v.student_class || '').trim()
+    const className = rawClass && rawClass !== '-' ? rawClass : 'Tanpa Kelas'
+    const classKey = className.toUpperCase()
+
+    if (!classMap.has(classKey)) {
+      classMap.set(classKey, {
+        className,
+        totalPoints: 0,
+        totalCases: 0,
+        studentsMap: new Map()
+      })
+    }
+
+    const classEntry = classMap.get(classKey)
+    const studentName = String(v.student_name || 'Siswa').trim()
+    const studentKey = v.student_id || `${studentName.toLowerCase()}__${classKey}`
+
+    if (!classEntry.studentsMap.has(studentKey)) {
+      classEntry.studentsMap.set(studentKey, {
+        key: studentKey,
+        studentId: v.student_id || null,
+        name: studentName,
+        totalPoints: 0,
+        cases: []
+      })
+    }
+
+    const stuEntry = classEntry.studentsMap.get(studentKey)
+    const items = getViolationItems(v).map((item) => ({
+      code: item.code || '',
+      label: item.label || v.violation_label || 'Pelanggaran',
+      points: Number(item.points) || 0
+    }))
+    const casePoints = Number(v.points) || items.reduce((sum, item) => sum + item.points, 0)
+
+    stuEntry.cases.push({
+      id: v.id,
+      dateStr: v.violation_date || v.created_at || '',
+      sortDate: getNormalizedViolationDate(v),
+      items: items.length > 0 ? items : [{ code: v.violation_code || '', label: v.violation_label || 'Pelanggaran', points: casePoints }],
+      points: casePoints,
+      followUp: v.follow_up || ''
+    })
+    stuEntry.totalPoints += casePoints
+    classEntry.totalPoints += casePoints
+    classEntry.totalCases += 1
+  }
+
+  return Array.from(classMap.values())
+    .map((entry) => {
+      const students = Array.from(entry.studentsMap.values())
+        .map((stu) => ({
+          ...stu,
+          cases: stu.cases.sort((a, b) => (a.sortDate || '').localeCompare(b.sortDate || ''))
+        }))
+        .sort((a, b) => b.totalPoints - a.totalPoints || a.name.localeCompare(b.name, 'id'))
+
+      return {
+        className: entry.className,
+        totalPoints: entry.totalPoints,
+        totalCases: entry.totalCases,
+        studentCount: students.length,
+        students
+      }
+    })
+    .sort((a, b) => a.className.localeCompare(b.className, 'id', { numeric: true }))
+})
+
+const recapTotals = computed(() => {
+  let studentCount = 0
+  let totalCases = 0
+  let totalPoints = 0
+  for (const g of recapGroupedByClass.value) {
+    studentCount += g.studentCount
+    totalCases += g.totalCases
+    totalPoints += g.totalPoints
+  }
+  return {
+    classCount: recapGroupedByClass.value.length,
+    studentCount,
+    totalCases,
+    totalPoints
+  }
+})
+
+const exportClassViolationRecapExcel = () => {
+  if (recapGroupedByClass.value.length === 0) return
+
+  const rows = [
+    ['REKAPITULASI PELANGGARAN SISWA PER KELAS'],
+    [`Periode: ${recapPeriodLabel.value}`],
+    [`Kelas: ${recapClassFilter.value === 'ALL' ? 'Semua Kelas' : `Kelas ${recapClassFilter.value}`}`],
+    [],
+    ['Kelas', 'No', 'Nama Siswa', 'Tanggal', 'Jenis Pelanggaran', 'Poin Pelanggaran', 'Total Poin Siswa', 'Total Poin Kelas']
+  ]
+
+  for (const group of recapGroupedByClass.value) {
+    group.students.forEach((stu, idx) => {
+      stu.cases.forEach((c, cIdx) => {
+        const itemsText = c.items
+          .map((item) => `${item.code ? `${item.code} - ` : ''}${item.label} (+${item.points})`)
+          .join('; ')
+        rows.push([
+          `Kelas ${group.className}`,
+          cIdx === 0 ? idx + 1 : '',
+          cIdx === 0 ? stu.name : '',
+          formatRecapDate(c.dateStr),
+          itemsText,
+          c.points,
+          cIdx === 0 ? stu.totalPoints : '',
+          cIdx === 0 && idx === 0 ? group.totalPoints : ''
+        ])
+      })
+    })
+    rows.push([
+      `TOTAL KELAS ${group.className}`,
+      '',
+      `${group.studentCount} siswa`,
+      '',
+      `${group.totalCases} pelanggaran`,
+      group.totalPoints,
+      group.totalPoints,
+      group.totalPoints
+    ])
+    rows.push([])
+  }
+
+  const ws = XLSX.utils.aoa_to_sheet(rows)
+  ws['!cols'] = [
+    { wch: 16 },
+    { wch: 6 },
+    { wch: 28 },
+    { wch: 14 },
+    { wch: 48 },
+    { wch: 14 },
+    { wch: 16 },
+    { wch: 16 }
+  ]
+
+  const wb = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(wb, ws, 'Rekap Pelanggaran')
+  const safeClass = recapClassFilter.value === 'ALL' ? 'Semua_Kelas' : `Kelas_${recapClassFilter.value.replace(/\s+/g, '_')}`
+  XLSX.writeFile(wb, `Rekap_Pelanggaran_${safeClass}_${recapStartDate.value || 'awal'}_sd_${recapEndDate.value || 'akhir'}.xlsx`)
+}
+
+const printClassViolationRecap = () => {
+  if (recapGroupedByClass.value.length === 0) return
+
+  const w = window.open('', '_blank', 'width=960,height=780')
+  if (!w) {
+    alert('Izinkan pop-up browser untuk mencetak rekap pelanggaran kelas.')
+    return
+  }
+
+  const printedAt = new Date().toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  })
+  const classLabel = recapClassFilter.value === 'ALL'
+    ? `Semua Kelas (${recapTotals.value.classCount} Kelas)`
+    : `Kelas ${recapClassFilter.value}`
+
+  const classSectionsHtml = recapGroupedByClass.value
+    .map((group) => {
+      const rowsHtml = group.students
+        .map((stu, idx) => {
+          const casesHtml = stu.cases
+            .map((c) => {
+              const itemsHtml = c.items
+                .map((item) => {
+                  const codePrefix = item.code ? `<strong>${escapeHtml(item.code)}</strong> ` : ''
+                  return `<div class="viol-item"><span>${codePrefix}${escapeHtml(item.label)}</span><span class="pts">+${item.points}</span></div>`
+                })
+                .join('')
+              return `
+                <div class="case-box">
+                  <div class="case-meta">
+                    <span>${escapeHtml(formatRecapDate(c.dateStr))}</span>
+                    <span class="case-pts">+${c.points} poin</span>
+                  </div>
+                  ${itemsHtml}
+                </div>
+              `
+            })
+            .join('')
+
+          return `
+            <tr>
+              <td class="num">${idx + 1}</td>
+              <td class="stu-name">${escapeHtml(stu.name)}</td>
+              <td>${casesHtml}</td>
+              <td class="stu-total">${stu.totalPoints} poin</td>
+            </tr>
+          `
+        })
+        .join('')
+
+      return `
+        <div class="class-block">
+          <div class="class-header">
+            <div class="class-title">Kelas ${escapeHtml(group.className)}</div>
+            <div class="class-meta">${group.studentCount} siswa &bull; ${group.totalCases} pelanggaran &bull; <strong>Total Poin Kelas: ${group.totalPoints}</strong></div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:36px;text-align:center;">No</th>
+                <th style="width:190px;">Nama Siswa</th>
+                <th>Jenis Pelanggaran &amp; Tanggal</th>
+                <th style="width:92px;text-align:right;">Poin Anak</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="3" style="text-align:right;font-weight:700;text-transform:uppercase;">Total Poin Kelas ${escapeHtml(group.className)}</td>
+                <td class="class-total">${group.totalPoints} poin</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      `
+    })
+    .join('')
+
+  const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Rekap Pelanggaran ${escapeHtml(classLabel)}</title>
+  <style>
+    @page { size: A4 portrait; margin: 14mm; }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; margin: 0; font-size: 11px; line-height: 1.4; }
+    .kop { border-bottom: 2.5px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+    .kop h1 { font-size: 17px; margin: 0 0 3px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .kop .sub { font-size: 11px; color: #475569; margin: 0; }
+    .kop .date { font-size: 10px; color: #475569; text-align: right; white-space: nowrap; }
+    .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+    .sum-card { border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; background: #f8fafc; }
+    .sum-card.highlight { background: #fff1f2; border-color: #fda4af; }
+    .sum-label { font-size: 9px; text-transform: uppercase; color: #64748b; font-weight: 700; letter-spacing: 0.4px; }
+    .sum-val { font-size: 14px; font-weight: 700; color: #0f172a; margin-top: 2px; }
+    .sum-card.highlight .sum-val { color: #be123c; }
+    .class-block { margin-bottom: 18px; page-break-inside: avoid; }
+    .class-header { display: flex; justify-content: space-between; align-items: center; background: #0f172a; color: #ffffff; padding: 6px 10px; border-radius: 6px 6px 0 0; }
+    .class-title { font-size: 12px; font-weight: 700; }
+    .class-meta { font-size: 10px; color: #e2e8f0; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; vertical-align: top; }
+    thead th { background: #f1f5f9; font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px; color: #334155; }
+    td.num { text-align: center; font-weight: 600; color: #475569; }
+    td.stu-name { font-weight: 700; font-size: 11px; color: #0f172a; }
+    td.stu-total { text-align: right; font-weight: 700; color: #be123c; white-space: nowrap; }
+    .case-box { margin-bottom: 5px; padding-bottom: 5px; border-bottom: 1px dashed #e2e8f0; }
+    .case-box:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+    .case-meta { display: flex; justify-content: space-between; font-size: 9.5px; color: #475569; font-weight: 700; margin-bottom: 2px; }
+    .case-pts { color: #be123c; }
+    .viol-item { display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; }
+    .viol-item .pts { color: #64748b; white-space: nowrap; }
+    tfoot td { background: #fff1f2; border-top: 2px solid #fda4af; }
+    .class-total { text-align: right; font-weight: 800; color: #be123c; font-size: 11.5px; white-space: nowrap; }
+    .signs { margin-top: 28px; display: flex; justify-content: space-between; page-break-inside: avoid; }
+    .sign-box { width: 210px; text-align: center; font-size: 11px; }
+    .sign-line { margin-top: 56px; border-top: 1px solid #0f172a; padding-top: 4px; font-weight: 700; }
+    @media print { .class-header, .sum-card, tfoot td, thead th { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+  </style>
+</head>
+<body>
+  <div class="kop">
+    <div>
+      <h1>Rekapitulasi Pelanggaran Siswa</h1>
+      <p class="sub">Bimbingan &amp; Konseling SMA Negeri 2 Ngawi (HaloBK)</p>
+      <p class="sub"><strong>Kelas:</strong> ${escapeHtml(classLabel)} &nbsp;|&nbsp; <strong>Periode:</strong> ${escapeHtml(recapPeriodLabel.value)}</p>
+    </div>
+    <div class="date">Dicetak pada:<br/><strong>${escapeHtml(printedAt)}</strong></div>
+  </div>
+
+  <div class="summary">
+    <div class="sum-card">
+      <div class="sum-label">Kelas</div>
+      <div class="sum-val">${escapeHtml(recapClassFilter.value === 'ALL' ? `${recapTotals.value.classCount} Kelas` : `Kelas ${recapClassFilter.value}`)}</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">Siswa Melanggar</div>
+      <div class="sum-val">${recapTotals.value.studentCount}</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">Total Pelanggaran</div>
+      <div class="sum-val">${recapTotals.value.totalCases}</div>
+    </div>
+    <div class="sum-card highlight">
+      <div class="sum-label">${recapClassFilter.value === 'ALL' ? 'Total Poin Semua' : 'Total Poin Kelas'}</div>
+      <div class="sum-val">${recapTotals.value.totalPoints} Poin</div>
+    </div>
+  </div>
+
+  ${classSectionsHtml}
+
+  <div class="signs">
+    <div class="sign-box">
+      <div>Mengetahui,<br/>Wali Kelas ${escapeHtml(recapClassFilter.value === 'ALL' ? '................' : recapClassFilter.value)}</div>
+      <div class="sign-line">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</div>
+    </div>
+    <div class="sign-box">
+      <div>Ngawi, ${escapeHtml(printedAt)}<br/>Guru BK</div>
+      <div class="sign-line">${escapeHtml(authStore.userName || 'Guru BK')}</div>
+    </div>
+  </div>
+
+  <script>
+    window.onload = function() { window.print(); };
+  <\/script>
+</body>
+</html>`
+
+  w.document.open()
+  w.document.write(html)
+  w.document.close()
+}
 
 const destroyCharts = () => {
   if (monthlyChartInstance) {
@@ -1709,6 +2686,11 @@ onMounted(async () => {
   window.addEventListener('click', closeDropdowns)
   if (authStore.userRole === 'admin') {
     await refreshData()
+  }
+  if (window.location.hash === '#rekap-pelanggaran-kelas') {
+    await nextTick()
+    const el = document.getElementById('rekap-pelanggaran-kelas')
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 })
 

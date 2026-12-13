@@ -7,11 +7,19 @@ export const useViolationsStore = defineStore('violations', () => {
   const allViolations = ref([])
   const isLoading = ref(false)
   const loadError = ref('')
+  const VIOLATION_COLS = 'id, student_id, student_name, student_class, student_nisn, student_nis, counselor_name, category_id, category_name, subcategory_id, subcategory_name, violation_code, violation_label, points, violation_items, violation_date, description, follow_up, photo_evidence_url, photo_statement_url, created_at'
+  const CACHE_TTL_MS = 2 * 60 * 1000
+  let lastFetchedAt = 0
 
-  async function fetchAllViolations() {
+  async function fetchAllViolations(options = {}) {
+    const force = Boolean(options?.force)
     if (!isSupabaseConfigured || !supabase) {
       allViolations.value = []
       return []
+    }
+
+    if (!force && allViolations.value.length > 0 && Date.now() - lastFetchedAt < CACHE_TTL_MS) {
+      return allViolations.value
     }
 
     isLoading.value = true
@@ -19,12 +27,13 @@ export const useViolationsStore = defineStore('violations', () => {
     try {
       const { data, error } = await supabase
         .from('student_violations')
-        .select('*')
+        .select(VIOLATION_COLS)
         .order('violation_date', { ascending: false })
         .order('created_at', { ascending: false })
 
       if (error) throw error
       allViolations.value = data || []
+      lastFetchedAt = Date.now()
       return allViolations.value
     } catch (err) {
       loadError.value = err.message || 'Gagal memuat data pelanggaran siswa'
@@ -33,6 +42,13 @@ export const useViolationsStore = defineStore('violations', () => {
     } finally {
       isLoading.value = false
     }
+  }
+
+  // Satu input bisa menghasilkan beberapa kasus yang berbagi foto lampiran yang sama
+  function isPhotoUsedElsewhere(url, excludeId) {
+    return allViolations.value.some(
+      (v) => v.id !== excludeId && (v.photo_evidence_url === url || v.photo_statement_url === url)
+    )
   }
 
   async function createViolation(payload) {
@@ -55,6 +71,7 @@ export const useViolationsStore = defineStore('violations', () => {
         violation_code: payload.violation_code,
         violation_label: payload.violation_label,
         points: Number(payload.points) || 0,
+        violation_items: payload.violation_items || null,
         violation_date: payload.violation_date || new Date().toISOString().slice(0, 10),
         description: payload.description || null,
         follow_up: payload.follow_up,
@@ -91,6 +108,7 @@ export const useViolationsStore = defineStore('violations', () => {
         violation_code: payload.violation_code,
         violation_label: payload.violation_label,
         points: Number(payload.points) || 0,
+        violation_items: payload.violation_items || null,
         violation_date: payload.violation_date,
         description: payload.description || null,
         follow_up: payload.follow_up,
@@ -110,10 +128,10 @@ export const useViolationsStore = defineStore('violations', () => {
 
       if (error) throw error
 
-      if (existing?.photo_evidence_url && existing.photo_evidence_url !== updates.photo_evidence_url) {
+      if (existing?.photo_evidence_url && existing.photo_evidence_url !== updates.photo_evidence_url && !isPhotoUsedElsewhere(existing.photo_evidence_url, id)) {
         await deleteCloudinaryAsset({ imageUrl: existing.photo_evidence_url })
       }
-      if (existing?.photo_statement_url && existing.photo_statement_url !== updates.photo_statement_url) {
+      if (existing?.photo_statement_url && existing.photo_statement_url !== updates.photo_statement_url && !isPhotoUsedElsewhere(existing.photo_statement_url, id)) {
         await deleteCloudinaryAsset({ imageUrl: existing.photo_statement_url })
       }
 
@@ -140,10 +158,10 @@ export const useViolationsStore = defineStore('violations', () => {
 
       if (error) throw error
 
-      if (existing?.photo_evidence_url) {
+      if (existing?.photo_evidence_url && !isPhotoUsedElsewhere(existing.photo_evidence_url, id)) {
         await deleteCloudinaryAsset({ imageUrl: existing.photo_evidence_url })
       }
-      if (existing?.photo_statement_url) {
+      if (existing?.photo_statement_url && !isPhotoUsedElsewhere(existing.photo_statement_url, id)) {
         await deleteCloudinaryAsset({ imageUrl: existing.photo_statement_url })
       }
 

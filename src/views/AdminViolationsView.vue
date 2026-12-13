@@ -29,14 +29,25 @@
               </div>
             </div>
 
-            <button
-              type="button"
-              @click="openNewViolationForm()"
-              class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs xl:text-sm shadow-2xs transition-all cursor-pointer flex items-center gap-1.5 shrink-0 active:scale-95"
-            >
-              <i class="fa-solid fa-plus text-xs"></i>
-              <span>Catat</span>
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <router-link
+                to="/admin/layanan-bk#rekap-pelanggaran-kelas"
+                title="Buka Rekap Pelanggaran per Kelas"
+                class="px-2.5 py-2 rounded-xl bg-white hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-xs xl:text-sm shadow-2xs transition-all inline-flex items-center gap-1.5 shrink-0"
+              >
+                <i class="fa-solid fa-file-lines text-xs text-rose-600 dark:text-rose-400"></i>
+                <span class="hidden sm:inline">Rekap</span>
+              </router-link>
+
+              <button
+                type="button"
+                @click="openNewViolationForm()"
+                class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs xl:text-sm shadow-2xs transition-all cursor-pointer flex items-center gap-1.5 shrink-0 active:scale-95"
+              >
+                <i class="fa-solid fa-plus text-xs"></i>
+                <span>Catat</span>
+              </button>
+            </div>
           </div>
 
           <!-- Search -->
@@ -53,7 +64,7 @@
           <!-- Filter Kelas -->
           <div class="flex items-center flex-wrap gap-1.5 text-xs font-semibold pt-0.5">
             <button
-              v-for="grade in ['ALL', 'X', 'XI', 'XII']"
+              v-for="grade in availableGradeFilters"
               :key="grade"
               type="button"
               @click="selectedGradeFilter = grade"
@@ -354,35 +365,47 @@
                       2. Jenis Pelanggaran <span class="text-rose-500">*</span>
                     </label>
                     <span
-                      v-if="selectedCatalogItem"
-                      class="px-3.5 py-1 rounded-full text-xs sm:text-sm font-extrabold border"
-                      :class="getPointSeverityMeta(selectedCatalogItem.points).badge"
+                      v-if="selectedCatalogItems.length"
+                      class="px-3.5 py-1 rounded-full text-xs sm:text-sm font-extrabold border bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800"
                     >
-                      +{{ selectedCatalogItem.points }} Poin ({{ getPointSeverityMeta(selectedCatalogItem.points).label }})
+                      {{ selectedCatalogItems.length }} dipilih &bull; +{{ selectedTotalPoints }} Poin
                     </span>
                   </div>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 -mt-2">
+                    Satu kejadian bisa memuat beberapa jenis pelanggaran (misal bolos sekaligus merokok). Semuanya dicatat dalam satu kasus.
+                  </p>
 
                   <!-- Pelanggaran Terpilih -->
-                  <div v-if="selectedCatalogItem" class="p-4 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 flex items-start justify-between gap-3">
-                    <div class="min-w-0">
-                      <p class="text-xs font-bold text-rose-700 dark:text-rose-300">
-                        {{ selectedCatalogItem.categoryId }}. {{ selectedCatalogItem.categoryName }} &bull; {{ selectedCatalogItem.subcategoryName }}
-                      </p>
-                      <p class="text-base font-bold text-slate-900 dark:text-white mt-1">
-                        {{ selectedCatalogItem.code }} — {{ selectedCatalogItem.label }}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      @click="form.violation_code = ''"
-                      class="text-sm font-bold text-rose-600 hover:underline shrink-0 cursor-pointer"
+                  <div v-if="selectedCatalogItems.length" class="space-y-2">
+                    <div
+                      v-for="sel in selectedCatalogItems"
+                      :key="sel.code"
+                      class="p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 flex items-start justify-between gap-3"
                     >
-                      Ubah
-                    </button>
+                      <div class="min-w-0">
+                        <p class="text-xs font-bold text-rose-700 dark:text-rose-300">
+                          {{ sel.categoryId }}. {{ sel.categoryName }} &bull; {{ sel.subcategoryName }}
+                        </p>
+                        <p class="text-sm sm:text-base font-bold text-slate-900 dark:text-white mt-0.5">
+                          {{ sel.code }} — {{ sel.label }}
+                        </p>
+                      </div>
+                      <div class="flex items-center gap-2 shrink-0">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold border" :class="getPointSeverityMeta(sel.points).badge">+{{ sel.points }}</span>
+                        <button
+                          type="button"
+                          @click="toggleViolationCode(sel.code)"
+                          class="w-7 h-7 rounded-lg text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-900/40 flex items-center justify-center cursor-pointer"
+                          title="Hapus dari pilihan"
+                        >
+                          <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                      </div>
+                    </div>
                   </div>
 
                   <!-- Pemilih Jenis Pelanggaran -->
-                  <div v-else class="space-y-3.5">
+                  <div class="space-y-3.5">
                     <div class="flex flex-wrap items-center gap-2">
                       <button
                         v-for="cat in [{ id: 'ALL', name: 'Semua' }, ...VIOLATION_CATEGORIES]"
@@ -416,9 +439,16 @@
                         v-for="item in filteredCatalogItems"
                         :key="item.code"
                         type="button"
-                        @click="form.violation_code = item.code"
+                        @click="toggleViolationCode(item.code)"
                         class="w-full px-4 py-3 text-left hover:bg-rose-50/60 dark:hover:bg-slate-800 flex items-center justify-between gap-3 cursor-pointer"
+                        :class="form.violation_codes.includes(item.code) ? 'bg-rose-50/80 dark:bg-rose-950/30' : ''"
                       >
+                        <span
+                          class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 text-[10px]"
+                          :class="form.violation_codes.includes(item.code) ? 'bg-rose-600 border-rose-600 text-white' : 'border-slate-300 dark:border-slate-600 text-transparent'"
+                        >
+                          <i class="fa-solid fa-check"></i>
+                        </span>
                         <div class="min-w-0 flex-1">
                           <p class="text-xs font-semibold text-slate-400">
                             {{ item.categoryId }}. {{ item.categoryName }} &bull; {{ item.subcategoryName }}
@@ -585,20 +615,24 @@
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="space-y-1 min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-md font-mono text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                      {{ item.category_id }}. {{ item.category_name }} &bull; {{ item.subcategory_name }}
+                    <span class="px-2.5 py-0.5 rounded-md font-mono text-[10px] font-bold border tabular-nums" :class="getPointSeverityMeta(item.points).badge">
+                      Total +{{ item.points }} Poin ({{ getPointSeverityMeta(item.points).label }})
                     </span>
-                    <span
-                      class="px-2.5 py-0.5 rounded-md font-mono text-[10px] font-bold border tabular-nums"
-                      :class="getPointSeverityMeta(item.points).badge"
-                    >
-                      +{{ item.points }} Poin ({{ getPointSeverityMeta(item.points).label }})
+                    <span v-if="getViolationItems(item).length > 1" class="px-2.5 py-0.5 rounded-md font-mono text-[10px] font-bold bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">
+                      {{ getViolationItems(item).length }} Jenis Pelanggaran
                     </span>
                   </div>
-                  <h3 class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white pt-0.5">
-                    <span class="font-mono text-rose-600 dark:text-rose-400 mr-1.5">{{ item.violation_code }}</span>
-                    {{ item.violation_label }}
-                  </h3>
+                  <ul class="space-y-1.5 pt-0.5">
+                    <li v-for="vi in getViolationItems(item)" :key="vi.code" class="flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <p class="font-mono text-[10px] text-slate-400">{{ vi.category_id }}. {{ vi.category_name }} &bull; {{ vi.subcategory_name }}</p>
+                        <h3 class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                          <span class="font-mono text-rose-600 dark:text-rose-400 mr-1.5">{{ vi.code }}</span>{{ vi.label }}
+                        </h3>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold border tabular-nums shrink-0" :class="getPointSeverityMeta(vi.points).badge">+{{ vi.points }}</span>
+                    </li>
+                  </ul>
                   <p class="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                     <i class="fa-regular fa-calendar mr-1"></i>{{ formatDate(item.violation_date || item.created_at) }}
                     &nbsp;&bull;&nbsp;
@@ -733,7 +767,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import PublicNavbar from '@/components/PublicNavbar.vue'
 import AdminOnlyGuard from '@/components/AdminOnlyGuard.vue'
 import Toast from '@/components/Toast.vue'
@@ -750,7 +784,8 @@ import {
   VIOLATION_CATEGORIES,
   FLAT_VIOLATION_ITEMS,
   FOLLOW_UP_PRESETS,
-  getPointSeverityMeta
+  getPointSeverityMeta,
+  getViolationItems
 } from '@/lib/violationCatalog'
 
 const authStore = useAuthStore()
@@ -779,7 +814,7 @@ const catalogSearchQuery = ref('')
 
 const form = ref({
   student_id: '',
-  violation_code: '',
+  violation_codes: [],
   violation_date: new Date().toISOString().slice(0, 10),
   counselor_name: COUNSELORS[0] || 'Guru BK SMADA',
   follow_up: '',
@@ -818,7 +853,7 @@ async function fetchActiveStudents() {
 const studentsWithViolations = computed(() => {
   const map = new Map()
   for (const v of violationsStore.allViolations) {
-    if (selectedCategoryFilter.value !== 'ALL' && v.category_id !== selectedCategoryFilter.value) {
+    if (selectedCategoryFilter.value !== 'ALL' && !getViolationItems(v).some((i) => i.category_id === selectedCategoryFilter.value)) {
       continue
     }
     if (!map.has(v.student_id)) {
@@ -837,6 +872,24 @@ const studentsWithViolations = computed(() => {
     entry.totalPoints += Number(v.points) || 0
   }
   return Array.from(map.values()).sort((a, b) => b.totalPoints - a.totalPoints)
+})
+
+// Hanya tampilkan jenjang kelas yang benar-benar memiliki anggota
+const availableGradeFilters = computed(() => {
+  const present = new Set()
+  for (const s of studentsWithViolations.value) {
+    const cls = String(s.kelas || '').trim().toUpperCase()
+    if (cls.startsWith('XII')) present.add('XII')
+    else if (cls.startsWith('XI')) present.add('XI')
+    else if (cls.startsWith('X')) present.add('X')
+  }
+  return ['ALL', ...['X', 'XI', 'XII'].filter((g) => present.has(g))]
+})
+
+watch(availableGradeFilters, (grades) => {
+  if (selectedGradeFilter.value !== 'ALL' && !grades.includes(selectedGradeFilter.value)) {
+    selectedGradeFilter.value = 'ALL'
+  }
 })
 
 const filteredStudents = computed(() => {
@@ -883,10 +936,20 @@ const formSelectedStudent = computed(() => {
   )
 })
 
-const selectedCatalogItem = computed(() => {
-  if (!form.value.violation_code) return null
-  return FLAT_VIOLATION_ITEMS.find((i) => i.code === form.value.violation_code) || null
-})
+const selectedCatalogItems = computed(() =>
+  form.value.violation_codes
+    .map((code) => FLAT_VIOLATION_ITEMS.find((i) => i.code === code))
+    .filter(Boolean)
+)
+
+const selectedTotalPoints = computed(() =>
+  selectedCatalogItems.value.reduce((sum, i) => sum + (Number(i.points) || 0), 0)
+)
+
+function toggleViolationCode(code) {
+  const list = form.value.violation_codes
+  form.value.violation_codes = list.includes(code) ? list.filter((c) => c !== code) : [...list, code]
+}
 
 const filteredCatalogItems = computed(() => {
   const q = catalogSearchQuery.value.trim().toLowerCase()
@@ -912,7 +975,7 @@ function openNewViolationForm(presetStudent = null) {
   editingViolationId.value = null
   form.value = {
     student_id: presetStudent?.id || '',
-    violation_code: '',
+    violation_codes: [],
     violation_date: new Date().toISOString().slice(0, 10),
     counselor_name: authStore.userName && COUNSELORS.includes(authStore.userName)
       ? authStore.userName
@@ -933,7 +996,7 @@ function openEditViolationForm(item) {
   editingViolationId.value = item.id
   form.value = {
     student_id: item.student_id,
-    violation_code: item.violation_code,
+    violation_codes: getViolationItems(item).map((i) => i.code),
     violation_date: item.violation_date || new Date(item.created_at).toISOString().slice(0, 10),
     counselor_name: item.counselor_name || COUNSELORS[0] || 'Guru BK SMADA',
     follow_up: item.follow_up || '',
@@ -1020,8 +1083,8 @@ async function handleSubmit() {
     toast.value?.show('Silakan pilih siswa aktif terlebih dahulu', 'error')
     return
   }
-  if (!selectedCatalogItem.value) {
-    toast.value?.show('Silakan pilih jenis pelanggaran dari daftar', 'error')
+  if (!selectedCatalogItems.value.length) {
+    toast.value?.show('Silakan pilih minimal satu jenis pelanggaran dari daftar', 'error')
     return
   }
   if (!form.value.follow_up.trim()) {
@@ -1030,33 +1093,45 @@ async function handleSubmit() {
   }
 
   isSubmitting.value = true
-  const cat = selectedCatalogItem.value
   const student = formSelectedStudent.value
 
-  const payload = {
-    student_id: student.id,
-    student_name: student.nama,
-    student_class: student.kelas || null,
-    student_nisn: student.nisn || null,
-    student_nis: student.nis || null,
-    counselor_name: form.value.counselor_name,
-    category_id: cat.categoryId,
-    category_name: cat.categoryName,
-    subcategory_id: cat.subcategoryId,
-    subcategory_name: cat.subcategoryName,
-    violation_code: cat.code,
-    violation_label: cat.label,
-    points: cat.points,
-    violation_date: form.value.violation_date,
-    description: form.value.description.trim() || null,
-    follow_up: form.value.follow_up.trim(),
-    photo_evidence_url: form.value.photo_evidence_url || null,
-    photo_statement_url: form.value.photo_statement_url || null
+  const buildPayload = () => {
+    const items = selectedCatalogItems.value
+    const first = items[0]
+    return {
+      student_id: student.id,
+      student_name: student.nama,
+      student_class: student.kelas || null,
+      student_nisn: student.nisn || null,
+      student_nis: student.nis || null,
+      counselor_name: form.value.counselor_name,
+      category_id: first.categoryId,
+      category_name: first.categoryName,
+      subcategory_id: first.subcategoryId,
+      subcategory_name: first.subcategoryName,
+      violation_code: first.code,
+      violation_label: items.length > 1 ? items.map((i) => i.label).join('; ') : first.label,
+      points: items.reduce((sum, i) => sum + (Number(i.points) || 0), 0),
+      violation_items: items.map((i) => ({
+        code: i.code,
+        label: i.label,
+        points: i.points,
+        category_id: i.categoryId,
+        category_name: i.categoryName,
+        subcategory_id: i.subcategoryId,
+        subcategory_name: i.subcategoryName
+      })),
+      violation_date: form.value.violation_date,
+      description: form.value.description.trim() || null,
+      follow_up: form.value.follow_up.trim(),
+      photo_evidence_url: form.value.photo_evidence_url || null,
+      photo_statement_url: form.value.photo_statement_url || null
+    }
   }
 
   const res = editingViolationId.value
-    ? await violationsStore.updateViolation(editingViolationId.value, payload)
-    : await violationsStore.createViolation(payload)
+    ? await violationsStore.updateViolation(editingViolationId.value, buildPayload())
+    : await violationsStore.createViolation(buildPayload())
 
   isSubmitting.value = false
 

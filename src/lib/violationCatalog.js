@@ -187,3 +187,24 @@ export function getPointSeverityMeta(points) {
     badge: 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800'
   }
 }
+
+// Satu kejadian bisa memuat beberapa jenis pelanggaran (kolom violation_items berisi daftar item).
+// Data lama tanpa violation_items dianggap kejadian dengan satu pelanggaran.
+export function getViolationItems(record) {
+  if (!record) return []
+  if (Array.isArray(record.violation_items) && record.violation_items.length > 0) {
+    return record.violation_items
+  }
+  if (!record.violation_code) return []
+  return [
+    {
+      code: record.violation_code,
+      label: record.violation_label,
+      points: Number(record.points) || 0,
+      category_id: record.category_id,
+      category_name: record.category_name,
+      subcategory_id: record.subcategory_id,
+      subcategory_name: record.subcategory_name
+    }
+  ]
+}
