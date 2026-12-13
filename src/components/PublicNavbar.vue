@@ -21,6 +21,37 @@ const isEligibleModalOpen = ref(false)
 
 const isGuruOrAdmin = computed(() => authStore.userRole === 'admin' || authStore.userRole === 'guru')
 
+const userInitial = computed(() => {
+  return authStore.userName ? authStore.userName.trim().charAt(0).toUpperCase() : 'U'
+})
+
+const userRoleLabel = computed(() => {
+  if (authStore.userRole === 'admin') return 'Administrator BK'
+  if (authStore.userRole === 'guru') return 'Guru BK'
+  return authStore.currentUser?.kelas ? `Siswa ${authStore.currentUser.kelas}` : 'Siswa'
+})
+
+const settingsSummary = computed(() => {
+  const parts = []
+  if (prefs.fontScale !== 'md') parts.push(prefs.fontScaleLabel)
+  if (prefs.dyslexiaMode) parts.push('Disleksia')
+  parts.push(prefs.isDark ? 'Gelap' : 'Terang')
+  return parts.join(', ')
+})
+
+const fontOptions = [
+  { value: 'sm', label: 'Kecil', preview: 'A', sizeClass: 'text-xs' },
+  { value: 'md', label: 'Normal', preview: 'A', sizeClass: 'text-sm' },
+  { value: 'lg', label: 'Besar', preview: 'A', sizeClass: 'text-base' }
+]
+
+const isMobileSettingsOpen = ref(false)
+
+async function handleMobileLogout() {
+  isMobileMenuOpen.value = false
+  await authStore.logout()
+}
+
 function handleWindowScroll() {
   isScrolled.value = window.scrollY > 8
 }
@@ -731,16 +762,18 @@ function handleMobileHaloBKClick() {
         </template>
       </nav>
 
-      <!-- AKSI KANAN NAVBAR (Rapi: 1 Tombol Akun/Pengaturan + Login tamu + Hamburger) -->
+      <!-- AKSI KANAN NAVBAR (Desktop: Akun/Pengaturan + Login tamu | Mobile: Bersih hanya tombol menu) -->
       <div class="flex items-center gap-2 shrink-0">
-        <!-- Menu Akun, Pengaturan Aksesibilitas & Tema -->
-        <AccountSettingsMenu />
+        <!-- Menu Akun, Pengaturan Aksesibilitas & Tema (Khusus Desktop; di Mobile masuk ke dalam Drawer) -->
+        <div class="hidden lg:block">
+          <AccountSettingsMenu />
+        </div>
 
-        <!-- Tombol Masuk / Login (Jika Belum Login) -->
+        <!-- Tombol Masuk / Login (Jika Belum Login - Desktop) -->
         <router-link
           v-if="!authStore.isLoggedIn"
           to="/login"
-          class="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white text-sm font-semibold shadow-xs transition-colors duration-150 min-h-[44px]"
+          class="hidden lg:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white text-sm font-semibold shadow-xs transition-colors duration-150 min-h-[44px]"
           title="Masuk sebagai Guru BK atau Pengunjung"
         >
           <i class="fa-solid fa-arrow-right-to-bracket text-sm" aria-hidden="true"></i>
@@ -782,24 +815,58 @@ function handleMobileHaloBKClick() {
           aria-label="Menu Navigasi Seluler"
           class="w-[90vw] max-w-[340px] bg-white dark:bg-slate-900 h-full border-l border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col justify-between shadow-2xl overflow-y-auto overflow-x-hidden box-border"
         >
-          <div class="space-y-5">
+          <div class="space-y-4">
             <!-- Header Drawer -->
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
-              <div class="flex items-center gap-2.5">
-                <img src="/logo.png" alt="Logo BK SMADA" class="w-8 h-8 rounded-lg object-contain" />
-                <span class="font-display font-bold text-base text-slate-900 dark:text-white">
-                  Menu Utama
+            <div class="flex items-center justify-between pb-3.5 border-b border-slate-100 dark:border-slate-800">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img src="/logo.png" alt="Logo BK SMADA" class="w-8 h-8 rounded-lg object-contain shrink-0" />
+                <span class="font-display font-bold text-base text-slate-900 dark:text-white truncate">
+                  Ruang BK SMADA
                 </span>
               </div>
               <button
                 type="button"
                 @click="isMobileMenuOpen = false"
-                class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center"
+                class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-colors shrink-0"
                 aria-label="Tutup menu"
               >
                 <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
               </button>
             </div>
+
+            <!-- Kartu Profil Akun (Saat Sudah Login) -->
+            <router-link
+              v-if="authStore.isLoggedIn"
+              to="/profil"
+              @click="isMobileMenuOpen = false"
+              class="flex items-center gap-3 p-3 rounded-2xl border transition-colors group"
+              :class="route.path === '/profil'
+                ? 'bg-sky-50 dark:bg-sky-950/60 border-[#0284C7] dark:border-sky-500'
+                : 'bg-slate-50/90 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'"
+            >
+              <div class="w-11 h-11 rounded-full overflow-hidden shrink-0 flex items-center justify-center bg-gradient-to-br from-[#0284C7] to-[#0369A1] text-white font-display font-bold text-sm shadow-2xs">
+                <img
+                  v-if="authStore.currentUser?.foto_url"
+                  :src="authStore.currentUser.foto_url"
+                  :alt="'Foto profil ' + authStore.userName"
+                  width="44"
+                  height="44"
+                  class="w-full h-full object-cover"
+                />
+                <span v-else>{{ userInitial }}</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-bold text-slate-900 dark:text-white truncate leading-snug">
+                  {{ authStore.userName || 'Pengguna' }}
+                </p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 truncate leading-snug">
+                  {{ userRoleLabel }}
+                </p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-[#0369A1] dark:text-sky-400 shrink-0 group-hover:border-[#0284C7] transition-colors">
+                Profil
+              </span>
+            </router-link>
 
             <!-- Accordion Links: HaloBK, Berita, Akademik, Alumni (hanya muncul jika sudah login) -->
             <nav v-if="authStore.isLoggedIn" class="space-y-3" aria-label="Tautan Menu Seluler">
@@ -1191,11 +1258,149 @@ function handleMobileHaloBKClick() {
                 </div>
               </div>
             </nav>
+
+            <!-- Pengaturan Tampilan & Aksesibilitas (Tersedia untuk Login & Tamu di Mobile Drawer) -->
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+              <button
+                type="button"
+                @click="isMobileSettingsOpen = !isMobileSettingsOpen"
+                :aria-expanded="isMobileSettingsOpen"
+                class="w-full text-left px-3.5 py-3 bg-slate-50/70 dark:bg-slate-850 text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center justify-between gap-2"
+              >
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-8 h-8 rounded-lg bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300 flex items-center justify-center text-sm shrink-0">
+                    <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <p class="leading-tight">Pengaturan</p>
+                    <p class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate leading-snug">
+                      {{ settingsSummary }}
+                    </p>
+                  </div>
+                </div>
+                <i
+                  class="fa-solid fa-chevron-down text-xs transition-transform duration-200 text-slate-500 shrink-0"
+                  :class="{ 'rotate-180 text-[#0284C7] dark:text-sky-400': isMobileSettingsOpen }"
+                  aria-hidden="true"
+                ></i>
+              </button>
+
+              <div v-if="isMobileSettingsOpen" class="p-3.5 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 space-y-4">
+                <!-- Tema Tampilan -->
+                <div class="space-y-2">
+                  <span class="block text-[11px] font-mono font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
+                    Tema Tampilan
+                  </span>
+                  <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-700">
+                    <button
+                      type="button"
+                      @click="prefs.setTheme('light')"
+                      class="flex items-center justify-center gap-2 min-h-[38px] rounded-lg text-xs font-semibold transition-colors"
+                      :class="!prefs.isDark
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                      :aria-pressed="!prefs.isDark"
+                    >
+                      <i class="fa-solid fa-sun text-xs" :class="!prefs.isDark ? 'text-amber-500' : ''" aria-hidden="true"></i>
+                      <span>Terang</span>
+                    </button>
+                    <button
+                      type="button"
+                      @click="prefs.setTheme('dark')"
+                      class="flex items-center justify-center gap-2 min-h-[38px] rounded-lg text-xs font-semibold transition-colors"
+                      :class="prefs.isDark
+                        ? 'bg-slate-800 text-white shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                      :aria-pressed="prefs.isDark"
+                    >
+                      <i class="fa-solid fa-moon text-xs" :class="prefs.isDark ? 'text-sky-400' : ''" aria-hidden="true"></i>
+                      <span>Gelap</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Ukuran Teks -->
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-mono font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
+                      Ukuran Teks
+                    </span>
+                    <span class="text-[11px] font-semibold text-[#0369A1] dark:text-sky-400">
+                      {{ prefs.fontScaleLabel }}
+                    </span>
+                  </div>
+                  <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-700">
+                    <button
+                      v-for="opt in fontOptions"
+                      :key="opt.value"
+                      type="button"
+                      @click="prefs.setFontScale(opt.value)"
+                      class="flex flex-col items-center justify-center min-h-[42px] rounded-lg font-semibold transition-colors"
+                      :class="prefs.fontScale === opt.value
+                        ? 'bg-white dark:bg-slate-800 text-[#0369A1] dark:text-sky-300 shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                      :aria-pressed="prefs.fontScale === opt.value"
+                    >
+                      <span :class="opt.sizeClass" class="font-bold leading-none">{{ opt.preview }}</span>
+                      <span class="text-[10px] leading-tight mt-0.5">{{ opt.label }}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Mode Ramah Disleksia -->
+                <div class="flex items-center justify-between gap-3 pt-0.5">
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                      Mode Ramah Disleksia
+                    </p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                      Font Atkinson &amp; spasi lebih lega
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    :aria-checked="prefs.dyslexiaMode"
+                    aria-label="Aktifkan mode ramah disleksia"
+                    @click="prefs.toggleDyslexiaMode()"
+                    class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors"
+                    :class="prefs.dyslexiaMode
+                      ? 'bg-[#0284C7] border-[#0284C7]'
+                      : 'bg-slate-200 dark:bg-slate-700 border-slate-300 dark:border-slate-600'"
+                  >
+                    <span
+                      class="inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform duration-150"
+                      :class="prefs.dyslexiaMode ? 'translate-x-6' : 'translate-x-1'"
+                    ></span>
+                  </button>
+                </div>
+
+                <button
+                  v-if="prefs.hasCustomAccessibility"
+                  type="button"
+                  @click="prefs.resetAccessibility()"
+                  class="w-full py-1.5 text-center text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-[#0369A1] dark:hover:text-sky-400 transition-colors"
+                >
+                  Kembalikan pengaturan teks ke normal
+                </button>
+              </div>
+            </div>
           </div>
 
-          <!-- Drawer Footer: Login untuk Tamu (Profil/Pengaturan/Logout sudah dipusatkan di menu avatar kanan atas) -->
-          <div v-if="!authStore.isLoggedIn" class="pt-4 border-t border-slate-100 dark:border-slate-800">
+          <!-- Drawer Footer: Logout (Login) / Masuk (Tamu) -->
+          <div class="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800">
+            <button
+              v-if="authStore.isLoggedIn"
+              type="button"
+              @click="handleMobileLogout"
+              class="w-full py-3 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 border border-rose-200/80 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-sm font-semibold flex items-center justify-center gap-2 min-h-[44px] transition-colors"
+            >
+              <i class="fa-solid fa-arrow-right-from-bracket text-xs" aria-hidden="true"></i>
+              <span>Keluar dari Akun</span>
+            </button>
+
             <router-link
+              v-else
               to="/login"
               @click="isMobileMenuOpen = false"
               class="w-full py-3 px-4 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white text-sm font-semibold flex items-center justify-center gap-2 min-h-[44px] transition-colors shadow-xs"
