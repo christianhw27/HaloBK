@@ -359,6 +359,58 @@ function clearSearch() {
   newsStore.searchQuery = ''
 }
 
+// Data ringkas sebaran & kampus favorit alumni (dihitung di memori dari alumniStore, 0 egress tambahan)
+const alumniDistribution = computed(() => {
+  const s = alumniStore.statistics
+  const segments = [
+    { label: 'PTN', count: s.ptnCount || 0, barClass: 'bg-[#0369A1]', dotClass: 'bg-[#0369A1]' },
+    { label: 'PTS', count: s.ptsCount || 0, barClass: 'bg-sky-400', dotClass: 'bg-sky-400' },
+    { label: 'Kedinasan & TNI', count: (s.kedinasanCount || 0) + (s.tniPolriCount || 0), barClass: 'bg-teal-600', dotClass: 'bg-teal-600' },
+    { label: 'Kerja & Usaha', count: (s.kerjaCount || 0) + (s.wirausahaCount || 0), barClass: 'bg-slate-400 dark:bg-slate-500', dotClass: 'bg-slate-400 dark:bg-slate-500' },
+  ].filter((item) => item.count > 0)
+
+  const totalTracked = segments.reduce((sum, item) => sum + item.count, 0)
+  return segments.map((item) => ({
+    ...item,
+    pct: totalTracked > 0 ? Math.round((item.count / totalTracked) * 100) : 0,
+  }))
+})
+
+const topCampuses = computed(() => {
+  const counts = new Map()
+  const list = alumniStore.alumniList || []
+
+  for (const a of list) {
+    if (a.category === 'Siswa Aktif' || a.isSiswa) continue
+    if (String(a.cohort) === '2027') continue
+    if (!['PTN', 'PTS', 'Kedinasan'].includes(a.category)) continue
+
+    const rawName = String(a.institution || '').trim()
+    if (!rawName || rawName === '-') continue
+    const lower = rawName.toLowerCase()
+    if (
+      lower.includes('sma negeri 2 ngawi') ||
+      lower.includes('sman 2 ngawi') ||
+      lower.includes('persiapan ulang') ||
+      lower.includes('gap year') ||
+      lower === 'belum mengisi'
+    ) {
+      continue
+    }
+
+    const existing = counts.get(lower)
+    if (existing) {
+      existing.count += 1
+    } else {
+      counts.set(lower, { name: rawName, count: 1 })
+    }
+  }
+
+  return Array.from(counts.values())
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3)
+})
+
 function resetNewsFilters() {
   onlySaved.value = false
   newsStore.selectedCategory = 'ALL'
@@ -842,55 +894,114 @@ watch(
               <div class="bg-white dark:bg-slate-900 h-full">
                 <div class="p-5 sm:p-6 pb-8 h-full flex flex-col justify-between gap-4">
                   <div class="space-y-4">
-                    <div class="space-y-2">
+                    <div class="space-y-1.5">
                       <div class="flex items-center justify-between gap-2">
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-sky-50 text-[#0369A1] border border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800">
+                        <span class="text-[11px] font-semibold uppercase tracking-wide text-[#0369A1] dark:text-sky-400">
                           Ruang Alumni SMADA
                         </span>
-                        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
                           Live Data
                         </span>
                       </div>
-                      <h2 class="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white leading-[1.35]">
+                      <h2 class="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-white leading-[1.3]">
                         Jejak &amp; Cerita Alumni SMADA
                       </h2>
-                      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-[1.6]">
-                        Intip serunya perjalanan kuliah dan karir kakak kelas SMA Negeri 2 Ngawi di sini.
+                      <p class="text-xs text-slate-500 dark:text-slate-400">
+                        Sebaran kuliah &amp; karir lulusan SMAN 2 Ngawi.
                       </p>
                     </div>
 
                     <!-- Statistik Riil dari Store Alumni -->
-                    <div class="grid grid-cols-2 gap-3 pt-1">
-                      <div class="p-3 sm:p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-                        <div class="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">Alumni Terdata</div>
-                        <div class="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white mt-0.5 tabular-nums">
-                          <span v-if="alumniStore.isLoading" class="inline-block h-6 w-16 bg-slate-200 dark:bg-slate-700 rounded animate-pulse align-middle"></span>
+                    <div class="grid grid-cols-2 gap-3">
+                      <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                        <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Alumni Terdata</div>
+                        <div class="font-display font-bold text-2xl text-slate-900 dark:text-white mt-0.5 tabular-nums leading-tight">
+                          <span v-if="alumniStore.isLoading" class="inline-block h-6 w-14 bg-slate-200 dark:bg-slate-700 rounded animate-pulse align-middle"></span>
                           <template v-else>{{ alumniStore.statistics.total }}</template>
                         </div>
                       </div>
-                      <div class="p-3 sm:p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-                        <div class="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">Kuliah PTN &amp; PTS</div>
-                        <div class="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white mt-0.5 tabular-nums">
-                          <span v-if="alumniStore.isLoading" class="inline-block h-6 w-16 bg-slate-200 dark:bg-slate-700 rounded animate-pulse align-middle"></span>
+                      <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                        <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Kuliah PTN &amp; PTS</div>
+                        <div class="font-display font-bold text-2xl text-slate-900 dark:text-white mt-0.5 tabular-nums leading-tight">
+                          <span v-if="alumniStore.isLoading" class="inline-block h-6 w-14 bg-slate-200 dark:bg-slate-700 rounded animate-pulse align-middle"></span>
                           <template v-else>{{ alumniStore.statistics.ptnCount + alumniStore.statistics.ptsCount }}</template>
                         </div>
                       </div>
                     </div>
+
+                    <!-- Visual Bar Sebaran Ringkas (Desktop & Mobile, grid 2x2 seimbang) -->
+                    <div v-if="!alumniStore.isLoading && alumniDistribution.length" class="space-y-2.5 pt-0.5">
+                      <div class="flex w-full h-2.5 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800 gap-0.5">
+                        <div
+                          v-for="seg in alumniDistribution"
+                          :key="seg.label"
+                          :class="seg.barClass"
+                          :style="{ width: `${seg.pct}%` }"
+                          :title="`${seg.label}: ${seg.count} (${seg.pct}%)`"
+                        ></div>
+                      </div>
+                      <div class="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] text-slate-600 dark:text-slate-300">
+                        <span
+                          v-for="seg in alumniDistribution"
+                          :key="`legend-${seg.label}`"
+                          class="flex items-center justify-between gap-2 min-w-0"
+                        >
+                          <span class="flex items-center gap-1.5 min-w-0">
+                            <span :class="['w-2 h-2 rounded-full shrink-0', seg.dotClass]" aria-hidden="true"></span>
+                            <span class="truncate">{{ seg.label }}</span>
+                          </span>
+                          <span class="font-semibold text-slate-900 dark:text-white tabular-nums shrink-0">{{ seg.pct }}%</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <!-- Top 3 Kampus Favorit (khusus Mobile untuk mengisi ruang ekstra dengan ringan) -->
+                    <div
+                      v-if="!alumniStore.isLoading && topCampuses.length"
+                      class="lg:hidden pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2"
+                    >
+                      <div class="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+                        Top Kampus
+                      </div>
+                      <ul class="divide-y divide-slate-100 dark:divide-slate-800">
+                        <li
+                          v-for="(campus, idx) in topCampuses"
+                          :key="campus.name"
+                          class="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2 text-xs"
+                        >
+                          <span class="flex items-center gap-2.5 min-w-0">
+                            <span class="text-[11px] font-bold text-[#0369A1] dark:text-sky-400 tabular-nums w-3 shrink-0">{{ idx + 1 }}</span>
+                            <span class="text-slate-700 dark:text-slate-200 font-medium truncate" :title="campus.name">
+                              {{ campus.name }}
+                            </span>
+                          </span>
+                          <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+                            {{ campus.count }}
+                          </span>
+                        </li>
+                      </ul>
+                    </div>
+
+                    <!-- Skeleton ringkas saat loading -->
+                    <div v-else-if="alumniStore.isLoading" class="space-y-3 pt-1">
+                      <div class="h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 animate-pulse"></div>
+                      <div class="lg:hidden h-20 rounded-xl bg-slate-100 dark:bg-slate-800/60 animate-pulse"></div>
+                    </div>
                   </div>
 
-                  <div class="space-y-3">
-                    <!-- CTA Button Langsung ke Dashboard Tracer Study -->
+                  <!-- Beri jarak aman di bawah & kanan agar CTA tidak tertutup corner-peel IG BK (max 76px) -->
+                  <div class="space-y-2.5 pt-1">
                     <router-link
                       to="/tracer-study"
-                      class="w-full py-2.5 px-4 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors group"
+                      class="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#0369A1] hover:bg-[#075985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0369A1] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors group"
                     >
                       <span>Buka Dashboard Tracer Study</span>
-                      <i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-0.5 transition-transform"></i>
+                      <i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
                     </router-link>
 
-                    <p class="text-[11px] text-slate-400 dark:text-slate-500 text-center leading-relaxed pr-8">
-                      Dihimpun resmi oleh tim Bimbingan Konseling SMA Negeri 2 Ngawi.
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug pr-20 min-h-[28px] flex items-center">
+                      Data resmi BK SMA Negeri 2 Ngawi.
                     </p>
                   </div>
                 </div>
@@ -1594,27 +1705,35 @@ watch(
 
 @keyframes peelBreeze {
   0%, 100% {
+    width: 48px;
+    height: 48px;
+  }
+  30% {
+    width: 62px;
+    height: 60px;
+  }
+  55% {
     width: 52px;
     height: 52px;
   }
-  30% {
-    width: 72px;
-    height: 70px;
-  }
-  55% {
-    width: 58px;
-    height: 58px;
-  }
   78% {
-    width: 68px;
-    height: 66px;
+    width: 58px;
+    height: 56px;
   }
 }
 
 .corner-peel:hover {
   animation: none;
-  width: 76px;
-  height: 76px;
+  width: 66px;
+  height: 66px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .corner-peel {
+    animation: none;
+    width: 52px;
+    height: 52px;
+  }
 }
 
 .corner-peel-reveal {
