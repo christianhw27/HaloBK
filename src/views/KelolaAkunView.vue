@@ -66,12 +66,12 @@ function formatDeactivatedDate(dateStr) {
 const availableUserClasses = computed(() => {
   const classes = new Set()
   let list = authStore.allUsers || []
-  if (userRoleFilter.value !== 'all') {
-    if (userRoleFilter.value === 'user') {
-      list = list.filter(u => u.role !== 'siswa' && u.role !== 'admin')
-    } else {
-      list = list.filter(u => u.role === userRoleFilter.value)
-    }
+  if (userRoleFilter.value === 'all') {
+    list = list.filter(u => u.role !== 'admin')
+  } else if (userRoleFilter.value === 'user') {
+    list = list.filter(u => u.role !== 'siswa' && u.role !== 'admin')
+  } else {
+    list = list.filter(u => u.role === userRoleFilter.value)
   }
   list.forEach((u) => {
     const k = String(u.kelas || '').trim()
@@ -94,12 +94,12 @@ const existingNisnSet = computed(() => {
 
 const filteredUsersList = computed(() => {
   let list = authStore.allUsers
-  if (userRoleFilter.value !== 'all') {
-    if (userRoleFilter.value === 'user') {
-      list = list.filter(u => u.role !== 'siswa' && u.role !== 'admin')
-    } else {
-      list = list.filter(u => u.role === userRoleFilter.value)
-    }
+  if (userRoleFilter.value === 'all') {
+    list = list.filter(u => u.role !== 'admin')
+  } else if (userRoleFilter.value === 'user') {
+    list = list.filter(u => u.role !== 'siswa' && u.role !== 'admin')
+  } else {
+    list = list.filter(u => u.role === userRoleFilter.value)
   }
   if (userStatusFilter.value === 'active') {
     list = list.filter(u => isUserActive(u))
@@ -318,6 +318,10 @@ function openDeactivateModal(user) {
   if (!user) return
   if (authStore.currentUser?.id === user.id) {
     toast.value?.show('Anda tidak dapat menonaktifkan akun Anda sendiri.', 'error')
+    return
+  }
+  if (user.role === 'admin') {
+    toast.value?.show('Akun Guru BK (Admin) tidak dapat dinonaktifkan.', 'error')
     return
   }
   deactivateModalUser.value = user
@@ -1155,7 +1159,7 @@ async function handlePromoteXToXI() {
                 <i class="fa-solid fa-rotate-left mr-1"></i>Reset
               </button>
               <button
-                v-if="isUserActive(user) && authStore.currentUser?.id !== user.id"
+                v-if="isUserActive(user) && user.role !== 'admin' && authStore.currentUser?.id !== user.id"
                 type="button"
                 @click="openDeactivateModal(user)"
                 class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-semibold cursor-pointer"
@@ -1276,7 +1280,7 @@ async function handlePromoteXToXI() {
                     <i class="fa-solid fa-rotate-left mr-1"></i>Reset
                   </button>
                   <button
-                    v-if="isUserActive(user) && authStore.currentUser?.id !== user.id"
+                    v-if="isUserActive(user) && user.role !== 'admin' && authStore.currentUser?.id !== user.id"
                     type="button"
                     @click="openDeactivateModal(user)"
                     class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-semibold cursor-pointer"
